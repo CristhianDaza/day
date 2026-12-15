@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils';
+import { createRouter, createMemoryHistory } from 'vue-router';
 import { createPinia, disposePinia, type Pinia } from 'pinia';
 import { useDaily } from '../src/stores/daily';
 import { items, save } from '../src/services/records';
@@ -22,7 +23,7 @@ vi.mock('../src/services/records', async () => {
   };
 });
 let ui: VueWrapper, pinia: Pinia, store: ReturnType<typeof useDaily>;
-beforeEach(() => {
+beforeEach(async () => {
   vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'test');
   localStorage.clear();
   items.value = [
@@ -30,7 +31,12 @@ beforeEach(() => {
     entry('Reunión', '1:1 interna', day()),
   ];
   pinia = createPinia();
-  ui = mount(Integrations, { global: { plugins: [pinia] } });
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/integraciones', component: Integrations }],
+  });
+  await router.push('/integraciones');
+  ui = mount(Integrations, { global: { plugins: [pinia, router] } });
   store = useDaily(pinia);
 });
 afterEach(() => {
@@ -46,6 +52,7 @@ it('no envía texto hasta autorizarlo y propone acuerdos sin guardar automática
     .mockResolvedValue(Response.json({ summary: 'Resumen de prueba', actions: ['Revisar'] }));
   vi.stubGlobal('fetch', request);
   await ui.findAll('.connection-tabs button')[2].trigger('click');
+  await flushPromises();
   await ui.get('select').setValue(items.value[0].id);
   expect(ui.get('select').text()).not.toContain('1:1 interna');
   await ui.get('form').trigger('submit');
@@ -75,6 +82,7 @@ it('abre una tarea vinculada al PR y evita crear otra para el mismo número', as
   );
   vi.stubGlobal('fetch', request);
   await ui.findAll('.connection-tabs button')[1].trigger('click');
+  await flushPromises();
   await ui.get('input').setValue('org/app');
   await ui.get('form').trigger('submit');
   await flushPromises();

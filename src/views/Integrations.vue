@@ -1,22 +1,35 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { CalendarDays, GitPullRequest, Sparkles } from 'lucide-vue-next';
 import GoogleCalendar from '../components/GoogleCalendar.vue';
 import GitHubTracker from '../components/GitHubTracker.vue';
 import MeetingSummary from '../components/MeetingSummary.vue';
 import { demo } from '../services/records';
 const sections = [
-  { name: 'Google Calendar', icon: CalendarDays },
-  { name: 'GitHub', icon: GitPullRequest },
-  { name: 'Resumen con IA', icon: Sparkles },
+  { id: 'google', name: 'Google Calendar', icon: CalendarDays },
+  { id: 'github', name: 'GitHub', icon: GitPullRequest },
+  { id: 'ia', name: 'Resumen con IA', icon: Sparkles },
 ];
-const tab = ref(0);
+const route = useRoute(),
+  router = useRouter();
+const tab = computed(() =>
+  Math.max(
+    0,
+    sections.findIndex((s) => s.id === route.query.servicio)
+  )
+);
 </script>
 <template>
   <div class="heading"><h1>Integraciones</h1></div>
   <div class="connections">
     <div class="connection-tabs">
-      <button v-for="(s, i) in sections" :key="s.name" :aria-pressed="tab === i" @click="tab = i">
+      <button
+        v-for="(s, i) in sections"
+        :key="s.name"
+        :aria-pressed="tab === i"
+        @click="router.replace({ query: { servicio: s.id } })"
+      >
         <component :is="s.icon" />{{ s.name }}
       </button>
     </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpButton from '../help/HelpButton.vue';
 import { computed, ref } from 'vue';
 import { entry } from '../model';
 import { useDaily } from '../stores/daily';
@@ -59,7 +60,10 @@ function create(x: Issue) {
 </script>
 <template>
   <article class="panel feature-panel connector">
-    <h2>Pull requests e issues</h2>
+    <h2>
+      Pull requests e issues
+      <HelpButton topic="github" label="Ayuda sobre pull requests e issues" center />
+    </h2>
     <p>
       Consulta un repositorio y vincula sus pendientes a tareas. Las consultas son de solo lectura.
       La última selección se recuerda en este dispositivo.

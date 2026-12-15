@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpButton from '../help/HelpButton.vue';
 import { ref, nextTick } from 'vue';
 import {
   House,
@@ -48,7 +49,7 @@ async function capture() {
   <nav class="dock" aria-label="Accesos móviles">
     <RouterLink to="/"><House />Hoy</RouterLink>
     <RouterLink to="/tareas"><SquareCheckBig />Tareas</RouterLink>
-    <button class="fab" aria-label="Creación rápida" @click="show"><Plus /></button>
+    <button class="fab" data-walk="new" aria-label="Creación rápida" @click="show"><Plus /></button>
     <RouterLink to="/calendario"><CalendarDays />Agenda</RouterLink>
     <RouterLink to="/bandeja"><Inbox />Bandeja</RouterLink>
   </nav>
@@ -63,7 +64,13 @@ async function capture() {
     <div class="dialog-body">
       <div class="panel-head">
         <h2><Inbox />Capturar idea</h2>
-        <button aria-label="Cerrar captura" class="icon" @click="sheet?.close()"><X /></button>
+        <HelpButton label="Ayuda de captura rápida" topic="bandeja" /><button
+          aria-label="Cerrar captura"
+          class="icon"
+          @click="sheet?.close()"
+        >
+          <X />
+        </button>
       </div>
       <form class="capture" @submit.prevent="capture">
         <input

@@ -302,3 +302,23 @@ dialog.drawer {
     width: 16px;
   }
 }
+
+.page-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+@media (max-width: 640px) {
+  .toolbar:has(.focus-status.running) .focus-status svg {
+    display: none;
+  }
+  .toolbar .search input {
+    min-width: 0;
+  }
+  .toolbar .icon {
+    margin-left: 0;
+  }
+  .toolbar > .icon.mobile {
+    margin-left: -9px;
+  }
+}

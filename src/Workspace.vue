@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import HelpButton from './help/HelpButton.vue';
+import { pageTopics } from './help/topics';
+import { useOrientation } from './help/orientation';
+import { defineAsyncComponent, computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   Menu,
@@ -35,6 +38,9 @@ const store = useDaily(),
   route = useRoute(),
   router = useRouter();
 const focus = useFocus();
+const tour = useOrientation();
+const Tour = defineAsyncComponent(() => import('./help/Tour.vue'));
+const topic = computed(() => pageTopics[route.matched[0]?.path] ?? 'ayuda');
 const quick = ref<InstanceType<typeof QuickActions>>();
 const drawer = ref<HTMLDialogElement>();
 const search = ref<HTMLInputElement>();
@@ -58,6 +64,7 @@ const groups = [
     label: 'Organización',
     links: sections.filter(
       (s) =>
+        s.path === '/ayuda' ||
         s.path === '/integraciones' ||
         s.path === '/plantillas' ||
         s.path === '/archivo' ||
@@ -159,6 +166,7 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('keydown', shortcut);
   window.removeEventListener('beforeunload', beforeUnload);
+  tour.origin = '';
   store.editor = null;
 });
 async function signOut() {
@@ -268,8 +276,15 @@ async function signOut() {
         >
           <PanelLeftOpen v-if="prefs.settings.collapsed" /><PanelLeftClose v-else />
         </button>
-        <strong class="crumb">{{ label }}</strong>
-        <label class="search"
+        <div class="page-label">
+          <strong class="crumb">{{ label }}</strong><HelpButton
+            :key="route.path"
+            :topic="topic"
+            :label="'Ayuda sobre ' + label"
+            center
+          />
+        </div>
+        <label data-walk="search" class="search"
           ><Search /><input
             ref="search"
             v-model="query"
@@ -289,7 +304,7 @@ async function signOut() {
             v-else-if="store.sync === 'Sin conexión'"
           /><CloudCheck v-else /><span>{{ store.sync }}</span></span
         >
-        <button class="primary" @click="add()"><Plus />Nuevo</button>
+        <button data-walk="new" class="primary" @click="add()"><Plus />Nuevo</button>
       </header>
       <div class="content">
         <div v-if="updateReady" class="reminder" role="status">
@@ -341,6 +356,7 @@ async function signOut() {
         <RouterView />
       </div>
     </main>
+    <Tour v-if="tour.origin" />
     <QuickActions ref="quick" @create="add" />
     <EntryEditor v-if="store.editor" />
     <div v-if="store.notice" class="toast" role="status"><Check />{{ store.notice }}</div>

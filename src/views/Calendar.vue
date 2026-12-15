@@ -109,7 +109,7 @@ function exportCalendar() {
       </button>
       <h2>{{ label }}</h2>
     </div>
-    <div class="view-switch">
+    <div class="view-switch" data-walk="calendar">
       <button v-for="p in periods" :key="p" :aria-pressed="period === p" @click="period = p">
         {{ p }}
       </button>

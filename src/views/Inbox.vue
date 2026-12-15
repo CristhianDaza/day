@@ -29,7 +29,7 @@ function convert(x: Entry) {
   </div>
   <article class="panel feature-panel">
     <h2><Inbox />Captura una idea</h2>
-    <form class="capture" @submit.prevent="capture">
+    <form data-walk="inbox" class="capture" @submit.prevent="capture">
       <input
         v-model="text"
         placeholder="Algo para revisar después…"

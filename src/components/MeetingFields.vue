@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpButton from '../help/HelpButton.vue';
 import { overlap, repeatMeetings } from '../planning';
 import { computed } from 'vue';
 import { Plus, X, ArrowRight, ClipboardList } from 'lucide-vue-next';
@@ -102,6 +103,7 @@ function add() {
   >
   <div class="extra">
     <strong>Acuerdos</strong>
+    <HelpButton topic="acuerdos" label="Cómo convertir acuerdos en tareas" inline />
     <div class="step" v-for="(step, i) in item.agreements" :key="step.id">
       <input
         v-model.trim="step.title"

@@ -86,7 +86,7 @@ function drop(state: TaskState) {
 <template>
   <div class="task-desk">
     <div class="view-line">
-      <div class="view-switch" role="group" aria-label="Vista de tareas">
+      <div class="view-switch" data-walk="tasks" role="group" aria-label="Vista de tareas">
         <button
           v-for="v in views"
           :key="v.id"

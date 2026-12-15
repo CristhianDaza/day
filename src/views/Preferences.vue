@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpButton from '../help/HelpButton.vue';
 import {
   enabled,
   notificationError,
@@ -23,7 +24,7 @@ function apply() {
   <h1>Preferencias</h1>
   <p>Estos ajustes se guardan en este navegador.</p>
   <div class="settings panel">
-    <form @submit.prevent="apply">
+    <form data-walk="settings" @submit.prevent="apply">
       <label>Nombre para mostrar<input v-model="name" maxlength="50" required /></label>
       <button :disabled="!name.trim()" class="primary">Guardar nombre</button>
     </form>
@@ -54,7 +55,9 @@ function apply() {
     </section>
     <OfflineSettings /><Backup />
     <div class="shortcuts">
-      <h2>Atajos de teclado</h2>
+      <h2>
+        Atajos de teclado <HelpButton topic="atajos" label="Ayuda sobre atajos de teclado" center />
+      </h2>
       <p>Buscar <kbd>Ctrl K</kbd></p>
       <p>Crear tarea <kbd>Alt T</kbd></p>
       <p>Crear reunión <kbd>Alt M</kbd></p>

@@ -1,0 +1,326 @@
+import { normalize } from '../model';
+import { pageTopics } from './topics';
+
+export const groups = {
+  inicio: 'Primeros pasos',
+  espacio: 'Mi espacio',
+  trabajo: 'Tareas y proyectos',
+  equipo: 'Equipo y liderazgo',
+  conocimiento: 'Notas y decisiones',
+  plan: 'Planificación e informes',
+  conexiones: 'Integraciones',
+  datos: 'Preferencias y datos',
+  guias: 'Guías prácticas',
+  soporte: 'Atajos y dudas',
+};
+export type Group = keyof typeof groups;
+
+type Meta = { keywords: string; related: string[]; destination?: string };
+function topic(keywords: string, related: string, destination?: string): Meta {
+  return { keywords, related: related.split(' '), destination };
+}
+export const metadata: Record<string, Meta> = {
+  inicio: topic(
+    'empezar bienvenida nuevo usuario primeros pasos',
+    'primer-dia acceso ayuda atajos',
+    '/'
+  ),
+  acceso: topic(
+    'login correo contraseña iniciar sesion entrar salir demo',
+    'sincronizacion instalar preferencias',
+    '/preferencias'
+  ),
+  ayuda: topic('tutorial tour omitir recorrido guia aprendizaje ayuda', 'inicio atajos preguntas'),
+  editor: topic(
+    'formulario editar crear guardar nuevo tipo cambiar descartar vincular relacionados',
+    'atajos archivo papelera sincronizacion'
+  ),
+  hoy: topic(
+    'inicio dashboard panel progreso agenda pendientes',
+    'primer-dia tareas reuniones daily'
+  ),
+  bandeja: topic(
+    'captura rapida idea inbox convertir en tarea pasar a notas',
+    'tareas notas atajos'
+  ),
+  proximos: topic('futuro proximos dias mañana pendientes', 'calendario planificacion reuniones'),
+  favoritos: topic('estrella fijar destacados accesos rapidos', 'buscar proyectos notas'),
+  buscar: topic(
+    'buscador encontrar busqueda filtrar registros',
+    'favoritos atajos archivo papelera'
+  ),
+  enfoque: topic(
+    'temporizador cronometro pomodoro tiempo registrar minutos descanso libre concentracion',
+    'planificacion informes preferencias'
+  ),
+  daily: topic(
+    'standup resumen ayer hoy bloqueo compartir',
+    'preparar-daily tareas reuniones privacidad'
+  ),
+  calendario: topic(
+    'agenda fecha exportar ics ical cruce horarios mes semana dia',
+    'proximos reuniones google'
+  ),
+  tareas: topic(
+    'tablero kanban filtros mover arrastrar lista estado prioridad bloqueos',
+    'planificacion repetir enfoque editor'
+  ),
+  planificacion: topic(
+    'crear tarea campos dependencia subtarea recordatorio etiquetas tiempo estimacion fecha vencimiento duplicar historial',
+    'tareas repetir enfoque riesgos editor',
+    '/tareas'
+  ),
+  repetir: topic(
+    'crear tarea recurrente recurrencia repetir repeticion periodica reprogramar aplazar',
+    'planificacion reuniones calendario',
+    '/tareas'
+  ),
+  proyectos: topic(
+    'crear proyecto miembros color fecha objetivo',
+    'proyecto nuevo-proyecto equipo editor'
+  ),
+  proyecto: topic(
+    'detalle proyecto progreso porcentaje avance kanban integrantes',
+    'proyectos sprints liderazgo',
+    '/proyectos'
+  ),
+  equipo: topic(
+    'persona equipo miembro rol tecnologias foto desarrollo fortalezas seguimiento perfil',
+    'persona uno-a-uno liderazgo editor'
+  ),
+  persona: topic(
+    'perfil integrante historial objetivos privados progreso crecimiento',
+    'equipo uno-a-uno acuerdos',
+    '/equipo'
+  ),
+  reuniones: topic(
+    'reunion agenda programar estado seguimiento repetir serie plantilla',
+    'acuerdos uno-a-uno calendario ia editor'
+  ),
+  acuerdos: topic(
+    'convertir acuerdo en tarea compromiso accion',
+    'reuniones uno-a-uno planificacion',
+    '/reuniones'
+  ),
+  liderazgo: topic(
+    'carga equipo responsable revision seguimiento',
+    'riesgos persona lider sprints'
+  ),
+  riesgos: topic(
+    'riesgo deuda tecnica impacto mitigacion',
+    'liderazgo planificacion informes',
+    '/liderazgo'
+  ),
+  notas: topic(
+    'nota editor texto formato markdown tabla mencionar enlace referencia borrador restaurar version',
+    'decisiones bandeja plantillas editor'
+  ),
+  decisiones: topic(
+    'registrar decision tecnica ADR propuesta justificacion alternativas',
+    'notas decidir proyecto editor'
+  ),
+  plantillas: topic('plantilla reutilizar copia modelo', 'reuniones notas planificacion editor'),
+  informes: topic(
+    'que incluye informacion informe semanal reporte metricas horas descargar estadisticas',
+    'cierre privacidad enfoque daily'
+  ),
+  sprints: topic(
+    'sprint alcance retrospectiva objetivo iteracion',
+    'planificar liderazgo tareas editor'
+  ),
+  integraciones: topic(
+    'integracion configurar conectar servicios externos',
+    'google github ia privacidad'
+  ),
+  google: topic(
+    'google calendar importar sincronizar agenda eventos oauth',
+    'integraciones calendario privacidad',
+    '/integraciones'
+  ),
+  github: topic(
+    'github issues pr pull request repositorio',
+    'integraciones tareas',
+    '/integraciones'
+  ),
+  ia: topic(
+    'inteligencia artificial openai ia resumir reunion resumen automatico',
+    'acuerdos integraciones privacidad',
+    '/integraciones'
+  ),
+  archivo: topic('archivado desarchivar recuperar oculto', 'papelera editor buscar'),
+  papelera: topic(
+    'restaurar recuperar tarea eliminada borrada borrar eliminar definitivamente',
+    'recuperar archivo respaldos'
+  ),
+  preferencias: topic(
+    'configuracion ajustes tema oscuro claro nombre compacto notificaciones avisos',
+    'instalar sincronizacion respaldos atajos'
+  ),
+  sincronizacion: topic(
+    'sin conexion offline cambios conflicto sincronizacion firestore copia local reintentar',
+    'instalar respaldos acceso privacidad',
+    '/preferencias'
+  ),
+  respaldos: topic(
+    'respaldo backup copia seguridad json restaurar importar exportar',
+    'recuperar sincronizacion privacidad',
+    '/preferencias'
+  ),
+  privacidad: topic(
+    'datos privados compartir excluir informacion sensible',
+    'daily informes respaldos integraciones',
+    '/preferencias'
+  ),
+  instalar: topic(
+    'instalar celular movil telefono android iphone pwa actualizar',
+    'acceso sincronizacion preferencias',
+    '/preferencias'
+  ),
+  'primer-dia': topic('organizar primer dia rutina', 'hoy bandeja tareas calendario', '/'),
+  'preparar-daily': topic(
+    'como preparo preparar mi daily standup diario',
+    'daily tareas privacidad',
+    '/daily'
+  ),
+  'nuevo-proyecto': topic(
+    'gestionar proyecto desde cero',
+    'proyectos proyecto equipo informes',
+    '/proyectos'
+  ),
+  'uno-a-uno': topic(
+    'organizar reunion 1:1 uno a uno seguimiento integrante',
+    'persona reuniones acuerdos privacidad',
+    '/equipo'
+  ),
+  planificar: topic(
+    'planificar sprint organizar retrospectiva',
+    'sprints liderazgo informes',
+    '/sprints'
+  ),
+  decidir: topic(
+    'documentar registrar decision tecnica arquitectura',
+    'decisiones notas proyectos',
+    '/decisiones'
+  ),
+  cierre: topic(
+    'cierre semanal viernes revisar semana',
+    'informes reuniones proximos',
+    '/informes'
+  ),
+  recuperar: topic(
+    'como recupero informacion eliminada restaurar papelera',
+    'papelera archivo respaldos',
+    '/papelera'
+  ),
+  lider: topic(
+    'lideres tecnicos lider tecnico gestion equipo buenas practicas',
+    'liderazgo riesgos uno-a-uno cierre',
+    '/liderazgo'
+  ),
+  atajos: topic('comandos teclado shortcuts ctrl alt tecla', 'buscar bandeja notas editor'),
+  preguntas: topic(
+    'preguntas frecuentes faq errores problema fallo solucion no funciona',
+    'sincronizacion acceso recuperar integraciones'
+  ),
+};
+
+type Block = { kind: 'p' | 'h2' | 'ul' | 'ol'; lines: string[] };
+function parse(path: string, markdown: string) {
+  const [, group, id] = path.match(/articles\/(\w+)\/([\w-]+)\.md$/)!;
+  const [heading, summary, ...parts] = markdown.trim().replaceAll('\r', '').split(/\n\n+/);
+  const title = heading.replace(/^# /, '');
+  const blocks: Block[] = parts.map((part) => {
+    if (part.startsWith('## ')) return { kind: 'h2', lines: [part.slice(3)] };
+    if (/^(?:- |1\. )/.test(part))
+      return {
+        kind: part.startsWith('-') ? 'ul' : 'ol',
+        lines: part.split(/\n(?=- |\d+\. )/).map((line) => line.replace(/^(?:-|\d+\.) /, '')),
+      };
+    return { kind: 'p', lines: [part] };
+  });
+  const meta = metadata[id];
+  const destination =
+    meta.destination ?? Object.keys(pageTopics).find((key) => pageTopics[key] === id);
+  return {
+    id,
+    group: group as Group,
+    title,
+    summary,
+    blocks,
+    related: meta.related,
+    destination,
+    fields: [title, meta.keywords, summary, markdown].map((value) => tokens(value).join(' ')),
+  };
+}
+// Group common question forms with the words used in controls and headings.
+const variants = new Map(
+  Object.entries({
+    creo: 'crear',
+    recupero: 'recuperar',
+    preparo: 'preparar',
+    restauro: 'restaurar',
+    guardo: 'guardar',
+    informes: 'informe',
+    reuniones: 'reunion',
+    decisiones: 'decision',
+    notificaciones: 'notificacion',
+    integraciones: 'integracion',
+    opciones: 'opcion',
+    acciones: 'accion',
+    versiones: 'version',
+    tareas: 'tarea',
+    proyectos: 'proyecto',
+    notas: 'nota',
+    objetivos: 'objetivo',
+    borradores: 'borrador',
+    eliminados: 'eliminado',
+    eliminadas: 'eliminada',
+    acuerdos: 'acuerdo',
+    bloqueos: 'bloqueo',
+    recordatorios: 'recordatorio',
+  })
+);
+function tokens(text: string) {
+  return normalize(text)
+    .split(/[^a-z0-9]+/)
+    .map((w) => variants.get(w) ?? w);
+}
+
+// Loaded only by the help page and the contextual reader.
+const sources = import.meta.glob<string>('./articles/*/*.md', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const order = Object.keys(metadata);
+export const articles = Object.entries(sources)
+  .map(([path, content]) => parse(path, content))
+  .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+export type Article = (typeof articles)[number];
+export const byId = new Map(articles.map((a) => [a.id, a]));
+const ignore = new Set(
+  'a al con como cual de del el en es esta hago hacer la las lo los me mi para por puedo que se un una y'.split(
+    ' '
+  )
+);
+export function searchHelp(query: string, group = '') {
+  const words = [...new Set(tokens(query).filter((w) => w && !ignore.has(w)))];
+  const candidates = articles.filter((a) => !group || a.group === group);
+  if (!words.length) return candidates;
+  return candidates
+    .map((article) => {
+      const scores = words.map((w) => {
+        const i = article.fields.findIndex((field) => (' ' + field).includes(' ' + w));
+        return i < 0 ? 0 : [12, 9, 5, 1][i];
+      });
+      const hits = scores.filter(Boolean).length;
+      return {
+        article,
+        score:
+          hits < Math.ceil(words.length * 0.6) ? 0 : hits * 100 + scores.reduce((a, b) => a + b, 0),
+      };
+    })
+    .filter((x) => x.score)
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.article);
+}

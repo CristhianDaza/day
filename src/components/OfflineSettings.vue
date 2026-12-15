@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpButton from '../help/HelpButton.vue';
 import { ref } from 'vue';
 import { Download } from 'lucide-vue-next';
 import { useFocus } from '../stores/focus';
@@ -25,7 +26,10 @@ async function apply() {
 </script>
 <template>
   <section class="offline-options">
-    <h2>Instalación y uso sin conexión</h2>
+    <h2>
+      Instalación y uso sin conexión
+      <HelpButton topic="instalar" label="Ayuda sobre instalación y uso sin conexión" center />
+    </h2>
     <p v-if="installed">Daily ya está instalada en este dispositivo.</p>
     <button v-else-if="invitation" class="secondary" @click="install">
       <Download />Instalar Daily
@@ -46,6 +50,12 @@ async function apply() {
         navegador. Necesitas una sesión iniciada para abrirlos. Los cambios pendientes se envían al
         recuperar la conexión.
       </p>
+      <HelpButton
+        topic="sincronizacion"
+        label="Cómo sincronizar y resolver conflictos"
+        center
+        inline
+      />
       <p v-if="focus.session">Termina la sesión de enfoque antes de cambiar el almacenamiento.</p>
       <p v-else-if="store.unsynced || store.pending.size || store.failed.length">
         Resuelve o sincroniza los cambios antes de continuar.

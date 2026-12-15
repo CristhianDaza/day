@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpButton from '../help/HelpButton.vue';
 import { ref, computed, watch } from 'vue';
 import { useDaily } from '../stores/daily';
 import { demo, conflicts } from '../services/records';
@@ -172,7 +173,10 @@ async function apply() {
 </script>
 <template>
   <article class="panel feature-panel connector">
-    <h2>Sincronizar el calendario principal</h2>
+    <h2>
+      Sincronizar el calendario principal
+      <HelpButton topic="google" label="Ayuda sobre sincronizar el calendario principal" center />
+    </h2>
     <p>
       Compara y confirma cada cambio. Solo se transfieren el título y el horario. Los eventos de un
       día completo son tareas. Las reuniones privadas 1:1, los eventos privados de Google y los

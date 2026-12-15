@@ -752,3 +752,25 @@ it('conserva el cronómetro ante un guardado fallido y reintenta sin duplicar el
     clock.mockRestore();
   }
 });
+
+it('muestra el estado real de la tarea vinculada en el historial de 1:1', async () => {
+  const p = store.people[0];
+  const meeting = {
+    ...entry('Reunión', '1:1 con Ana', day(), '', p.id),
+    done: true,
+    agreements: [{ id: 'acuerdo', title: 'Revisar pruebas', done: false }],
+  };
+  const task = {
+    ...entry('Tarea', 'Pruebas', day(), '', p.id),
+    meetingId: meeting.id,
+    agreementId: 'acuerdo',
+    done: true,
+  };
+  items.value = [...items.value, meeting, task];
+  await router.push('/equipo/' + p.id);
+  await flushPromises();
+  expect(wrapper.text()).toContain('✓ Revisar pruebas');
+  await store.toggle(task);
+  await flushPromises();
+  expect(wrapper.text()).toContain('• Revisar pruebas');
+});

@@ -15,6 +15,14 @@ const related = computed(() =>
 const tasks = computed(() => related.value.filter((x) => x.kind === 'Tarea'));
 const blocked = computed(() => tasks.value.filter((x) => taskState(x) === 'Bloqueada'));
 const meetings = computed(() => related.value.filter(oneOnOne));
+const agreementStatus = computed(() => {
+  const status = new Map<string, boolean>();
+  for (const item of store.items) {
+    if (item.kind === 'Tarea' && item.meetingId && item.agreementId)
+      status.set(item.meetingId + '/' + item.agreementId, item.done);
+  }
+  return status;
+});
 const past = computed(() =>
   meetings.value
     .filter((x) => x.done)
@@ -129,7 +137,8 @@ function schedule() {
         <summary>{{ meeting.date }} · {{ meeting.title }}</summary>
         <p class="description">{{ meeting.details || 'Sin apuntes' }}</p>
         <p v-for="step in meeting.agreements" :key="step.id">
-          {{ step.done ? '✓' : '•' }} {{ step.title }}
+          {{ (agreementStatus.get(meeting.id + '/' + step.id) ?? step.done) ? '✓' : '•' }}
+          {{ step.title }}
         </p>
         <button class="link" @click="store.edit(meeting)">Abrir reunión</button>
       </details>

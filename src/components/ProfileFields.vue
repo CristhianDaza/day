@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpButton from '../help/HelpButton.vue';
 import { computed, ref } from 'vue';
 import { useDaily } from '../stores/daily';
 import type { Entry } from '../model';
@@ -63,6 +64,7 @@ function addPhoto(e: Event) {
     <label>Próximo seguimiento<input type="date" v-model="item.followUp" /></label>
     <details class="extra">
       <summary>Desarrollo y notas privadas</summary>
+      <HelpButton inline topic="persona" label="Cómo definir objetivos y revisiones" />
       <div class="fields">
         <label>Fortalezas<textarea rows="2" v-model="item.strengths" maxlength="5000" /></label>
         <label

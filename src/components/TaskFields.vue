@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpButton from '../help/HelpButton.vue';
 import { computed, ref } from 'vue';
 import { Plus, X, CalendarClock, Link2 } from 'lucide-vue-next';
 import { taskStates, taskState, setTaskState, pending, type TaskState, type Entry } from '../model';
@@ -140,6 +141,7 @@ function postpone(days: number) {
   </details>
   <details class="extra" :open="!!task.dependency">
     <summary>Planificación y dependencias</summary>
+    <HelpButton inline topic="repetir" label="Cómo repetir o reprogramar" />
     <div class="fields">
       <div class="quick" v-if="pending(task)">
         <CalendarClock />Reprogramar<button type="button" @click="postpone(1)">Mañana</button
@@ -196,6 +198,7 @@ function postpone(days: number) {
   </details>
   <details class="extra" :open="!!task.tracking">
     <summary>Riesgos y deuda técnica</summary>
+    <HelpButton inline topic="riesgos" label="Cuándo usar cada clasificación" />
     <div class="fields">
       <label
         >Clasificación<select

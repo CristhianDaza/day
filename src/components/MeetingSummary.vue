@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpButton from '../help/HelpButton.vue';
 import { computed, ref, watch } from 'vue';
 import { useDaily } from '../stores/daily';
 import { oneOnOne } from '../workflow';
@@ -80,7 +81,9 @@ function review() {
 </script>
 <template>
   <article class="panel feature-panel connector">
-    <h2>Resumen y acuerdos</h2>
+    <h2>
+      Resumen y acuerdos <HelpButton topic="ia" label="Ayuda sobre resumen y acuerdos" center />
+    </h2>
     <p>
       Solo se envía a OpenAI el texto que revises abajo. Retira los datos sensibles. Las reuniones
       1:1 y las excluidas de Mi Daily quedan fuera.

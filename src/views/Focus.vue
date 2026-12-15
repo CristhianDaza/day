@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpButton from '../help/HelpButton.vue';
 import { computed, ref, onUnmounted, watch } from 'vue';
 import { Play, Pause, Maximize2, Minimize2, Check, Timer } from 'lucide-vue-next';
 import { useRoute } from 'vue-router';
@@ -29,7 +30,7 @@ watch(
   { immediate: true }
 );
 function escape(event: KeyboardEvent) {
-  if (event.key === 'Escape') focus.zen = false;
+  if (event.key === 'Escape' && !document.querySelector('dialog[open]')) focus.zen = false;
 }
 window.addEventListener('keydown', escape);
 onUnmounted(() => {
@@ -41,6 +42,7 @@ onUnmounted(() => {
   <div class="focus-view" :class="{ zen: focus.zen }">
     <div class="heading">
       <h1>Enfoque</h1>
+      <HelpButton v-if="focus.zen" topic="enfoque" label="Ayuda sobre Enfoque" center />
       <button class="secondary" @click="focus.zen = !focus.zen">
         <Minimize2 v-if="focus.zen" /><Maximize2 v-else />{{
           focus.zen ? 'Salir del modo concentración' : 'Modo concentración'

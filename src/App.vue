@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpButton from './help/HelpButton.vue';
 import { ref } from 'vue';
 import { Layers, LoaderCircle } from 'lucide-vue-next';
 import { state, login, logout, error } from './services/records';
@@ -40,8 +41,11 @@ async function submit() {
         >
         <p v-if="error" role="alert">{{ error }}</p>
         <button class="primary" :disabled="busy">
-          {{ busy ? 'Ingresando…' : 'Iniciar sesión' }}
-        </button>
+          {{ busy ? 'Ingresando…' : 'Iniciar sesión' }}</button><HelpButton
+          topic="acceso"
+          label="Ayuda para iniciar sesión"
+          inline
+        />
       </template>
       <template v-else>
         <p role="status"><LoaderCircle class="spin" v-if="state.endsWith('…')" /> {{ state }}</p>

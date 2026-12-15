@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Welcome from '../help/Welcome.vue';
 import { computed } from 'vue';
 import {
   ArrowRight,
@@ -89,7 +90,7 @@ const notes = computed(() =>
 );
 </script>
 <template>
-  <section class="hero">
+  <section class="hero" data-walk="today">
     <div>
       <div class="date">{{ date }}</div>
       <h1>{{ greeting }}, {{ prefs.name.split(' ')[0] }}</h1>
@@ -128,6 +129,7 @@ const notes = computed(() =>
       >Ver bloqueos <ArrowRight
     /></RouterLink>
   </div>
+  <Welcome />
   <div class="dashboard">
     <article class="panel">
       <div class="panel-head">

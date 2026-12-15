@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpButton from '../help/HelpButton.vue';
 import { defineAsyncComponent, computed, ref, onMounted, onUnmounted, nextTick, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { Archive, Trash2, X, Star, ArrowRight, LoaderCircle } from 'lucide-vue-next';
@@ -26,6 +27,7 @@ import { draftKey } from '../services/records';
 import { copyConflict } from '../services/sync';
 import { conflicts } from '../services/records';
 import { decision } from '../notes';
+import { entryTopic } from '../help/topics';
 const NoteEditor = defineAsyncComponent(() => import('./NoteEditor.vue'));
 import { sectionFor } from '../navigation';
 const store = useDaily(),
@@ -323,6 +325,7 @@ async function submit() {
         >
           {{ expanded ? 'Reducir' : 'Ampliar' }}
         </button>
+        <HelpButton :topic="entryTopic(draft)" label="Ayuda del formulario" />
         <button class="icon" aria-label="Cerrar" @click="request()"><X /></button>
       </div>
       <section v-if="question" class="confirm" role="alert">

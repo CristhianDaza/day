@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpButton from '../help/HelpButton.vue';
 import { computed, ref, shallowRef } from 'vue';
 import { Download, DatabaseBackup } from 'lucide-vue-next';
 import { parseBackup, exportJSON, restorePlan, chunks } from '../backup';
@@ -76,7 +77,10 @@ async function restore() {
 </script>
 <template>
   <section class="device-settings backup">
-    <h2><DatabaseBackup />Respaldos JSON</h2>
+    <h2>
+      <DatabaseBackup />Respaldos JSON
+      <HelpButton topic="respaldos" label="Ayuda sobre respaldos" center />
+    </h2>
     <p>
       Incluye tus registros, archivo, papelera, historial y notas privadas. Guarda este archivo sin
       cifrar en un lugar seguro. Las sesiones, las credenciales y los ajustes del dispositivo quedan

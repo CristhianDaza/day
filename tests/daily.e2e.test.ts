@@ -104,6 +104,152 @@ it('impide conectar servicios externos desde la demo y oculta reuniones 1:1 en e
   await visit('/integraciones');
   expect(wrapper.get('.connector .primary').attributes('disabled')).toBeDefined();
   await wrapper.findAll('.connection-tabs button')[2].trigger('click');
+  await flushPromises();
+  expect(router.currentRoute.value.query.servicio).toBe('ia');
   expect(wrapper.get('.connector select').text()).not.toContain('1:1');
   expect(wrapper.get('.connector select').text()).toContain('Daily del equipo');
+});
+
+it('busca una guía, vuelve a los resultados y abre el módulo correspondiente', async () => {
+  await visit('/ayuda');
+  const search = wrapper.get('[aria-label="Buscar en la ayuda"]');
+  await search.setValue('cronometro');
+  await flushPromises();
+  await wrapper.get('.match').trigger('click');
+  await flushPromises();
+  expect(wrapper.get('.guide-title').text()).toContain('Enfoque');
+  expect(wrapper.get('.manual ol').text()).toContain('Iniciar');
+  expect(wrapper.get('.manual').text()).not.toContain('**');
+  await wrapper.get('.reading .back').trigger('click');
+  await flushPromises();
+  expect(wrapper.get('.manual-search input').element.value).toBe('cronometro');
+  await visit('/ayuda?guia=papelera');
+  await wrapper.get('.guide-action').trigger('click');
+  await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/papelera'));
+  await visit('/ayuda?guia=inexistente');
+  expect(wrapper.text()).toContain('Esta guía no está disponible');
+});
+it('abre la ayuda de todos los módulos y navega por los artículos sin salir del formulario', async () => {
+  const { pageTopics } = await import('../src/help/topics');
+  const { byId } = await import('../src/help/catalog');
+  const { useDaily } = await import('../src/stores/daily');
+  const store = useDaily(pinia);
+  const panel = () => document.querySelector<HTMLDialogElement>('dialog.guide-panel[open]')!;
+  for (const [path, topic] of Object.entries(pageTopics)) {
+    await visit(
+      path.replace(':id', path.startsWith('/equipo') ? store.people[0].id : store.projects[0].id)
+    );
+    const help = wrapper.get('.page-label [data-guide]');
+    expect(help.attributes('data-guide')).toBe(topic);
+    await help.trigger('click');
+    await vi.waitFor(() =>
+      expect(panel()?.querySelector('.guide-title')?.textContent).toBe(byId.get(topic)!.title)
+    );
+    panel().querySelector<HTMLButtonElement>('[aria-label="Cerrar ayuda"]')!.click();
+    await flushPromises();
+    expect(panel()).toBeNull();
+  }
+  await visit('/tareas');
+  await wrapper.get('header .primary').trigger('click');
+  await flushPromises();
+  const input = wrapper.get('.editor input[maxlength="150"]');
+  await input.setValue('Sin guardar');
+  await wrapper.get('.editor [data-guide="planificacion"]').trigger('click');
+  await vi.waitFor(() => expect(panel()).toBeTruthy());
+  panel().querySelector<HTMLButtonElement>('.guide-more button')!.click();
+  await flushPromises();
+  expect(panel().textContent).toContain('Kanban');
+  panel().querySelector<HTMLButtonElement>('[aria-label="Artículo anterior"]')!.click();
+  await flushPromises();
+  expect(panel().textContent).toContain('formulario de tarea');
+  panel().querySelector<HTMLButtonElement>('[aria-label="Cerrar ayuda"]')!.click();
+  await flushPromises();
+  expect(wrapper.find('.editor[open]').exists()).toBe(true);
+  expect(input.element.value).toBe('Sin guardar');
+  expect(records()).toHaveLength(0);
+}, 15000);
+
+it('permite omitir, reanudar y repetir el recorrido sin tocar los registros, y conserva la lista', async () => {
+  const { steps } = await import('../src/help/orientation');
+  await wrapper.get('.checklist-toggle').trigger('click');
+  await wrapper.get('.practice input').setValue(true);
+  const start = async () => {
+    await wrapper.get('.start-tour').trigger('click');
+    await vi.waitFor(() =>
+      expect(wrapper.find('.walk .primary:not(:disabled)').exists()).toBe(true)
+    );
+  };
+  const advance = async (n: number) => {
+    await wrapper.get('.walk .primary').trigger('click');
+    await vi.waitFor(() => expect(wrapper.get('#tour-title').text()).toBe(steps[n].title));
+    expect(router.currentRoute.value.path).toBe(steps[n].path);
+    expect(wrapper.find('[data-walk="' + steps[n].target + '"]').exists()).toBe(true);
+  };
+  await start();
+  await advance(1);
+  await advance(2);
+  await wrapper.get('.walk-bottom .link').trigger('click');
+  await vi.waitFor(() => expect(wrapper.find('.start-tour').exists()).toBe(true));
+  stop();
+  vi.resetModules();
+  await boot();
+  expect(wrapper.get('.checklist-toggle').text()).toContain('1 de 6');
+  expect(wrapper.get('.start-tour').text()).toBe('Retomar recorrido');
+  await wrapper.get('[aria-label="Ocultar primeros pasos de Hoy"]').trigger('click');
+  expect(wrapper.find('.welcome').exists()).toBe(false);
+  await visit('/ayuda');
+  await start();
+  await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/proyectos'));
+  for (let i = 3; i < steps.length; i++) await advance(i);
+  await wrapper.get('.walk .primary').trigger('click');
+  await vi.waitFor(() => expect(wrapper.get('.start-tour').text()).toBe('Repetir recorrido'));
+  expect(router.currentRoute.value.path).toBe('/ayuda');
+  await start();
+  expect(wrapper.get('#tour-title').text()).toBe(steps[0].title);
+  await wrapper.get('.tour').trigger('cancel');
+  await vi.waitFor(() => expect(wrapper.find('.tour').exists()).toBe(false));
+  await visit('/');
+  expect(wrapper.find('.welcome').exists()).toBe(false);
+  expect(records()).toHaveLength(0);
+}, 15000);
+
+it('renderiza todas las guías y abre cada integración desde su artículo en la pestaña correcta', async () => {
+  const { articles, groups } = await import('../src/help/catalog');
+  await visit('/ayuda');
+  expect(wrapper.findAll('.guide-grid section')).toHaveLength(Object.keys(groups).length);
+  const links = wrapper.findAll('.guide-row').map((a) => a.attributes('href'));
+  expect(links).toHaveLength(articles.length);
+  for (const a of articles) {
+    const path = '/ayuda?guia=' + a.id;
+    expect(links).toContain(path);
+    await visit(path);
+    expect(wrapper.get('.manual h1').text()).toBe(a.title);
+    expect(wrapper.get('.manual').text()).not.toContain('**');
+    expect(wrapper.findAll('.guide-more a')).toHaveLength(a.related.length);
+    if (['google', 'github', 'ia'].includes(a.id)) {
+      await wrapper.get('.guide-action').trigger('click');
+      await vi.waitFor(() =>
+        expect(wrapper.find('.connector [data-guide="' + a.id + '"]').exists()).toBe(true)
+      );
+    }
+  }
+}, 12000);
+it('filtra, limpia y conserva la categoría al consultar guías relacionadas', async () => {
+  await visit('/ayuda');
+  await wrapper.get('.help-filters select').setValue('equipo');
+  await flushPromises();
+  expect(wrapper.findAll('.guide-grid section')).toHaveLength(1);
+  await wrapper.get('.manual-search input').setValue('xyzxyzxyz');
+  await flushPromises();
+  expect(wrapper.text()).toContain('Sin resultados');
+  await wrapper.get('.manual-search input').trigger('keydown', { key: 'Escape' });
+  await flushPromises();
+  await wrapper.get('.guide-row').trigger('click');
+  await flushPromises();
+  await wrapper.get('.guide-more a').trigger('click');
+  await flushPromises();
+  await wrapper.get('.reading .back').trigger('click');
+  await flushPromises();
+  expect(router.currentRoute.value.query.categoria).toBe('equipo');
+  expect(wrapper.findAll('.guide-grid section')).toHaveLength(1);
 });

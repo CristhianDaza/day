@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import HelpButton from '../help/HelpButton.vue';
 import { ref } from 'vue';
 import { conflicts, resolveConflict, save } from '../services/records';
 import { copyConflict, type Conflict } from '../services/sync';
@@ -34,6 +35,7 @@ async function choose(c: Conflict, choice: 'remote' | 'local' | 'copy') {
 <template>
   <article v-for="c in conflicts" :key="c.change.record.id" class="panel feature-panel conflict">
     <h2>Revisa dos versiones de «{{ c.change.record.title }}»</h2>
+    <HelpButton topic="sincronizacion" label="Cómo resolver el conflicto" inline />
     <p>Otro dispositivo cambió este registro. Compara los datos antes de decidir.</p>
     <div class="feature-grid">
       <details class="extra">

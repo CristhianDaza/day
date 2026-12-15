@@ -15,6 +15,7 @@ const Inbox = () => import('./views/Inbox.vue');
 const Templates = () => import('./views/Templates.vue');
 const pages: Partial<Record<string, import('vue').Component>> = {
   '/': Dashboard,
+  '/ayuda': () => import('./views/Help.vue'),
   '/integraciones': () => import('./views/Integrations.vue'),
   '/sprints': Sprints,
   '/liderazgo': Leadership,
@@ -41,7 +42,8 @@ export const router = createRouter({
   history: createWebHistory(),
   routes,
   scrollBehavior(to, from, position) {
-    if (to.path !== from.path) return position ?? { top: 0 };
+    if (to.path !== from.path || (to.path === '/ayuda' && to.query.guia !== from.query.guia))
+      return position ?? { top: 0 };
   },
 });
 router.afterEach((to) => {

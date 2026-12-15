@@ -29,7 +29,12 @@ async function copy() {
 <template>
   <div class="heading">
     <h1>Mi Daily</h1>
-    <select v-model="project" aria-label="Proyecto del resumen" :disabled="draft !== null">
+    <select
+      data-walk="daily"
+      v-model="project"
+      aria-label="Proyecto del resumen"
+      :disabled="draft !== null"
+    >
       <option value="">Todos los proyectos</option>
       <option v-for="p in store.projects" :key="p.id" :value="p.id">{{ p.title }}</option>
     </select>
