@@ -84,7 +84,14 @@ export function withHistory(x: Entry, old?: Entry, now = Date.now()): Entry {
   if (!changes.length) return x;
   return {
     ...x,
-    history: [{ at: now, description: changes.join(' · ') }, ...(old?.history ?? [])].slice(0, 40),
+    history: [
+      {
+        at: now,
+        blocked: active(x) && taskState(x) === 'Bloqueada',
+        description: changes.join(' · '),
+      },
+      ...(old?.history ?? []),
+    ].slice(0, 40),
   };
 }
 export function oneOnOne(x: Entry) {

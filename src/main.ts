@@ -1,5 +1,6 @@
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
+import { enableInstall } from './services/install';
 import App from './App.vue';
 import { router } from './router';
 import { usePreferences } from './stores/preferences';
@@ -9,3 +10,4 @@ app.use(createPinia());
 usePreferences();
 app.use(router);
 app.mount('#app');
+enableInstall();

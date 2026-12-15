@@ -32,6 +32,10 @@ function date(x: Entry) {
   });
 }
 function subtitle(x: Entry) {
+  if (x.decision)
+    return [x.decision.status, x.decision.date, store.index.get(x.project)?.title]
+      .filter(Boolean)
+      .join(' · ');
   return (
     [store.index.get(x.project)?.title, store.index.get(x.person)?.title]
       .filter(Boolean)

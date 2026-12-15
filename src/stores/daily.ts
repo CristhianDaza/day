@@ -1,6 +1,17 @@
 import { computed, ref, onScopeDispose } from 'vue';
 import { defineStore } from 'pinia';
-import { items, save, demo, cached } from '../services/records';
+import { decision, versioned, readDraft } from '../notes';
+import { repeatMeetings } from '../planning';
+import {
+  items,
+  save,
+  demo,
+  cached,
+  unsynced,
+  draftKey,
+  syncFailure,
+  failed,
+} from '../services/records';
 import {
   active,
   day,
@@ -19,7 +30,36 @@ export const useDaily = defineStore('daily', () => {
   const today = computed(() => day(0, now.value));
   const online = ref(navigator.onLine);
   const pending = ref(new Set<string>());
-  const failed = ref<Entry[]>([]);
+  const drafts = ref<Entry[]>([]);
+  function refreshDrafts() {
+    try {
+      drafts.value = Object.keys(sessionStorage)
+        .filter((k) => k.startsWith(draftKey + '.'))
+        .map(readDraft)
+        .filter((x): x is Entry => !!x);
+    } catch {
+      drafts.value = [];
+    }
+  }
+  function forgetDraft(id: string) {
+    try {
+      sessionStorage.removeItem(draftKey + '.' + id);
+    } catch {}
+    refreshDrafts();
+  }
+  function recoverDraft(item: Entry) {
+    const saved = index.value.get(item.id);
+    if (saved && saved.updated !== item.updated) {
+      edit(
+        { ...item, id: crypto.randomUUID(), title: ('Recuperación · ' + item.title).slice(0, 150) },
+        true,
+        item.id
+      );
+      return;
+    }
+    edit(item, true);
+  }
+  refreshDrafts();
   const notice = ref('');
   const failure = ref('');
   let timer: ReturnType<typeof setTimeout>;
@@ -39,13 +79,15 @@ export const useDaily = defineStore('daily', () => {
   const sync = computed(() =>
     demo
       ? 'Demo local'
-      : !online.value
-        ? 'Sin conexión'
-        : pending.value.size
-          ? 'Guardando…'
-          : cached.value
-            ? 'Conectando…'
-            : 'Sincronizado'
+      : unsynced.value
+        ? 'Pendiente de sincronizar'
+        : !online.value
+          ? 'Sin conexión'
+          : pending.value.size
+            ? 'Guardando…'
+            : cached.value
+              ? 'Conectando…'
+              : 'Sincronizado'
   );
   const index = computed(() => new Map<string, Entry>(items.value.map((x) => [x.id, x])));
   const current = computed(() => items.value.filter(active));
@@ -82,7 +124,8 @@ export const useDaily = defineStore('daily', () => {
           x.person === id ||
           x.members?.includes(id) ||
           x.meetingId === id ||
-          x.dependency === id
+          x.dependency === id ||
+          !!x.references?.includes(id)
       )
       .sort((a, b) => b.updated - a.updated);
   }
@@ -119,11 +162,17 @@ export const useDaily = defineStore('daily', () => {
     failure.value = '';
     try {
       const old = index.value.get(x.id);
-      const record = x.kind === 'Tarea' && !remove ? withHistory(x, old) : x;
+      const record = x.kind === 'Tarea' && !remove ? withHistory(x, old) : versioned(x, old);
+      if (!remove && new TextEncoder().encode(JSON.stringify(record)).length > 930000) {
+        failure.value = 'El registro es demasiado grande. Divide el contenido en varias notas.';
+        return false;
+      }
+      const repeats = !remove && !old ? repeatMeetings(record) : [];
       const next = !remove && active(record) && !old?.done ? nextOccurrence(record) : undefined;
-      if (next) await save({ ...record, nextTask: next.id }, false, withHistory(next));
+      if (repeats.length) await save({ ...record, seriesId: record.id }, false, repeats);
+      else if (next) await save({ ...record, nextTask: next.id }, false, withHistory(next));
       else await save(record, remove);
-      if (message) notify(message);
+      if (message) notify(unsynced.value ? 'Cambio local pendiente de sincronizar' : message);
       return true;
     } catch {
       failure.value = demo
@@ -154,15 +203,26 @@ export const useDaily = defineStore('daily', () => {
     project: string;
     person?: string;
     retry?: boolean;
+    sourceDraft?: string;
   } | null>(null);
-  function edit(item: Entry, retry = false) {
-    editor.value = { item, kind: item.kind, project: item.project, retry };
+  function edit(item: Entry, retry = false, sourceDraft?: string) {
+    editor.value = { item, kind: item.kind, project: item.project, retry, sourceDraft };
   }
   function create(kind: Kind = 'Tarea', project = '', person = '') {
     editor.value = { kind, project, person };
   }
+  function createDecision() {
+    edit(decision());
+  }
   return {
     items,
+    createDecision,
+    unsynced,
+    syncFailure,
+    drafts,
+    refreshDrafts,
+    forgetDraft,
+    recoverDraft,
     index,
     current,
     today,

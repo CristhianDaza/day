@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onMounted, onUnmounted, nextTick, watch } from 'vue';
+import { defineAsyncComponent, computed, ref, onMounted, onUnmounted, nextTick, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { Archive, Trash2, X, Star, ArrowRight, LoaderCircle } from 'lucide-vue-next';
 import {
@@ -20,6 +20,9 @@ import MeetingFields from './MeetingFields.vue';
 import ProfileFields from './ProfileFields.vue';
 import { agreementTask, duplicateTask } from '../workflow';
 import type { Step } from '../model';
+import { draftKey } from '../services/records';
+import { decision } from '../notes';
+const NoteEditor = defineAsyncComponent(() => import('./NoteEditor.vue'));
 import { sectionFor } from '../navigation';
 const store = useDaily(),
   router = useRouter(),
@@ -33,8 +36,41 @@ const original = ref(''),
   error = ref('');
 const question = ref<'leave' | 'trash' | 'archive' | ''>('');
 const saving = ref(false);
+const expanded = ref(false),
+  draftMessage = ref('');
+let originalUpdated = 0;
+let draftTimer: ReturnType<typeof setTimeout>;
+function saveDraft() {
+  if (draft.value.kind !== 'Nota' || !dirty.value || saving.value) return;
+  try {
+    const { versions, ...content } = draft.value;
+    sessionStorage.setItem(draftKey + '.' + draft.value.id, JSON.stringify(content));
+    draftMessage.value = 'Borrador guardado en esta pestaña';
+  } catch {
+    draftMessage.value = 'No se pudo guardar el borrador local.';
+  }
+}
+function clearDraft() {
+  clearTimeout(draftTimer);
+  if (draft.value.kind === 'Nota') store.forgetDraft(draft.value.id);
+}
 let next: (() => void) | undefined;
 const dirty = computed(() => original.value !== JSON.stringify(draft.value));
+watch(
+  draft,
+  () => {
+    clearTimeout(draftTimer);
+    if (draft.value.kind !== 'Nota') return;
+    if (dirty.value) {
+      draftMessage.value = 'Guardando borrador…';
+      draftTimer = setTimeout(saveDraft, 600);
+    } else if (draftMessage.value) {
+      clearDraft();
+      draftMessage.value = '';
+    }
+  },
+  { deep: true }
+);
 const related = computed(() => store.related(draft.value.id));
 const locked = computed(() => saving.value || store.pending.has(draft.value.id));
 const projects = computed(() =>
@@ -52,10 +88,18 @@ watch(
   async (value) => {
     if (!value) return;
     const { item, kind, project, retry } = value;
+    draftMessage.value = '';
+    expanded.value = false;
     existing.value = !!item && store.index.has(item.id);
+    originalUpdated = item
+      ? retry
+        ? (store.index.get(item.id)?.updated ?? item.updated)
+        : item.updated
+      : 0;
     draft.value = item
       ? { ...item }
       : entry(kind, '', scheduled(kind) ? store.today : '', project, value.person);
+    if (item?.decision) draft.value.decision = { ...item.decision };
     if (item?.steps) draft.value.steps = item.steps.map((s) => ({ ...s }));
     if (item?.agreements) draft.value.agreements = item.agreements.map((s) => ({ ...s }));
     original.value = retry ? '' : JSON.stringify(draft.value);
@@ -93,6 +137,8 @@ function cancel() {
   next = undefined;
 }
 function discard() {
+  clearDraft();
+  if (store.editor?.sourceDraft) store.forgetDraft(store.editor.sourceDraft);
   const action = next ?? close;
   if (store.editor?.retry) store.failed = store.failed.filter((x) => x.id !== draft.value.id);
   cancel();
@@ -121,6 +167,7 @@ function copyTask() {
 }
 function chooseKind(event: Event) {
   const kind = (event.target as HTMLSelectElement).value as Kind;
+  clearDraft();
   draft.value = changeKind(draft.value, kind, store.today);
 }
 function changeMeetingState(event: Event) {
@@ -131,6 +178,7 @@ function changeMeetingState(event: Event) {
 }
 function beforeUnload(event: BeforeUnloadEvent) {
   if (dirty.value) {
+    saveDraft();
     event.preventDefault();
     event.returnValue = '';
   }
@@ -150,6 +198,7 @@ const removeGuard = router.beforeEach((to) => {
 });
 onMounted(() => window.addEventListener('beforeunload', beforeUnload));
 onUnmounted(() => {
+  clearTimeout(draftTimer);
   removeGuard();
   window.removeEventListener('beforeunload', beforeUnload);
 });
@@ -171,7 +220,7 @@ async function submit() {
       return;
     }
   }
-  if (existing.value && (!old || (!store.editor?.retry && old.updated !== edited.updated))) {
+  if (existing.value && (!old || old.updated !== originalUpdated)) {
     error.value =
       'Este registro cambió. Copia tus cambios y vuelve a abrirlo para ver la última versión.';
     return;
@@ -192,6 +241,8 @@ async function submit() {
         : 'Cambios guardados'
   );
   saving.value = false;
+  if (ok && edited.kind === 'Nota') store.forgetDraft(edited.id);
+  if (ok && editor?.sourceDraft) store.forgetDraft(editor.sourceDraft);
   if (ok) store.failed = store.failed.filter((x) => x.id !== edited.id);
   if (store.editor !== editor) {
     if (!ok && !deleting)
@@ -220,7 +271,7 @@ async function submit() {
   <dialog
     ref="dialog"
     class="editor"
-    :class="{ wide: draft.kind !== 'Proyecto' }"
+    :class="{ wide: draft.kind !== 'Proyecto', expanded: expanded && draft.kind === 'Nota' }"
     aria-labelledby="editor-title"
     @cancel.prevent="request()"
     @click.self="request()"
@@ -230,6 +281,14 @@ async function submit() {
         <h2 id="editor-title">
           {{ existing ? 'Editar' : 'Crear' }} {{ draft.kind.toLowerCase() }}
         </h2>
+        <button
+          v-if="draft.kind === 'Nota'"
+          type="button"
+          class="link expand"
+          @click="expanded = !expanded"
+        >
+          {{ expanded ? 'Reducir' : 'Ampliar' }}
+        </button>
         <button class="icon" aria-label="Cerrar" @click="request()"><X /></button>
       </div>
       <section v-if="question" class="confirm" role="alert">
@@ -334,12 +393,62 @@ async function submit() {
             v-else-if="draft.kind === 'Persona' || draft.kind === 'Proyecto'"
             v-model="draft"
           />
-          <label
-            >Detalles y acuerdos<textarea
-              v-model="draft.details"
-              maxlength="100000"
-              :rows="draft.kind === 'Nota' ? 12 : 4"
-            />
+          <template v-if="draft.kind === 'Nota'">
+            <label class="decision-check"
+              ><input
+                type="checkbox"
+                :checked="!!draft.decision"
+                @change="draft.decision = draft.decision ? null : decision().decision"
+              />Decisión técnica</label
+            >
+            <template v-if="draft.decision">
+              <div class="pair">
+                <label
+                  >Estado<select v-model="draft.decision.status">
+                    <option>Propuesta</option>
+                    <option>Aceptada</option>
+                    <option>Rechazada</option>
+                    <option>Sustituida</option>
+                  </select></label
+                ><label
+                  >Fecha de decisión<input type="date" v-model="draft.decision.date" required
+                /></label>
+              </div>
+              <label
+                >Contexto y problema<textarea
+                  v-model="draft.decision.context"
+                  rows="2"
+                  maxlength="10000"
+                />
+              </label>
+              <label
+                >Alternativas<textarea
+                  v-model="draft.decision.alternatives"
+                  rows="2"
+                  maxlength="10000"
+                />
+              </label>
+              <label
+                >Justificación<textarea
+                  v-model="draft.decision.rationale"
+                  rows="2"
+                  maxlength="10000"
+                />
+              </label>
+              <label
+                >Consecuencias<textarea
+                  v-model="draft.decision.consequences"
+                  rows="2"
+                  maxlength="10000"
+                />
+              </label>
+              <strong>Decisión</strong>
+            </template>
+            <NoteEditor :key="draft.id" v-model="draft" :locked="locked" @open="linked" />
+            <small v-if="draftMessage" role="status">{{ draftMessage }}</small>
+          </template>
+          <label v-else
+            >Detalles y acuerdos<textarea v-model="draft.details" maxlength="100000" rows="4" />
           </label>
           <div v-if="related.length" class="related">
             <small>Desvincula estos registros para eliminar o usa el archivo.</small>

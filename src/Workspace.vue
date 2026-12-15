@@ -31,9 +31,17 @@ const drawer = ref<HTMLDialogElement>();
 const search = ref<HTMLInputElement>();
 const query = ref('');
 const groups = [
-  { label: 'Mi espacio', links: sections.slice(0, 4) },
-  { label: 'Gestión', links: sections.slice(4, 9) },
-  { label: 'Organización', links: sections.slice(9, 11) },
+  {
+    label: 'Mi espacio',
+    links: sections.filter((s) =>
+      ['/', '/daily', '/calendario', '/proximos', '/favoritos'].includes(s.path)
+    ),
+  },
+  { label: 'Gestión', links: sections.filter((s) => s.kind || s.path === '/informes') },
+  {
+    label: 'Organización',
+    links: sections.filter((s) => s.path === '/archivo' || s.path === '/papelera'),
+  },
 ];
 const label = computed(() => route.meta.label);
 const pinned = computed(() =>
@@ -71,6 +79,7 @@ function find() {
 }
 const createTask = useTaskCreation();
 function add(kind: Kind = (route.meta.kind as Kind) ?? 'Tarea') {
+  if (kind === 'Nota' && route.path === '/decisiones') return store.createDecision();
   if (kind === 'Tarea' && route.path === '/tareas') return createTask();
   const id = String(route.params.id ?? '');
   store.create(
@@ -96,7 +105,7 @@ function shortcut(e: KeyboardEvent) {
   }
 }
 function beforeUnload(e: BeforeUnloadEvent) {
-  if (store.pending.size || store.failed.length) {
+  if (store.pending.size || store.failed.length || store.unsynced) {
     e.preventDefault();
     e.returnValue = '';
   }
@@ -190,7 +199,7 @@ async function signOut() {
             class="icon"
             title="Cerrar sesión"
             aria-label="Cerrar sesión"
-            :disabled="!!store.pending.size"
+            :disabled="!!store.pending.size || store.unsynced"
             @click="signOut"
           >
             <LogOut />
@@ -234,6 +243,12 @@ async function signOut() {
         <button class="primary" @click="add()"><Plus />Nuevo</button>
       </header>
       <div class="content">
+        <div v-if="store.syncFailure" class="alert" role="alert">
+          {{ store.syncFailure
+          }}<button class="icon" aria-label="Cerrar aviso" @click="store.syncFailure = ''">
+            <X />
+          </button>
+        </div>
         <div v-if="store.failure" class="alert" role="alert">
           {{ store.failure
           }}<button aria-label="Cerrar mensaje" class="icon" @click="store.failure = ''">
@@ -254,6 +269,13 @@ async function signOut() {
           >
             <X />
           </button>
+        </div>
+        <div class="reminder" v-for="x in store.drafts" :key="'draft-' + x.id">
+          <span>Borrador en esta pestaña · {{ x.title || 'Nota sin título' }}</span>
+          <div class="quick">
+            <button @click="store.recoverDraft(x)">Recuperar borrador</button
+            ><button @click="store.forgetDraft(x.id)">Descartar</button>
+          </div>
         </div>
         <RouterView />
       </div>

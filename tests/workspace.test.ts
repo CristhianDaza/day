@@ -17,6 +17,12 @@ vi.mock('../src/services/records', async () => {
     items: ref([]),
     state: ref('ready'),
     cached: ref(false),
+    failed: ref([]),
+    unsynced: ref(false),
+    syncFailure: ref(''),
+    draftKey: 'daily.test.draft',
+    offlineEnabled: () => false,
+    changeOffline: vi.fn(),
     error: ref(''),
     login: vi.fn(),
     logout: vi.fn(),
@@ -34,6 +40,7 @@ const submit = async () => {
 };
 beforeEach(async () => {
   localStorage.clear();
+  sessionStorage.clear();
   if (!HTMLDialogElement.prototype.showModal) {
     HTMLDialogElement.prototype.showModal = function () {
       this.open = true;
@@ -446,4 +453,117 @@ it('Nuevo hereda el contexto del tablero filtrado', async () => {
     taskState: 'En progreso',
   });
   expect(wrapper.get('.kanban').text()).toContain('Nueva tarea filtrada');
+});
+
+it('abre el calendario, navega por día y crea una reunión en la fecha seleccionada', async () => {
+  await router.push('/calendario');
+  await flushPromises();
+  expect(wrapper.findAll('.day-cell')).toHaveLength(7);
+  await wrapper.get('.view-switch button').trigger('click');
+  await wrapper.get('[aria-label="Periodo siguiente"]').trigger('click');
+  await wrapper.get('.panel-head .quick button:last-child').trigger('click');
+  await flushPromises();
+  expect(store.editor?.kind).toBe('Reunión');
+  expect(store.editor?.item?.date).toBe(day(1));
+});
+it('detecta cruces y crea sesiones independientes desde el formulario', async () => {
+  store.create('Reunión');
+  await flushPromises();
+  await title().setValue('Serie');
+  await wrapper.get('input[type=time]').setValue('09:05');
+  expect(wrapper.get('.conflicts').text()).toContain('Daily del equipo');
+  await wrapper.get('[aria-label="Repetición de la reunión"]').setValue('Semanal');
+  await wrapper.get('input[max="12"]').setValue(3);
+  await submit();
+  expect(vi.mocked(save).mock.calls.at(-1)?.[2]).toHaveLength(2);
+});
+it('genera siete barras y permite cambiar la semana del informe', async () => {
+  await router.push('/informes');
+  await flushPromises();
+  expect(wrapper.findAll('.bar-pair')).toHaveLength(7);
+  const current = wrapper.get('.date-nav h2').text();
+  await wrapper.get('[aria-label="Semana anterior"]').trigger('click');
+  await flushPromises();
+  expect(wrapper.get('.date-nav h2').text()).not.toBe(current);
+});
+it('edita una decisión, conserva una versión y muestra su estado en la colección', async () => {
+  await router.push('/decisiones');
+  await flushPromises();
+  await openNew();
+  await flushPromises();
+  await title().setValue('ADR 1');
+  await wrapper.get('.editor textarea').setValue('Contexto inicial');
+  await submit();
+  expect(items.value[0].decision?.context).toBe('Contexto inicial');
+  store.edit(items.value[0]);
+  await flushPromises();
+  await title().setValue('ADR 2');
+  await submit();
+  expect(items.value[0].versions?.[0].title).toBe('ADR 1');
+  expect(wrapper.get('.record').text()).toContain('Propuesta');
+});
+it('recupera un borrador automático y lo quita al guardar', async () => {
+  store.create('Nota');
+  await flushPromises();
+  await title().setValue('Idea');
+  await new Promise((r) => setTimeout(r, 710));
+  store.refreshDrafts();
+  expect(store.drafts[0].title).toBe('Idea');
+  store.editor = null;
+  await nextTick();
+  await button('Recuperar borrador').trigger('click');
+  await flushPromises();
+  expect((title().element as HTMLInputElement).value).toBe('Idea');
+  await submit();
+  expect(store.drafts).toHaveLength(0);
+});
+
+it('abre texto literal, edita Markdown y conserva tablas, menciones y formato al reabrir', async () => {
+  await import('../src/components/NoteEditor.vue');
+  const note = { ...entry('Nota'), title: 'Original', details: '<b>texto literal</b>' };
+  items.value.push(note);
+  store.edit(note);
+  await vi.waitFor(() => expect(wrapper.find('.ProseMirror').exists()).toBe(true));
+  expect(wrapper.get('.ProseMirror').text()).toBe(note.details);
+  expect(wrapper.find('.ProseMirror b').exists()).toBe(false);
+  const editor = (
+    wrapper.get('.ProseMirror').element as HTMLElement & { editor: import('@tiptap/core').Editor }
+  ).editor;
+  editor.commands.setContent(
+    '## Registro\n\n**Cambio**\n\n| A | B |\n| --- | --- |\n| Uno | Dos |\n\nFin',
+    { contentType: 'markdown' }
+  );
+  expect(editor.getMarkdown()).toContain('**Cambio**');
+  expect(editor.getMarkdown()).toContain('| Uno | Dos |');
+  editor.commands.setTextSelection('Registro'.length + 1);
+  const person = store.people[0];
+  await wrapper.get('[aria-label="Mencionar persona o nota"]').trigger('click');
+  await wrapper
+    .findAll('.note-menu button')
+    .find((b) => b.text().includes(person.title))!
+    .trigger('click');
+  await submit();
+  expect(items.value[0].details).toContain('Cambio');
+  expect(items.value[0].references).toEqual([person.id]);
+  store.edit(items.value[0]);
+  await flushPromises();
+  expect(wrapper.get('.ProseMirror strong').text()).toBe('Cambio');
+  expect(wrapper.get('.ProseMirror table').text()).toContain('Dos');
+  expect(wrapper.get('.ProseMirror .note-ref').text()).toContain(person.title);
+});
+
+it('recupera una copia cuando ya se actualizó la nota y retira el borrador al guardar', async () => {
+  const note = entry('Nota', 'Actual');
+  items.value.push(note);
+  sessionStorage.setItem(
+    'daily.test.draft.' + note.id,
+    JSON.stringify({ ...note, updated: note.updated - 10, title: 'Anterior' })
+  );
+  store.refreshDrafts();
+  store.recoverDraft(store.drafts[0]);
+  await flushPromises();
+  await submit();
+  expect(store.index.get(note.id)?.title).toBe('Actual');
+  expect(items.value[0].title).toContain('Anterior');
+  expect(store.drafts).toHaveLength(0);
 });

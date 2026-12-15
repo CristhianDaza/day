@@ -6,18 +6,20 @@ import Project from './views/Project.vue';
 import Person from './views/Person.vue';
 import Standup from './views/Standup.vue';
 import Preferences from './views/Preferences.vue';
+import Calendar from './views/Calendar.vue';
+import Reports from './views/Reports.vue';
+const pages: Partial<Record<string, import('vue').Component>> = {
+  '/': Dashboard,
+  '/daily': Standup,
+  '/preferencias': Preferences,
+  '/calendario': Calendar,
+  '/informes': Reports,
+};
 export const routes = [
   ...sections.map((s) => ({
     path: s.path,
     meta: { label: s.label, kind: s.kind },
-    component:
-      s.path === '/'
-        ? Dashboard
-        : s.path === '/preferencias'
-          ? Preferences
-          : s.path === '/daily'
-            ? Standup
-            : Collection,
+    component: pages[s.path] ?? Collection,
   })),
   { path: '/equipo/:id', component: Person, meta: { label: 'Integrante' } },
   { path: '/proyectos/:id', component: Project, meta: { label: 'Proyecto' } },

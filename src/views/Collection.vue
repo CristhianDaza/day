@@ -30,6 +30,10 @@ function select(e: Event) {
 }
 const rows = computed(() => {
   switch (route.path) {
+    case '/decisiones':
+      return store.current
+        .filter((x) => x.kind === 'Nota' && x.decision)
+        .sort((a, b) => b.updated - a.updated);
     case '/buscar':
       return search(store.current, store.index, String(route.query.q ?? ''));
     case '/proximos':
@@ -110,7 +114,10 @@ const empty = computed(() => {
   <ProjectCards v-else-if="kind === 'Proyecto' && rows.length" :rows="rows" />
   <article v-else class="panel">
     <RecordList :rows="rows" :empty="empty" />
-    <button v-if="kind" class="add" @click="store.create(kind)">
+    <button v-if="route.path === '/decisiones'" class="add" @click="store.createDecision()">
+      <Plus />Registrar decisión
+    </button>
+    <button v-else-if="kind" class="add" @click="store.create(kind)">
       <Plus />Agregar {{ kind.toLowerCase() }}
     </button>
   </article>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { overlap, repeatMeetings } from '../planning';
 import { computed } from 'vue';
 import { Plus, X, ArrowRight, ClipboardList } from 'lucide-vue-next';
 import { templates, type Entry, type Step, type Template } from '../model';
@@ -15,6 +16,18 @@ const tasks = computed(
         .map((x) => [x.agreementId, x])
     )
 );
+const conflicts = computed(() => {
+  if (!item.value.date || !item.value.time) return [];
+  const events = [item.value];
+  if (
+    item.value.repeatMeeting &&
+    Number.isInteger(item.value.repeatCount) &&
+    Number(item.value.repeatCount) >= 2 &&
+    Number(item.value.repeatCount) <= 12
+  )
+    events.push(...repeatMeetings(item.value));
+  return store.current.filter((x) => events.some((event) => overlap(event, x)));
+});
 function apply() {
   const name = item.value.template;
   if (!name) return;
@@ -31,6 +44,45 @@ function add() {
 }
 </script>
 <template>
+  <div class="pair">
+    <label
+      >Duración en minutos<input
+        type="number"
+        min="1"
+        max="1440"
+        placeholder="30"
+        v-model.number="item.duration"
+    /></label>
+    <label v-if="!existing"
+      >Repetición<select
+        aria-label="Repetición de la reunión"
+        :value="item.repeatMeeting ?? ''"
+        @change="
+          item.repeatMeeting = ($event.target as HTMLSelectElement).value as Entry['repeatMeeting']
+        "
+      >
+        <option value="">No repetir</option>
+        <option>Diaria</option>
+        <option>Semanal</option>
+        <option>Mensual</option>
+      </select></label
+    >
+    <label v-if="!existing && item.repeatMeeting"
+      >Total de sesiones<input
+        type="number"
+        min="2"
+        max="12"
+        required
+        v-model.number="item.repeatCount"
+    /></label>
+  </div>
+  <small v-if="item.repeatMeeting || item.seriesId"
+    >Cada sesión se edita por separado. Los acuerdos y las notas se guardan en la sesión
+    original.</small
+  >
+  <div v-if="conflicts.length" class="conflicts" role="status">
+    Coincide con {{ conflicts.map((x) => x.title + ' · ' + x.date + ' ' + x.time).join(', ') }}.
+  </div>
   <div class="template-line">
     <label
       >Plantilla<select

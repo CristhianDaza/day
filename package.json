@@ -15,7 +15,13 @@
     "lucide-vue-next": "1.0.0",
     "firebase": "12.19.0",
     "vue-router": "4.6.5",
-    "pinia": "3.0.4"
+    "pinia": "3.0.4",
+    "@tiptap/core": "3.30.5",
+    "@tiptap/vue-3": "3.23.6",
+    "@tiptap/starter-kit": "3.23.6",
+    "@tiptap/extension-list": "3.23.6",
+    "@tiptap/markdown": "3.23.6",
+    "@tiptap/pm": "3.23.6"
   },
   "devDependencies": {
     "vite": "8.1.7",

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import OfflineSettings from '../components/OfflineSettings.vue';
 import { usePreferences } from '../stores/preferences';
 import { useDaily } from '../stores/daily';
 import { ref } from 'vue';
@@ -32,6 +33,7 @@ function apply() {
     <p role="alert" v-if="prefs.storageError">
       El navegador no permitió guardar estas preferencias.
     </p>
+    <OfflineSettings />
     <div class="shortcuts">
       <h2>Atajos de teclado</h2>
       <p>Buscar <kbd>Ctrl K</kbd></p>

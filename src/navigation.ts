@@ -1,6 +1,8 @@
 import {
   House,
   ClipboardList,
+  ChartNoAxesCombined,
+  BookOpenCheck,
   CalendarDays,
   SquareCheckBig,
   FolderKanban,
@@ -16,6 +18,7 @@ import type { Kind } from './model';
 export const sections = [
   { path: '/', label: 'Hoy', icon: House },
   { path: '/daily', label: 'Mi Daily', icon: ClipboardList },
+  { path: '/calendario', label: 'Calendario', icon: CalendarDays },
   { path: '/proximos', label: 'Próximos días', icon: CalendarRange },
   { path: '/favoritos', label: 'Favoritos', icon: Star },
   { path: '/tareas', label: 'Tareas', icon: SquareCheckBig, kind: 'Tarea' },
@@ -23,6 +26,8 @@ export const sections = [
   { path: '/equipo', label: 'Equipo', icon: Users, kind: 'Persona' },
   { path: '/reuniones', label: 'Reuniones', icon: CalendarDays, kind: 'Reunión' },
   { path: '/notas', label: 'Notas', icon: NotebookPen, kind: 'Nota' },
+  { path: '/decisiones', label: 'Decisiones', icon: BookOpenCheck, kind: 'Nota' },
+  { path: '/informes', label: 'Informes', icon: ChartNoAxesCombined },
   { path: '/archivo', label: 'Archivo', icon: Archive },
   { path: '/papelera', label: 'Papelera', icon: Trash2 },
   { path: '/preferencias', label: 'Preferencias', icon: Settings },

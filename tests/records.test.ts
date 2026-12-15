@@ -27,6 +27,9 @@ vi.mock('firebase/auth', () => ({
 }));
 vi.mock('firebase/firestore', () => ({
   getFirestore: () => ({}),
+  initializeFirestore: vi.fn(() => ({})),
+  persistentLocalCache: vi.fn(() => ({})),
+  persistentMultipleTabManager: vi.fn(() => ({})),
   collection: (_: unknown, ...parts: string[]) => parts.join('/'),
   doc: (base: string, id: string) => base + '/' + id,
   onSnapshot: f.onSnapshot,
@@ -169,4 +172,61 @@ it('en demo persiste las dos ocurrencias o ninguna si se agota el espacio', asyn
   } finally {
     storage.mockRestore();
   }
+});
+
+it('confirma la escritura local sin afirmar que ya se sincronizó', async () => {
+  localStorage.setItem('daily.offline.fake-owner.fake-owner', '1');
+  const { records, auth } = await connect();
+  auth('fake-owner');
+  let resolve!: () => void;
+  f.setDoc.mockImplementationOnce(() => new Promise<void>((r) => (resolve = r)));
+  const x = entry('Nota', 'Sin red');
+  const saving = records.save(x);
+  const data = f.setDoc.mock.calls[0][1];
+  const snapshot = f.onSnapshot.mock.calls[0][2];
+  snapshot({
+    metadata: { fromCache: true, hasPendingWrites: true },
+    docs: [{ id: x.id, data: () => data }],
+  });
+  await saving;
+  expect(records.unsynced.value).toBe(true);
+  await expect(records.logout()).rejects.toThrow('pendiente');
+  resolve();
+  await new Promise((r) => setTimeout(r, 0));
+  snapshot({
+    metadata: { fromCache: false, hasPendingWrites: false },
+    docs: [{ id: x.id, data: () => data }],
+  });
+  expect(records.unsynced.value).toBe(false);
+});
+it('crea una serie en un único lote de Firestore', async () => {
+  const { records, auth } = await connect();
+  auth('fake-owner');
+  await records.save(entry('Reunión', 'Inicial'), false, [
+    entry('Reunión', 'Dos'),
+    entry('Reunión', 'Tres'),
+  ]);
+  expect(f.batchSet).toHaveBeenCalledTimes(3);
+  expect(f.commit).toHaveBeenCalledOnce();
+});
+
+it('conserva el contenido para recuperar si el servidor rechaza una escritura local', async () => {
+  localStorage.setItem('daily.offline.fake-owner.fake-owner', '1');
+  const { records, auth } = await connect();
+  auth('fake-owner');
+  let reject!: (e: Error) => void;
+  f.setDoc.mockImplementationOnce(() => new Promise<void>((_, r) => (reject = r)));
+  const note = entry('Nota', 'Reintentar', '', '', '', 'Cambio local');
+  const saving = records.save(note);
+  const data = f.setDoc.mock.calls[0][1];
+  const snapshot = f.onSnapshot.mock.calls[0][2];
+  snapshot({
+    metadata: { fromCache: true, hasPendingWrites: true },
+    docs: [{ id: note.id, data: () => data }],
+  });
+  await saving;
+  reject(Error('denied'));
+  await new Promise((r) => setTimeout(r, 0));
+  expect(records.failed.value).toEqual([note]);
+  expect(records.syncFailure.value).toContain(note.title);
 });

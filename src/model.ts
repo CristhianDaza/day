@@ -43,7 +43,31 @@ export function entry(kind: Kind, title = '', date = '', project = '', person = 
     updated: Date.now(),
   };
 }
+export type Decision = {
+  status: 'Propuesta' | 'Aceptada' | 'Rechazada' | 'Sustituida';
+  date: string;
+  context: string;
+  alternatives: string;
+  rationale: string;
+  consequences: string;
+};
+export type NoteVersion = {
+  at: number;
+  title: string;
+  details: string;
+  document: string;
+  references: string[];
+  decision: Decision | null;
+};
 export type Entry = ReturnType<typeof entry> & {
+  document?: string;
+  references?: string[];
+  versions?: NoteVersion[];
+  decision?: Decision | null;
+  duration?: number | '';
+  repeatMeeting?: 'Diaria' | 'Semanal' | 'Mensual' | '';
+  repeatCount?: number | '';
+  seriesId?: string;
   taskState?: TaskState;
   excludeDaily?: boolean;
   photo?: string;
@@ -56,7 +80,7 @@ export type Entry = ReturnType<typeof entry> & {
   reminder?: string;
   recurrence?: 'Diaria' | 'Semanal' | 'Mensual' | '';
   nextTask?: string;
-  history?: { at: number; description: string }[];
+  history?: { at: number; description: string; blocked?: boolean }[];
   meetingId?: string;
   agreementId?: string;
   template?: Template | '';
@@ -180,6 +204,8 @@ export function search(items: Entry[], index: Map<string, Entry>, text: string) 
           [
             x.title,
             x.details,
+            ...Object.values(x.decision ?? {}),
+            x.references?.map((id) => index.get(id)?.title).join(' '),
             x.tags?.join(' '),
             x.role,
             x.technologies,
