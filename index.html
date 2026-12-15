@@ -5,8 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex,nofollow" />
     <title>Daily · Mi espacio</title>
+    <script>
+      try {
+        document.documentElement.dataset.theme =
+          JSON.parse(localStorage.getItem('daily.preferences.v1') || '{}').theme || 'dark';
+      } catch {}
+    </script>
+    <style>
+      html {
+        background: #10111b;
+      }
+      html[data-theme='light'] {
+        background: #f5f6fb;
+      }
+      @media (prefers-color-scheme: light) {
+        html[data-theme='system'] {
+          background: #f5f6fb;
+        }
+      }
+    </style>
   </head>
-  <body style="margin: 0; background: #0b1120">
+  <body>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

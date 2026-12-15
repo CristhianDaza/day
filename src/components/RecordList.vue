@@ -1,0 +1,144 @@
+<script setup lang="ts">
+import { computed, ref, nextTick } from 'vue';
+import { useRouter } from 'vue-router';
+import { Check, Star, RotateCcw, Trash2, CalendarDays, LoaderCircle } from 'lucide-vue-next';
+import { scheduled, meetingState, pending, type Entry } from '../model';
+import { sectionFor } from '../navigation';
+import { useDaily } from '../stores/daily';
+const props = defineProps<{
+  rows: Entry[];
+  timeline?: boolean;
+  simple?: boolean;
+  empty?: string;
+}>();
+const store = useDaily(),
+  router = useRouter();
+const removing = ref<Entry>(),
+  confirm = ref<HTMLDialogElement>();
+const time = computed(() => new Date(store.now).toTimeString().slice(0, 5));
+const next = computed(() => props.rows.find((x) => x.time >= time.value));
+function open(x: Entry) {
+  if (x.kind === 'Proyecto') void router.push('/proyectos/' + x.id);
+  else store.edit(x);
+}
+function date(x: Entry) {
+  if (x.date === store.today) return 'Hoy';
+  const long = x.date.slice(0, 4) !== store.today.slice(0, 4);
+  return new Date(x.date + 'T12:00').toLocaleDateString('es-CO', {
+    day: 'numeric',
+    month: 'short',
+    year: long ? 'numeric' : undefined,
+  });
+}
+function subtitle(x: Entry) {
+  return (
+    [store.index.get(x.project)?.title, store.index.get(x.person)?.title]
+      .filter(Boolean)
+      .join(' · ') ||
+    x.details.slice(0, 180) ||
+    x.kind
+  );
+}
+async function remove(x: Entry) {
+  removing.value = x;
+  await nextTick();
+  confirm.value?.showModal();
+}
+async function purge() {
+  const item = removing.value;
+  confirm.value?.close();
+  if (item?.deletedAt && store.index.get(item.id)?.deletedAt === item.deletedAt)
+    await store.persist(item, 'Registro eliminado', true);
+}
+</script>
+<template>
+  <div class="records" :class="{ timeline }">
+    <div
+      v-for="x in rows"
+      :key="x.id"
+      class="record"
+      :class="{ done: x.done, upcoming: timeline && next?.id === x.id }"
+    >
+      <time v-if="timeline">{{ x.time }}</time>
+      <button
+        v-if="scheduled(x.kind) && !x.deletedAt && !x.archived && x.meetingState !== 'Cancelada'"
+        class="toggle icon"
+        :aria-label="(x.done ? 'Reabrir ' : 'Completar ') + x.title"
+        :disabled="store.pending.has(x.id)"
+        @click="store.toggle(x)"
+      >
+        <LoaderCircle v-if="store.pending.has(x.id)" class="spin" /><span v-else
+          ><Check v-if="x.done"
+        /></span>
+      </button>
+      <span v-else class="type-icon"><component :is="sectionFor(x.kind).icon" /></span>
+      <button class="record-body" :disabled="!!x.deletedAt || x.archived" @click="open(x)">
+        <span class="record-text"
+          ><strong>{{ x.title }}</strong
+          ><small
+            >{{
+              x.kind === 'Reunión' && (!timeline || meetingState(x) !== 'Programada')
+                ? meetingState(x) + ' · '
+                : ''
+            }}{{ subtitle(x) }}</small
+          ></span
+        >
+        <span v-if="!timeline && (x.date || x.kind === 'Tarea')" class="meta">
+          <span v-if="x.kind === 'Tarea'" :class="['priority', x.priority]">{{ x.priority }}</span>
+          <span v-if="x.date" :class="{ late: x.date < store.today && pending(x) }"
+            ><CalendarDays />{{ date(x) }} {{ x.time }}</span
+          >
+        </span>
+      </button>
+      <template v-if="x.deletedAt || x.archived">
+        <button
+          class="icon"
+          title="Restaurar"
+          :aria-label="'Restaurar ' + x.title"
+          :disabled="store.pending.has(x.id)"
+          @click="store.restore(x)"
+        >
+          <RotateCcw />
+        </button>
+        <button
+          v-if="x.deletedAt"
+          class="icon danger"
+          title="Eliminar definitivamente"
+          :aria-label="'Eliminar definitivamente ' + x.title"
+          :disabled="store.pending.has(x.id)"
+          @click="remove(x)"
+        >
+          <Trash2 />
+        </button>
+      </template>
+      <button
+        v-else-if="!simple"
+        class="icon"
+        :aria-label="'Favorito ' + x.title"
+        :aria-pressed="!!x.favorite"
+        title="Favorito"
+        :disabled="store.pending.has(x.id)"
+        @click="store.favorite(x)"
+      >
+        <Star />
+      </button>
+    </div>
+    <p v-if="!rows.length" class="empty">{{ empty || 'No hay registros en esta vista.' }}</p>
+    <dialog
+      v-if="removing"
+      ref="confirm"
+      class="editor"
+      aria-label="Eliminar definitivamente"
+      @close="removing = undefined"
+    >
+      <div class="dialog-body">
+        <h2>¿Eliminar definitivamente?</h2>
+        <p>«{{ removing?.title }}» no se podrá recuperar.</p>
+        <div class="actions">
+          <button @click="confirm?.close()">Cancelar</button
+          ><button class="danger" @click="purge">Eliminar definitivamente</button>
+        </div>
+      </div>
+    </dialog>
+  </div>
+</template>

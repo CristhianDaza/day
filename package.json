@@ -5,20 +5,26 @@
   "packageManager": "pnpm@12.29.0",
   "scripts": {
     "dev": "vite",
+    "dev:demo": "vite --mode demo",
     "build": "vue-tsc --noEmit && vite build",
-    "format": "prettier --write src index.html vite.config.ts package.json",
-    "test": "node --test tests/*.mjs"
+    "format": "prettier --write src tests index.html vite.config.ts package.json",
+    "test": "node --test tests/*.mjs && vitest run"
   },
   "dependencies": {
     "vue": "3.5.47",
     "lucide-vue-next": "1.0.0",
-    "firebase": "12.19.0"
+    "firebase": "12.19.0",
+    "vue-router": "4.6.5",
+    "pinia": "3.0.4"
   },
   "devDependencies": {
     "vite": "8.1.7",
     "@vitejs/plugin-vue": "6.1.1",
     "prettier": "3.10.2",
     "typescript": "6.0.3",
-    "vue-tsc": "3.4.0"
+    "vue-tsc": "3.4.0",
+    "vitest": "4.1.12",
+    "jsdom": "31.0.1",
+    "@vue/test-utils": "2.6.0"
   }
 }

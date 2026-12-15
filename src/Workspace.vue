@@ -1,353 +1,250 @@
 <script setup lang="ts">
-import { computed, ref, onUnmounted, nextTick } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import {
-  Layers,
-  House,
-  SquareCheckBig,
-  Folder,
-  Users,
-  CalendarDays,
-  NotebookPen,
+  Menu,
   Search,
   Plus,
-  LogOut,
+  PanelLeftOpen,
+  PanelLeftClose,
   Check,
-  ArrowRight,
+  CloudCheck,
+  CloudOff,
   X,
-  Trash2,
-  Menu,
-  Clock3,
-  ChevronRight,
+  Layers,
+  LogOut,
+  Settings,
+  LoaderCircle,
 } from 'lucide-vue-next';
-import { items, save, demo, logout } from './store';
-import { entry, kinds, agenda, day, type Kind, type Entry } from './model';
-const labels = {
-  Hoy: 'Hoy',
-  Tarea: 'Tareas',
-  Proyecto: 'Proyectos',
-  Persona: 'Equipo',
-  Reunión: 'Reuniones',
-  Nota: 'Notas',
-};
-const icons = {
-  Hoy: House,
-  Tarea: SquareCheckBig,
-  Proyecto: Folder,
-  Persona: Users,
-  Reunión: CalendarDays,
-  Nota: NotebookPen,
-};
-type Page = keyof typeof labels;
-const page = ref<Page>('Hoy'),
-  query = ref(''),
-  menu = ref(false),
-  filter = ref('Todas'),
-  today = ref(day());
-const timer = setInterval(() => (today.value = day()), 30000);
-onUnmounted(() => clearInterval(timer));
-const dateLabel = computed(() =>
-  new Date(today.value + 'T12:00').toLocaleDateString('es-CO', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
-);
-const list = (kind: Kind) => items.value.filter((x) => x.kind === kind);
-const name = (id: string) => items.value.find((x) => x.id === id)?.title;
-const due = computed(() => agenda(items.value, today.value));
-const tasks = computed(() => due.value.filter((x) => x.kind === 'Tarea'));
-const meetings = computed(() => due.value.filter((x) => x.kind === 'Reunión'));
-const done = computed(() => list('Tarea').filter((x) => x.done && x.date === today.value).length);
-const late = computed(() => tasks.value.filter((x) => x.date < today.value).length);
-const home = computed(() => page.value === 'Hoy' && !query.value.trim());
-const scheduled = (kind: Page) => kind === 'Tarea' || kind === 'Reunión';
-function go(p: Page) {
-  page.value = p;
-  query.value = '';
-  menu.value = false;
-  filter.value = 'Todas';
-}
-const visible = computed(() =>
-  items.value
-    .filter((x) => {
-      const q = query.value.trim().toLowerCase();
-      if (q)
-        return [x.title, x.details, name(x.project), name(x.person)]
-          .join(' ')
-          .toLowerCase()
-          .includes(q);
-      return (
-        x.kind === page.value &&
-        (filter.value === 'Todas' || x.done === (filter.value === 'Completadas'))
-      );
-    })
-    .sort(
-      (a, b) =>
-        Number(a.done) - Number(b.done) ||
-        (a.date || 'z').localeCompare(b.date || 'z') ||
-        a.time.localeCompare(b.time) ||
-        b.updated - a.updated
-    )
-);
-const groups = computed(() =>
-  home.value
-    ? [
-        { kind: 'Tarea' as Page, title: 'Tareas pendientes', rows: tasks.value },
-        { kind: 'Reunión' as Page, title: 'Agenda', rows: meetings.value },
-        {
-          kind: 'Nota' as Page,
-          title: 'Notas recientes',
-          rows: list('Nota')
-            .sort((a, b) => b.updated - a.updated)
-            .slice(0, 4),
-        },
-      ]
-    : [
-        {
-          kind: page.value,
-          title: query.value.trim() ? 'Resultados' : labels[page.value],
-          rows: visible.value,
-        },
-      ]
-);
-const modal = ref<HTMLDialogElement>(),
-  draft = ref(entry('Tarea')),
-  existing = ref(false),
-  confirming = ref(false),
-  busy = ref(false),
-  message = ref('');
-const related = computed(() =>
-  items.value
-    .filter((x) => x.project === draft.value.id || x.person === draft.value.id)
+import { useDaily } from './stores/daily';
+import { usePreferences } from './stores/preferences';
+import { demo, logout } from './services/records';
+import { sections, sectionFor } from './navigation';
+import EntryEditor from './components/EntryEditor.vue';
+import type { Entry, Kind } from './model';
+const store = useDaily(),
+  prefs = usePreferences(),
+  route = useRoute(),
+  router = useRouter();
+const drawer = ref<HTMLDialogElement>();
+const search = ref<HTMLInputElement>();
+const query = ref('');
+const groups = [
+  { label: 'Mi espacio', links: sections.slice(0, 3) },
+  { label: 'Gestión', links: sections.slice(3, 8) },
+  { label: 'Organización', links: sections.slice(8, 10) },
+];
+const label = computed(() => route.meta.label);
+const pinned = computed(() =>
+  store.current
+    .filter((x) => x.favorite && ['Proyecto', 'Nota'].includes(x.kind))
     .sort((a, b) => b.updated - a.updated)
+    .slice(0, 4)
 );
-async function edit(x?: Entry, kind: Kind = page.value === 'Hoy' ? 'Tarea' : page.value) {
-  draft.value = x ? { ...x } : entry(kind, '', scheduled(kind) ? today.value : '');
-  existing.value = !!x;
-  confirming.value = false;
-  message.value = '';
-  await nextTick();
-  modal.value?.showModal();
+function openPinned(x: Entry) {
+  drawer.value?.close();
+  if (x.kind === 'Proyecto') void router.push('/proyectos/' + x.id);
+  else store.edit(x);
 }
-function changeKind() {
-  draft.value = {
-    ...entry(draft.value.kind, '', scheduled(draft.value.kind) ? today.value : ''),
-    title: draft.value.title,
-    details: draft.value.details,
-  };
-}
-async function persist(x: Entry, remove = false, close = true) {
-  if (busy.value) return;
-  message.value = '';
-  if (!x.title.trim()) {
-    message.value = 'Escribe un título.';
+const active = (path: string) =>
+  path === '/' ? route.path === '/' : route.path === path || route.path.startsWith(path + '/');
+let previous = '/';
+watch(
+  () => route.fullPath,
+  () => {
+    drawer.value?.close();
+    query.value = String(route.query.q ?? '');
+    if (route.path !== '/buscar') previous = route.fullPath;
+  },
+  { immediate: true }
+);
+function find() {
+  const q = query.value;
+  if (!q.trim()) {
+    if (route.path === '/buscar') void router.replace(previous);
     return;
   }
-  busy.value = true;
-  try {
-    await save({ ...x, title: x.title.trim() }, remove);
-    if (close) {
-      modal.value?.close();
-      if (!existing.value && !home.value) go(x.kind);
+  const target = { path: '/buscar', query: { q } };
+  if (route.path === '/buscar') void router.replace(target);
+  else void router.push(target);
+}
+function add() {
+  const id = String(route.params.id ?? '');
+  store.create(
+    (route.meta.kind as Kind) ?? 'Tarea',
+    store.projects.some((x) => x.id === id) ? id : ''
+  );
+}
+function shortcut(e: KeyboardEvent) {
+  if (document.querySelector('dialog[open]') || e.defaultPrevented) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    search.value?.focus();
+    search.value?.select();
+  }
+  if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.repeat) {
+    const keys: Record<string, Kind> = { t: 'Tarea', m: 'Reunión', n: 'Nota' };
+    const kind = keys[e.key.toLowerCase()];
+    if (kind) {
+      e.preventDefault();
+      store.create(kind);
     }
-  } catch {
-    message.value = 'No se pudo guardar. Comprueba la conexión y los permisos.';
-  } finally {
-    busy.value = false;
   }
 }
-function shortDate(x: Entry) {
-  return x.date === today.value ? 'Hoy' : x.date.split('-').reverse().join('/');
+function beforeUnload(e: BeforeUnloadEvent) {
+  if (store.pending.size || store.failed.length) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+}
+onMounted(() => {
+  window.addEventListener('keydown', shortcut);
+  window.addEventListener('beforeunload', beforeUnload);
+});
+onUnmounted(() => {
+  window.removeEventListener('keydown', shortcut);
+  window.removeEventListener('beforeunload', beforeUnload);
+  store.editor = null;
+});
+async function signOut() {
+  try {
+    await logout();
+  } catch {
+    store.failure = 'No se pudo cerrar la sesión. Intenta de nuevo.';
+  }
 }
 </script>
 <template>
-  <div class="layout">
-    <button v-if="menu" class="scrim" aria-label="Cerrar menú" @click="menu = false"></button>
-    <aside :class="{ open: menu }">
-      <strong class="brand"><Layers />Daily</strong>
-      <small>MI ESPACIO</small>
-      <nav>
-        <button
-          v-for="(label, key) in labels"
-          :key="key"
-          :class="{ active: page === key }"
-          @click="go(key)"
-        >
-          <component :is="icons[key]" />{{ label
-          }}<b v-if="key === 'Tarea' && tasks.length">{{ tasks.length }}</b>
-        </button>
-      </nav>
-      <footer>
-        <span class="avatar">CD</span>
-        <div>
-          Cris Daza<small>{{ demo ? 'Demo local' : 'Espacio privado' }}</small>
-        </div>
-        <button v-if="!demo" aria-label="Cerrar sesión" @click="logout"><LogOut /></button>
-      </footer>
-    </aside>
-    <main>
-      <header>
-        <button class="mobile" aria-label="Abrir menú" @click="menu = true"><Menu /></button
-        ><label class="search"
-          ><Search /><input
-            type="search"
-            placeholder="Buscar en mi espacio..."
-            aria-label="Buscar"
-            v-model="query"
-        /></label>
-        <button class="primary" @click="edit()"><Plus /> Nuevo</button>
-      </header>
-      <section>
-        <small class="date">{{ dateLabel }}</small>
-        <h1>{{ home ? 'Hola, Cris' : query.trim() ? 'Búsqueda' : labels[page] }}</h1>
-        <div v-if="home" class="stats">
-          <div
-            v-for="stat in [
-              { label: 'Pendientes', n: tasks.length, icon: SquareCheckBig },
-              { label: 'Vencidas', n: late, icon: Clock3 },
-              { label: 'Reuniones', n: meetings.length, icon: CalendarDays },
-              { label: 'Completadas de hoy', n: done, icon: Check },
-            ]"
-            :key="stat.label"
-          >
-            <span><component :is="stat.icon" /></span>
-            <div>
-              <strong>{{ stat.n }}</strong
-              >{{ stat.label }}
-            </div>
-          </div>
-        </div>
-        <p role="alert" v-if="message && !modal?.open">{{ message }}</p>
-        <div :class="{ dashboard: home }">
-          <article class="card" v-for="g in groups" :key="g.title">
-            <h2>
-              <component :is="icons[g.kind]" />{{ g.title
-              }}<button v-if="home" class="link" @click="go(g.kind)">
-                Ver {{ g.kind === 'Nota' ? 'todas' : 'todo' }} <ArrowRight />
-              </button>
-              <select
-                v-else-if="scheduled(page) && !query.trim()"
-                v-model="filter"
-                aria-label="Estado"
-              >
-                <option>Todas</option>
-                <option>Pendientes</option>
-                <option>Completadas</option>
-              </select>
-            </h2>
-            <p v-if="!g.rows.length">Sin resultados por ahora.</p>
-            <div class="row" v-for="x in g.rows" :key="x.id">
-              <button
-                v-if="scheduled(x.kind)"
-                class="box"
-                :disabled="busy"
-                :class="{ checked: x.done }"
-                :aria-label="(x.done ? 'Reabrir ' : 'Completar ') + x.title"
-                @click="persist({ ...x, done: !x.done }, false, false)"
-              >
-                <Check v-if="x.done" />
-              </button>
-              <component v-else :is="icons[x.kind]" />
-              <button class="record" @click="edit(x)">
-                <strong v-if="x.time" class="time">{{ x.time }}</strong>
-                <div>
-                  <span :class="{ strike: x.done }">{{ x.title }}</span>
-                  <small>{{
-                    [name(x.project), name(x.person)].filter(Boolean).join(' · ') ||
-                    x.details ||
-                    x.kind
-                  }}</small>
-                </div>
-                <em v-if="x.kind === 'Tarea'" :class="x.priority">{{ x.priority }}</em>
-                <small v-if="x.date" :class="{ late: x.date < today && !x.done }">{{
-                  shortDate(x)
-                }}</small><ChevronRight v-else />
-              </button>
-            </div>
-            <button
-              class="add"
-              v-if="!query.trim() && g.kind !== 'Hoy'"
-              @click="edit(undefined, g.kind)"
-            >
-              <Plus />Agregar {{ g.kind.toLowerCase() }}
-            </button>
-          </article>
-        </div>
-      </section>
-    </main>
-  </div>
-  <dialog ref="modal" @cancel="busy && $event.preventDefault()">
-    <form @submit.prevent="persist(draft)">
-      <h2>
-        {{ existing ? 'Editar' : 'Crear' }} {{ draft.kind.toLowerCase()
-        }}<button type="button" aria-label="Cerrar" :disabled="busy" @click="modal?.close()">
-          <X />
-        </button>
-      </h2>
-      <fieldset :disabled="busy">
-        <label v-if="!existing"
-          >Tipo<select v-model="draft.kind" @change="changeKind">
-            <option v-for="k in kinds" :key="k">{{ k }}</option>
-          </select></label
-        >
-        <label
-          >{{ draft.kind === 'Persona' ? 'Nombre' : 'Título'
-          }}<input v-model="draft.title" required maxlength="150" autofocus
-        /></label>
-        <div class="pair" v-if="scheduled(draft.kind)">
-          <label>Fecha<input type="date" v-model="draft.date" required /></label>
-          <label v-if="draft.kind === 'Reunión'"
-            >Hora<input type="time" required v-model="draft.time"
-          /></label>
-          <label v-else
-            >Prioridad<select v-model="draft.priority">
-              <option>Alta</option>
-              <option>Media</option>
-              <option>Baja</option>
-            </select></label
-          >
-        </div>
-        <div class="pair" v-if="draft.kind !== 'Proyecto' && draft.kind !== 'Persona'">
-          <label
-            >Proyecto<select v-model="draft.project">
-              <option value="">Sin proyecto</option>
-              <option v-for="x in list('Proyecto')" :key="x.id" :value="x.id">{{ x.title }}</option>
-            </select></label
-          >
-          <label
-            >Persona<select v-model="draft.person">
-              <option value="">Sin asignar</option>
-              <option v-for="x in list('Persona')" :key="x.id" :value="x.id">{{ x.title }}</option>
-            </select></label
-          >
-        </div>
-        <label
-          >Detalles y acuerdos<textarea
-            v-model="draft.details"
-            :rows="draft.kind === 'Nota' ? 10 : 4"
-            maxlength="100000"
-          ></textarea>
-        </label>
-        <template v-if="related.length"
-          ><small>Registros vinculados · Guarda tus cambios antes de abrir otro registro.</small>
-          <button class="related" v-for="x in related" :key="x.id" type="button" @click="edit(x)">
-            {{ x.kind }} · {{ x.title }} {{ x.done ? '✓' : '' }}
-          </button></template
-        >
-        <p role="alert" v-if="message">{{ message }}</p>
-        <div class="actions">
-          <button
-            type="button"
-            class="danger"
-            v-if="existing && !related.length"
-            @click="confirming ? persist(draft, true) : (confirming = true)"
-          >
-            <Trash2 />{{ confirming ? 'Confirmar eliminación' : 'Eliminar' }}
+  <div class="layout" :class="{ collapsed: prefs.settings.collapsed }">
+    <a href="#content" class="skip">Saltar al contenido</a>
+    <component
+      :is="mobile ? 'dialog' : 'aside'"
+      v-for="mobile in [false, true]"
+      :key="String(mobile)"
+      :ref="
+        (node: unknown) => {
+          if (mobile) drawer = node as HTMLDialogElement;
+        }
+      "
+      class="sidebar"
+      :class="mobile ? 'drawer' : 'desktop'"
+      aria-label="Menú principal"
+      @click.self="mobile && drawer?.close()"
+    >
+      <div class="side-inner">
+        <div class="brand">
+          <Layers /><span>Daily</span
+          ><button v-if="mobile" aria-label="Cerrar menú" class="icon" @click="drawer?.close()">
+            <X />
           </button>
-          <button class="primary">{{ busy ? 'Guardando…' : 'Guardar' }}</button>
         </div>
-      </fieldset>
-    </form>
-  </dialog>
+        <nav>
+          <div v-for="group in groups" :key="group.label" class="nav-group">
+            <div class="eyebrow">{{ group.label }}</div>
+            <RouterLink
+              v-for="link in group.links"
+              :key="link.path"
+              :to="link.path"
+              :class="{ selected: active(link.path) }"
+              :title="link.label"
+              :aria-label="link.label"
+              @click="drawer?.close()"
+            >
+              <component :is="link.icon" /><span>{{ link.label }}</span>
+              <b v-if="link.kind === 'Tarea' && store.pendingTasks">{{ store.pendingTasks }}</b>
+            </RouterLink>
+          </div>
+          <div v-if="pinned.length" class="nav-group">
+            <div class="eyebrow">Accesos rápidos</div>
+            <button
+              class="pinned"
+              v-for="x in pinned"
+              :key="x.id"
+              :title="x.title"
+              :aria-label="x.title"
+              @click="openPinned(x)"
+            >
+              <component :is="sectionFor(x.kind).icon" /><span>{{ x.title }}</span>
+            </button>
+          </div>
+        </nav>
+        <div class="account">
+          <RouterLink
+            to="/preferencias"
+            title="Preferencias"
+            aria-label="Preferencias"
+            :class="{ selected: active('/preferencias') }"
+            @click="drawer?.close()"
+          >
+            <span class="avatar">{{ prefs.initials }}</span>
+            <span class="identity"
+              >{{ prefs.name }}<small>{{ demo ? 'Demo local' : 'Espacio privado' }}</small></span
+            ><Settings />
+          </RouterLink>
+          <button
+            v-if="!demo"
+            class="icon"
+            title="Cerrar sesión"
+            aria-label="Cerrar sesión"
+            :disabled="!!store.pending.size"
+            @click="signOut"
+          >
+            <LogOut />
+          </button>
+        </div>
+      </div>
+    </component>
+    <main id="content" tabindex="-1">
+      <header class="toolbar">
+        <button class="icon mobile" aria-label="Abrir menú" @click="drawer?.showModal()">
+          <Menu />
+        </button>
+        <button
+          class="icon desktop"
+          :aria-label="prefs.settings.collapsed ? 'Expandir menú' : 'Contraer menú'"
+          :title="prefs.settings.collapsed ? 'Expandir menú' : 'Contraer menú'"
+          @click="prefs.settings.collapsed = !prefs.settings.collapsed"
+        >
+          <PanelLeftOpen v-if="prefs.settings.collapsed" /><PanelLeftClose v-else />
+        </button>
+        <strong class="crumb">{{ label }}</strong>
+        <label class="search"
+          ><Search /><input
+            ref="search"
+            v-model="query"
+            type="search"
+            aria-label="Buscar en mi espacio"
+            placeholder="Buscar en mi espacio"
+            @input="find"
+            @keydown.esc.prevent="
+              query = '';
+              find();
+            "
+          /><kbd v-if="!query">Ctrl K</kbd></label
+        >
+        <span class="sync" :title="store.sync" role="status"
+          ><LoaderCircle v-if="store.pending.size" class="spin" /><CloudOff
+            v-else-if="store.sync === 'Sin conexión'"
+          /><CloudCheck v-else /><span>{{ store.sync }}</span></span
+        >
+        <button class="primary" @click="add"><Plus />Nuevo</button>
+      </header>
+      <div class="content">
+        <div v-if="store.failure" class="alert" role="alert">
+          {{ store.failure
+          }}<button aria-label="Cerrar mensaje" class="icon" @click="store.failure = ''">
+            <X />
+          </button>
+        </div>
+        <div v-for="x in store.failed" :key="x.id" class="alert">
+          Cambios sin guardar en «{{ x.title }}»<button @click="store.edit(x, true)">
+            Recuperar
+          </button>
+        </div>
+        <RouterView />
+      </div>
+    </main>
+    <EntryEditor v-if="store.editor" />
+    <div v-if="store.notice" class="toast" role="status"><Check />{{ store.notice }}</div>
+  </div>
 </template>

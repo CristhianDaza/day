@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { seed, type Entry } from './model';
+import { seed, type Entry } from '../model';
 import { initializeApp } from 'firebase/app';
 import {
   getAuth,
@@ -18,18 +18,23 @@ const config = {
   appId: env.VITE_FIREBASE_APP_ID,
 };
 const owner = env.VITE_OWNER_UID;
-export const demo = import.meta.env.DEV && !owner && !Object.values(config).some(Boolean);
+export const demo =
+  import.meta.env.DEV &&
+  (import.meta.env.MODE === 'demo' || (!owner && !Object.values(config).some(Boolean)));
+export const cached = ref(false);
 export const items = ref<Entry[]>([]),
   state = ref('Cargando…'),
   error = ref('');
 const key = 'daily.demo.v1';
-const app = owner && Object.values(config).every(Boolean) ? initializeApp(config) : null;
+const app = !demo && owner && Object.values(config).every(Boolean) ? initializeApp(config) : null;
 const auth = app ? getAuth(app) : null;
 const records = app ? collection(getFirestore(app), 'users', owner, 'entries') : null;
 let stop = () => {};
 if (demo) {
   try {
-    items.value = JSON.parse(localStorage.getItem(key) ?? 'null') ?? seed();
+    const saved = JSON.parse(localStorage.getItem(key) ?? 'null') ?? seed();
+    if (!Array.isArray(saved)) throw Error('Formato no válido');
+    items.value = saved;
     state.value = 'ready';
   } catch {
     state.value = 'No se pudo abrir la demo local.';
@@ -43,6 +48,7 @@ if (demo) {
       return;
     }
     if (user.uid !== owner) {
+      state.value = 'login';
       error.value = 'Acceso denegado.';
       void signOut(auth);
       return;
@@ -50,7 +56,9 @@ if (demo) {
     state.value = 'Sincronizando…';
     stop = onSnapshot(
       records,
+      { includeMetadataChanges: true },
       (s) => {
+        cached.value = s.metadata.fromCache;
         items.value = s.docs.map((d) => ({ ...d.data(), id: d.id }) as Entry);
         state.value = 'ready';
       },
@@ -86,6 +94,6 @@ export async function save(item: Entry, remove = false) {
     items.value = next;
   } else if (records && auth?.currentUser?.uid === owner) {
     const target = doc(records, item.id);
-    await (remove ? deleteDoc(target) : setDoc(target, data));
+    await (remove ? deleteDoc(target) : setDoc(target, data, { merge: true }));
   } else throw Error('Sin acceso');
 }

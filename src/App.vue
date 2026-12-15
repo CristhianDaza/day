@@ -1,22 +1,29 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { Layers } from 'lucide-vue-next';
-import { state, login, logout, error } from './store';
+import { Layers, LoaderCircle } from 'lucide-vue-next';
+import { state, login, logout, error } from './services/records';
 import Workspace from './Workspace.vue';
 const email = ref(''),
-  password = ref('');
+  password = ref(''),
+  busy = ref(false);
 async function submit() {
-  await login(email.value, password.value);
-  password.value = '';
+  if (busy.value) return;
+  busy.value = true;
+  try {
+    await login(email.value, password.value);
+  } finally {
+    password.value = '';
+    busy.value = false;
+  }
 }
 </script>
 <template>
   <Workspace v-if="state === 'ready'" />
   <main v-else class="gate">
-    <form class="card" @submit.prevent="submit">
-      <h1><Layers /> Daily</h1>
+    <form class="panel" @submit.prevent="submit">
+      <div class="brand"><Layers /> Daily</div>
       <template v-if="state === 'login'">
-        <h2>Ingresa a tu espacio</h2>
+        <h1>Ingresa a tu espacio</h1>
         <label>Correo<input v-model="email" type="email" autocomplete="username" required /></label>
         <label
           >Contraseña<input
@@ -25,15 +32,17 @@ async function submit() {
             autocomplete="current-password"
             required
         /></label>
-        <p role="alert">{{ error }}</p>
-        <button class="primary">Iniciar sesión</button>
+        <p v-if="error" role="alert">{{ error }}</p>
+        <button class="primary" :disabled="busy">
+          {{ busy ? 'Ingresando…' : 'Iniciar sesión' }}
+        </button>
       </template>
-      <template v-else
-        ><p>{{ state }}</p>
+      <template v-else>
+        <p role="status"><LoaderCircle class="spin" v-if="state.endsWith('…')" /> {{ state }}</p>
         <button v-if="state.includes('Firestore')" type="button" @click="logout">
           Cerrar sesión
-        </button></template
-      >
+        </button>
+      </template>
     </form>
   </main>
 </template>
