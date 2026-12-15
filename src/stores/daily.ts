@@ -1,6 +1,7 @@
 import { computed, ref, onScopeDispose } from 'vue';
 import { defineStore } from 'pinia';
 import { decision, versioned, readDraft } from '../notes';
+import { teamTasks } from '../productivity';
 import { repeatMeetings } from '../planning';
 import {
   items,
@@ -123,6 +124,7 @@ export const useDaily = defineStore('daily', () => {
           x.project === id ||
           x.person === id ||
           x.members?.includes(id) ||
+          x.sprint?.tasks.includes(id) ||
           x.meetingId === id ||
           x.dependency === id ||
           !!x.references?.includes(id)
@@ -155,6 +157,22 @@ export const useDaily = defineStore('daily', () => {
       ) {
         failure.value =
           'Ya existe una tarea para este acuerdo. Revisa también el archivo y la papelera.';
+        return false;
+      }
+    }
+    if (
+      x.sprint &&
+      !remove &&
+      active(x) &&
+      (!index.value.has(x.id) || active(index.value.get(x.id)!))
+    ) {
+      if (!x.sprint.start || !x.sprint.end || x.sprint.end < x.sprint.start) {
+        failure.value = 'Revisa las fechas del sprint.';
+        return false;
+      }
+      const allowed = new Set(teamTasks(items.value, x.project).map((t) => t.id));
+      if (x.sprint.tasks.some((id) => !allowed.has(id))) {
+        failure.value = 'Quita las tareas que ya no están disponibles o cambia el proyecto.';
         return false;
       }
     }

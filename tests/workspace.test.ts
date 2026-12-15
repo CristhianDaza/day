@@ -567,3 +567,184 @@ it('recupera una copia cuando ya se actualizó la nota y retira el borrador al g
   expect(items.value[0].title).toContain('Anterior');
   expect(store.drafts).toHaveLength(0);
 });
+
+it('captura desde el botón móvil, procesa la idea y conserva su identidad', async () => {
+  await wrapper.get('.fab').trigger('click');
+  await flushPromises();
+  await wrapper.get('[aria-label="Idea rápida"]').setValue('  Revisar métricas  ');
+  await wrapper.get('.quick-sheet form').trigger('submit');
+  await flushPromises();
+  const idea = items.value[0];
+  expect(idea).toMatchObject({ title: 'Revisar métricas', kind: 'Nota', inbox: true });
+  await router.push('/bandeja');
+  await flushPromises();
+  await button('Convertir en tarea').trigger('click');
+  await flushPromises();
+  await submit();
+  expect(store.index.get(idea.id)).toMatchObject({ kind: 'Tarea', date: day(), inbox: false });
+  expect(wrapper.text()).toContain('Tu bandeja está al día');
+});
+it('crea y reutiliza plantillas independientemente de la tarea resultante', async () => {
+  await router.push('/plantillas');
+  await flushPromises();
+  await button('Nueva plantilla').trigger('click');
+  await flushPromises();
+  await title().setValue('Validación');
+  await button('Agregar paso').trigger('click');
+  await wrapper.get('[aria-label="Paso 1"]').setValue('Pruebas');
+  await submit();
+  const original = items.value[0];
+  expect(original.blueprint).toBe('Tarea');
+  await button('Usar plantilla').trigger('click');
+  await flushPromises();
+  await title().setValue('Validación API');
+  await submit();
+  expect(items.value[0].steps?.[0].title).toBe('Pruebas');
+  expect(items.value[0].steps?.[0].id).not.toBe(original.steps?.[0].id);
+  expect(store.index.get(original.id)?.title).toBe('Validación');
+});
+it('termina un pomodoro aunque se navegue y no registra el descanso', async () => {
+  const { useFocus } = await import('../src/stores/focus');
+  const focus = useFocus(pinia);
+  const task = store.summary.tasks[0];
+  await router.push('/enfoque');
+  await flushPromises();
+  await wrapper.get('[aria-label="Tarea de enfoque"]').setValue(task.id);
+  await wrapper.get('.timer-panel input').setValue(1);
+  await wrapper.get('.timer-panel form').trigger('submit');
+  await flushPromises();
+  expect(focus.session?.task).toBe(task.id);
+  await router.push('/');
+  await flushPromises();
+  expect(wrapper.get('.focus-status').text()).toBe('01:00');
+  const now = vi.spyOn(Date, 'now').mockReturnValue(focus.session!.started + 72000);
+  try {
+    focus.tick();
+    await router.push('/enfoque');
+    await flushPromises();
+    expect(wrapper.get('[role=timer]').text()).toBe('00:00');
+    await button('Registrar tiempo').trigger('click');
+    await flushPromises();
+    expect(store.index.get(task.id)?.logs?.[0].seconds).toBe(60);
+    expect(focus.mode).toBe('Descanso');
+    focus.start();
+    await focus.finish();
+    expect(save).toHaveBeenCalledTimes(1);
+  } finally {
+    now.mockRestore();
+  }
+});
+it('permite registrar tiempo manual y deja el registro en el informe personal', async () => {
+  store.edit(store.summary.tasks[0]);
+  await flushPromises();
+  await wrapper.get('.editor input[max="1440"]').setValue(42);
+  await button('Añadir minutos').trigger('click');
+  await submit();
+  expect(items.value[0].logs?.[0].seconds).toBe(2520);
+  await router.push('/informes');
+  await flushPromises();
+  expect(wrapper.text()).toContain('42 min');
+});
+it('guarda objetivos privados, los separa del resumen y muestra 1:1 en orden reciente', async () => {
+  const person = store.people[0];
+  const first = { ...entry('Reunión', '1:1 anterior', day(-4), '', person.id), done: true };
+  const last = { ...first, id: 'last', title: '1:1 más reciente', date: day(-1) };
+  items.value.push(first, last);
+  store.edit(person);
+  await flushPromises();
+  await button('Añadir objetivo').trigger('click');
+  const inputs = wrapper.findAll('.goal-form input');
+  await inputs[0].setValue('Objetivo privado');
+  await inputs[1].setValue('Revisar el plan');
+  await inputs[2].setValue(day());
+  await inputs[3].setValue(40);
+  await submit();
+  await router.push('/equipo/' + person.id);
+  await flushPromises();
+  expect(wrapper.get('.goal').text()).toContain('40%');
+  expect(wrapper.text().indexOf(last.title)).toBeLessThan(wrapper.text().indexOf(first.title));
+  await router.push('/liderazgo');
+  await flushPromises();
+  expect(wrapper.text()).toContain('1 objetivo por revisar');
+  await router.push('/daily');
+  await flushPromises();
+  expect(wrapper.text()).not.toContain('Objetivo privado');
+});
+it('programa un sprint, conserva la retrospectiva y valida las fechas y el alcance', async () => {
+  await router.push('/sprints');
+  await flushPromises();
+  await button('Nuevo sprint').trigger('click');
+  await flushPromises();
+  await title().setValue('Sprint A');
+  await wrapper.get('.editor input[maxlength="250"]').setValue('Nueva página');
+  const option = wrapper.get('.sprint-options input');
+  const taskId = (option.element as HTMLInputElement).value;
+  await option.setValue(true);
+  await wrapper.get('.editor textarea').setValue('Entregamos a tiempo');
+  await submit();
+  const saved = items.value[0];
+  expect(saved.sprint?.tasks).toEqual([taskId]);
+  expect(wrapper.get('.sprint').text()).toContain('Entregamos a tiempo');
+  expect(store.related(taskId)).toContainEqual(saved);
+  expect(await store.persist({ ...saved, sprint: { ...saved.sprint!, end: day(-1) } }, '')).toBe(
+    false
+  );
+  expect(
+    await store.persist({ ...saved, sprint: { ...saved.sprint!, tasks: ['missing'] } }, '')
+  ).toBe(false);
+  expect(save).toHaveBeenCalledTimes(1);
+});
+it('mantiene riesgos y deuda dentro del flujo de tareas y del filtro del proyecto', async () => {
+  const project = store.projects[0];
+  await router.push('/liderazgo?proyecto=' + project.id);
+  await flushPromises();
+  await button('Nuevo riesgo').trigger('click');
+  await flushPromises();
+  await title().setValue('Dependencia externa');
+  await wrapper.get('.extra textarea').setValue('Plan alternativo');
+  await submit();
+  expect(items.value[0]).toMatchObject({
+    tracking: 'Riesgo',
+    project: project.id,
+    mitigation: 'Plan alternativo',
+  });
+  expect(wrapper.get('.register-entry').text()).toContain('Plan alternativo');
+  await store.toggle(items.value[0]);
+  await nextTick();
+  expect(wrapper.find('.register-entry').exists()).toBe(false);
+  await button('Incluir completadas').trigger('click');
+  expect(wrapper.get('.register-entry').text()).toContain('Dependencia externa');
+});
+
+it('mantiene el proyecto del filtro al crear un sprint desde la cabecera', async () => {
+  const p = store.projects[0];
+  await router.push('/sprints');
+  await flushPromises();
+  await wrapper.get('[aria-label="Proyecto de sprints"]').setValue(p.id);
+  await flushPromises();
+  await openNew();
+  await flushPromises();
+  expect(store.editor?.item?.project).toBe(p.id);
+});
+it('conserva el cronómetro ante un guardado fallido y reintenta sin duplicar el tiempo', async () => {
+  const { useFocus } = await import('../src/stores/focus');
+  const focus = useFocus(pinia);
+  const task = store.summary.tasks[0];
+  focus.mode = 'Libre';
+  focus.taskId = task.id;
+  focus.start();
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(focus.session!.started + 90000);
+  try {
+    vi.mocked(save).mockRejectedValueOnce(new Error('sin red'));
+    await focus.finish();
+    expect(focus.session?.runningSince).toBeNull();
+    expect(focus.spent).toBe(90000);
+    clock.mockReturnValue(focus.session!.started + 130000);
+    await focus.finish();
+    expect(focus.session).toBeNull();
+    expect(store.index.get(task.id)?.logs).toHaveLength(1);
+    expect(store.index.get(task.id)?.logs?.[0].seconds).toBe(90);
+  } finally {
+    clock.mockRestore();
+  }
+});

@@ -24,6 +24,7 @@ vi.mock('firebase/auth', () => ({
   setPersistence: f.setPersistence,
   signInWithEmailAndPassword: f.signInWithEmailAndPassword,
   browserSessionPersistence: 'session',
+  browserLocalPersistence: 'local',
 }));
 vi.mock('firebase/firestore', () => ({
   getFirestore: () => ({}),
@@ -229,4 +230,12 @@ it('conserva el contenido para recuperar si el servidor rechaza una escritura lo
   await new Promise((r) => setTimeout(r, 0));
   expect(records.failed.value).toEqual([note]);
   expect(records.syncFailure.value).toContain(note.title);
+});
+
+it('solo recuerda la sesión de Firebase con consentimiento del usuario', async () => {
+  const { records } = await connect();
+  await records.login('correo@example.com', 'demo');
+  expect(f.setPersistence).toHaveBeenLastCalledWith(f.auth, 'session');
+  await records.login('correo@example.com', 'demo', true);
+  expect(f.setPersistence).toHaveBeenLastCalledWith(f.auth, 'local');
 });

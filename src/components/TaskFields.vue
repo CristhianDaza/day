@@ -2,10 +2,29 @@
 import { computed, ref } from 'vue';
 import { Plus, X, CalendarClock, Link2 } from 'lucide-vue-next';
 import { taskStates, taskState, setTaskState, pending, type TaskState, type Entry } from '../model';
+import { durationText, totalTime, logTime } from '../productivity';
 import { useDaily } from '../stores/daily';
 import { shiftTask, dateAfter, oneOnOne } from '../workflow';
 const task = defineModel<Entry>({ required: true });
-defineEmits<{ open: [item: Entry] }>();
+defineEmits<{ open: [item: Entry]; focus: [] }>();
+const manual = ref<number | ''>('');
+function addTime() {
+  if (
+    typeof manual.value !== 'number' ||
+    !Number.isInteger(manual.value) ||
+    manual.value < 1 ||
+    manual.value > 1440
+  )
+    return;
+  task.value = logTime(task.value, {
+    id: crypto.randomUUID(),
+    mode: 'Manual',
+    seconds: manual.value * 60,
+    at: Date.now(),
+  });
+  manual.value = '';
+}
+defineExpose({ addTime, manual });
 const store = useDaily();
 const state = computed({
   get: () => taskState(task.value),
@@ -158,6 +177,61 @@ function postpone(days: number) {
       <small v-if="dependency && !dependency.done"
         >Debes completar «{{ dependency.title }}» antes de cerrar esta tarea.</small
       >
+    </div>
+  </details>
+  <details class="extra" :open="!!task.tracking">
+    <summary>Riesgos y deuda técnica</summary>
+    <div class="fields">
+      <label
+        >Clasificación<select
+          aria-label="Clasificación"
+          :value="task.tracking ?? ''"
+          @change="task.tracking = ($event.target as HTMLSelectElement).value as Entry['tracking']"
+        >
+          <option value="">Tarea normal</option>
+          <option>Riesgo</option>
+          <option>Deuda técnica</option>
+        </select></label
+      >
+      <label v-if="task.tracking"
+        >Impacto y plan de acción<textarea v-model="task.mitigation" maxlength="5000" rows="3" />
+      </label>
+      <small v-if="task.tracking"
+        >Usa la prioridad para indicar urgencia y la fecha para la próxima revisión.</small
+      >
+    </div>
+  </details>
+  <details class="extra">
+    <summary>Tiempo registrado · {{ durationText(totalTime(task)) }}</summary>
+    <div class="fields">
+      <div class="quick">
+        <label class="grow"
+          >Minutos trabajados<input
+            v-model.number="manual"
+            type="number"
+            min="1"
+            max="1440"
+            placeholder="30"
+            @keydown.enter.stop.prevent="addTime" /></label
+        ><button type="button" class="secondary" :disabled="!manual" @click="addTime">
+          Añadir minutos
+        </button>
+      </div>
+      <small>Al guardar la tarea también se registran los minutos que escribas.</small>
+      <div v-for="log in task.logs" :key="log.id">
+        <small
+          >{{ new Date(log.at).toLocaleString('es-CO') }} · {{ log.mode }} ·
+          {{ durationText(log.seconds) }}</small
+        >
+      </div>
+      <button
+        v-if="store.index.has(task.id) && pending(task)"
+        type="button"
+        class="link"
+        @click="$emit('focus')"
+      >
+        Abrir en Enfoque
+      </button>
     </div>
   </details>
   <details class="extra" v-if="task.history?.length">

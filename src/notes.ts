@@ -23,7 +23,7 @@ function snapshot(note: Entry): NoteVersion {
   };
 }
 export function versioned(note: Entry, old?: Entry) {
-  if (!old || note.kind !== 'Nota') return note;
+  if (note.sprint || note.inbox || note.blueprint || !old || note.kind !== 'Nota') return note;
   const previous = snapshot(old);
   if (JSON.stringify(previous) === JSON.stringify({ ...snapshot(note), at: old.updated }))
     return note;

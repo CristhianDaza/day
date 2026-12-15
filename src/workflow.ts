@@ -28,7 +28,7 @@ export function shiftTask(x: Entry, date: string): Entry {
   };
 }
 export function duplicateTask(x: Entry): Entry {
-  const { nextTask, history, meetingId, agreementId, deletedAt, archived, ...source } = x;
+  const { nextTask, history, logs, meetingId, agreementId, deletedAt, archived, ...source } = x;
   return {
     ...setTaskState(source, 'Por hacer'),
     id: crypto.randomUUID(),
@@ -74,6 +74,7 @@ export function withHistory(x: Entry, old?: Entry, now = Date.now()): Entry {
   else {
     if (taskState(old) !== taskState(x)) changes.push(taskState(old) + ' → ' + taskState(x));
     if (old.date !== x.date) changes.push('Vencimiento ' + x.date);
+    if (old.logs?.length !== x.logs?.length) changes.push('Tiempo registrado');
     if (old.priority !== x.priority) changes.push('Prioridad ' + x.priority);
     if (old.person !== x.person) changes.push('Responsable actualizado');
     if (old.project !== x.project) changes.push('Proyecto actualizado');

@@ -8,8 +8,18 @@ import Standup from './views/Standup.vue';
 import Preferences from './views/Preferences.vue';
 import Calendar from './views/Calendar.vue';
 import Reports from './views/Reports.vue';
+import Sprints from './views/Sprints.vue';
+import Leadership from './views/Leadership.vue';
+import Focus from './views/Focus.vue';
+import Inbox from './views/Inbox.vue';
+import Templates from './views/Templates.vue';
 const pages: Partial<Record<string, import('vue').Component>> = {
   '/': Dashboard,
+  '/sprints': Sprints,
+  '/liderazgo': Leadership,
+  '/enfoque': Focus,
+  '/bandeja': Inbox,
+  '/plantillas': Templates,
   '/daily': Standup,
   '/preferencias': Preferences,
   '/calendario': Calendar,

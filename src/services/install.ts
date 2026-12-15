@@ -6,6 +6,28 @@ interface InstallEvent extends Event {
 export const invitation = shallowRef<InstallEvent>();
 export const installed = ref(window.matchMedia?.('(display-mode: standalone)').matches ?? false);
 export const workerStatus = ref('');
+export const updateReady = ref(false);
+export function monitorVersion(registration: ServiceWorkerRegistration) {
+  const check = () => {
+    if (registration.waiting && navigator.serviceWorker.controller) updateReady.value = true;
+  };
+  check();
+  const observe = () => {
+    const installing = registration.installing;
+    installing?.addEventListener('statechange', () => {
+      if (installing.state === 'installed') check();
+    });
+  };
+  observe();
+  registration.addEventListener('updatefound', observe);
+  let last = Date.now();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - last >= 15 * 60 * 1000) {
+      last = Date.now();
+      void registration.update().catch(() => {});
+    }
+  });
+}
 export function enableInstall() {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   window.addEventListener('beforeinstallprompt', (event) => {
@@ -18,7 +40,8 @@ export function enableInstall() {
   });
   navigator.serviceWorker
     .register('/sw.js')
-    .then(async () => {
+    .then(async (registration) => {
+      monitorVersion(registration);
       await navigator.serviceWorker.ready;
       workerStatus.value = 'Aplicación disponible sin conexión.';
     })

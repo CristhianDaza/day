@@ -5,14 +5,16 @@ import { state, login, logout, error } from './services/records';
 import Workspace from './Workspace.vue';
 const email = ref(''),
   password = ref(''),
-  busy = ref(false);
+  busy = ref(false),
+  trusted = ref(false);
 async function submit() {
   if (busy.value) return;
   busy.value = true;
   try {
-    await login(email.value, password.value);
+    await login(email.value, password.value, trusted.value);
   } finally {
     password.value = '';
+    trusted.value = false;
     busy.value = false;
   }
 }
@@ -32,6 +34,10 @@ async function submit() {
             autocomplete="current-password"
             required
         /></label>
+        <label class="trusted"
+          ><input type="checkbox" v-model="trusted" />Mantener mi sesión en este dispositivo
+          personal</label
+        >
         <p v-if="error" role="alert">{{ error }}</p>
         <button class="primary" :disabled="busy">
           {{ busy ? 'Ingresando…' : 'Iniciar sesión' }}

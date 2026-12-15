@@ -9,6 +9,12 @@ const members = computed({
   set: (ids: string[]) => (item.value.members = ids),
 });
 const photoError = ref('');
+function addGoal() {
+  item.value.growth = [
+    ...(item.value.growth ?? []),
+    { id: crypto.randomUUID(), title: '', action: '', target: '', progress: 0 },
+  ];
+}
 function addPhoto(e: Event) {
   const input = e.target as HTMLInputElement;
   const file = input.files?.[0];
@@ -68,6 +74,39 @@ function addPhoto(e: Event) {
         <small>Esta información se guarda en tu espacio y queda fuera de Mi Daily.</small>
       </div>
     </details>
+    <section class="growth-fields">
+      <h3>Plan de crecimiento</h3>
+      <small>Objetivos privados con una acción concreta y una fecha de revisión.</small>
+      <div v-for="(goal, i) in item.growth" :key="goal.id" class="fields goal-form">
+        <label
+          >Objetivo {{ i + 1
+          }}<input
+            v-model.trim="goal.title"
+            required
+            pattern=".*\S.*"
+            maxlength="150"
+            placeholder="Ej. Liderar una revisión técnica"
+        /></label>
+        <label
+          >Próximo paso<input v-model.trim="goal.action" maxlength="350" required pattern=".*\S.*"
+        /></label>
+        <div class="pair">
+          <label>Fecha de revisión<input type="date" v-model="goal.target" required /></label>
+          <label
+            >Progreso (%)<input
+              type="number"
+              v-model.number="goal.progress"
+              min="0"
+              max="100"
+              required
+          /></label>
+        </div>
+        <button type="button" class="danger" @click="item.growth?.splice(i, 1)">
+          Quitar objetivo
+        </button>
+      </div>
+      <button type="button" class="link" @click="addGoal">Añadir objetivo</button>
+    </section>
   </template>
   <template v-else>
     <div class="pair">

@@ -69,12 +69,21 @@ const focus = computed(() => {
 });
 const followUps = computed(() =>
   store.people
+    .map((p) => ({
+      ...p,
+      followUp: [
+        p.followUp,
+        ...(p.growth ?? []).filter((goal) => goal.progress !== 100).map((goal) => goal.target),
+      ]
+        .filter((date): date is string => !!date)
+        .sort()[0],
+    }))
     .filter((p) => p.followUp && p.followUp <= store.today)
-    .sort((a, b) => a.followUp!.localeCompare(b.followUp!))
+    .sort((a, b) => a.followUp.localeCompare(b.followUp))
 );
 const notes = computed(() =>
   store.current
-    .filter((x) => x.kind === 'Nota')
+    .filter((x) => x.kind === 'Nota' && !x.sprint && !x.inbox && !x.blueprint)
     .sort((a, b) => b.updated - a.updated)
     .slice(0, 3)
 );

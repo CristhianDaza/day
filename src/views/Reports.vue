@@ -4,6 +4,8 @@ import { ChevronLeft, ChevronRight, Copy, Download } from 'lucide-vue-next';
 import { useDaily } from '../stores/daily';
 import { dateAfter } from '../workflow';
 import { weeklyStats, weeklySummary, download } from '../planning';
+import { durationText } from '../productivity';
+import { day } from '../model';
 import RecordList from '../components/RecordList.vue';
 const store = useDaily();
 const date = ref(store.today),
@@ -19,6 +21,18 @@ const cards = computed(() => [
   ['Horas en reuniones', stats.value.hours.toLocaleString('es-CO')],
   ['Tareas con vencimiento', stats.value.due.length],
 ]);
+const tracked = computed(() =>
+  store.current
+    .filter((x) => x.kind === 'Tarea' && (!project.value || x.project === project.value))
+    .flatMap((x) => x.logs ?? [])
+    .reduce(
+      (sum, log) =>
+        day(0, log.at) >= stats.value.start && day(0, log.at) <= stats.value.end
+          ? sum + log.seconds
+          : sum,
+      0
+    )
+);
 const groups = computed(() => [
   { title: 'Bloqueos', rows: stats.value.blocked },
   { title: 'Vencidas', rows: stats.value.late },
@@ -65,6 +79,9 @@ const short = (d: string) =>
       </div>
     </div>
   </div>
+  <p>
+    Tiempo registrado en tareas esta semana · <strong>{{ durationText(tracked) }}</strong>
+  </p>
   <div class="report-grid">
     <article class="panel">
       <div class="panel-head"><h2>Actividad por día</h2></div>

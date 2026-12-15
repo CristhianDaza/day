@@ -16,10 +16,16 @@ import {
   Settings,
   LoaderCircle,
 } from 'lucide-vue-next';
+import { useProjectScope } from './composables/useProjectScope';
 import { useTaskCreation } from './composables/useTaskCreation';
 import { useDaily } from './stores/daily';
 import { usePreferences } from './stores/preferences';
 import { demo, logout } from './services/records';
+import { updateReady } from './services/install';
+import { makeTemplate, makeSprint } from './productivity';
+import FocusStatus from './components/FocusStatus.vue';
+import { useFocus } from './stores/focus';
+import QuickActions from './components/QuickActions.vue';
 import { sections, sectionFor } from './navigation';
 import EntryEditor from './components/EntryEditor.vue';
 import type { Entry, Kind } from './model';
@@ -27,6 +33,8 @@ const store = useDaily(),
   prefs = usePreferences(),
   route = useRoute(),
   router = useRouter();
+const focus = useFocus();
+const quick = ref<InstanceType<typeof QuickActions>>();
 const drawer = ref<HTMLDialogElement>();
 const search = ref<HTMLInputElement>();
 const query = ref('');
@@ -34,13 +42,22 @@ const groups = [
   {
     label: 'Mi espacio',
     links: sections.filter((s) =>
-      ['/', '/daily', '/calendario', '/proximos', '/favoritos'].includes(s.path)
+      ['/', '/bandeja', '/enfoque', '/daily', '/calendario', '/proximos', '/favoritos'].includes(
+        s.path
+      )
     ),
   },
-  { label: 'Gestión', links: sections.filter((s) => s.kind || s.path === '/informes') },
+  {
+    label: 'Gestión',
+    links: sections.filter(
+      (s) => s.kind || ['/informes', '/liderazgo', '/sprints'].includes(s.path)
+    ),
+  },
   {
     label: 'Organización',
-    links: sections.filter((s) => s.path === '/archivo' || s.path === '/papelera'),
+    links: sections.filter(
+      (s) => s.path === '/plantillas' || s.path === '/archivo' || s.path === '/papelera'
+    ),
   },
 ];
 const label = computed(() => route.meta.label);
@@ -78,10 +95,19 @@ function find() {
   else void router.push(target);
 }
 const createTask = useTaskCreation();
-function add(kind: Kind = (route.meta.kind as Kind) ?? 'Tarea') {
+const projectScope = useProjectScope();
+function add(requested?: Kind) {
+  if (!requested && route.path === '/bandeja') return quick.value?.show();
+  if (!requested && route.path === '/plantillas') return store.edit(makeTemplate());
+  if (!requested && route.path === '/sprints')
+    return store.edit(makeSprint(store.today, projectScope.value));
+  const kind = requested ?? (route.meta.kind as Kind) ?? 'Tarea';
   if (kind === 'Nota' && route.path === '/decisiones') return store.createDecision();
   if (kind === 'Tarea' && route.path === '/tareas') return createTask();
-  const id = String(route.params.id ?? '');
+  const id =
+    route.path === '/liderazgo' || route.path === '/sprints'
+      ? projectScope.value
+      : String(route.params.id ?? '');
   store.create(
     kind,
     store.projects.some((x) => x.id === id) ? id : '',
@@ -90,6 +116,11 @@ function add(kind: Kind = (route.meta.kind as Kind) ?? 'Tarea') {
 }
 function shortcut(e: KeyboardEvent) {
   if (document.querySelector('dialog[open]') || e.defaultPrevented) return;
+  if (e.altKey && !e.ctrlKey && !e.metaKey && !e.repeat && e.key.toLowerCase() === 'i') {
+    e.preventDefault();
+    quick.value?.show();
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
     search.value?.focus();
@@ -105,7 +136,7 @@ function shortcut(e: KeyboardEvent) {
   }
 }
 function beforeUnload(e: BeforeUnloadEvent) {
-  if (store.pending.size || store.failed.length || store.unsynced) {
+  if (focus.session || store.pending.size || store.failed.length || store.unsynced) {
     e.preventDefault();
     e.returnValue = '';
   }
@@ -197,9 +228,11 @@ async function signOut() {
           <button
             v-if="!demo"
             class="icon"
-            title="Cerrar sesión"
+            :title="focus.session ? 'Termina la sesión de enfoque para salir' : 'Cerrar sesión'"
             aria-label="Cerrar sesión"
-            :disabled="!!store.pending.size || store.unsynced"
+            :disabled="
+              !!store.pending.size || store.unsynced || !!focus.session || !!store.failed.length
+            "
             @click="signOut"
           >
             <LogOut />
@@ -235,6 +268,7 @@ async function signOut() {
             "
           /><kbd v-if="!query">Ctrl K</kbd></label
         >
+        <FocusStatus />
         <span class="sync" :title="store.sync" role="status"
           ><LoaderCircle v-if="store.pending.size" class="spin" /><CloudOff
             v-else-if="store.sync === 'Sin conexión'"
@@ -243,6 +277,14 @@ async function signOut() {
         <button class="primary" @click="add()"><Plus />Nuevo</button>
       </header>
       <div class="content">
+        <div v-if="updateReady" class="reminder" role="status">
+          <span
+            >Nueva versión de Daily disponible. Guarda tus cambios, cierra todas las ventanas de
+            Daily y vuelve a abrirla para actualizar.</span
+          ><button class="icon" aria-label="Ocultar actualización" @click="updateReady = false">
+            <X />
+          </button>
+        </div>
         <div v-if="store.syncFailure" class="alert" role="alert">
           {{ store.syncFailure
           }}<button class="icon" aria-label="Cerrar aviso" @click="store.syncFailure = ''">
@@ -280,6 +322,7 @@ async function signOut() {
         <RouterView />
       </div>
     </main>
+    <QuickActions ref="quick" @create="add" />
     <EntryEditor v-if="store.editor" />
     <div v-if="store.notice" class="toast" role="status"><Check />{{ store.notice }}</div>
   </div>

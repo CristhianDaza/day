@@ -7,6 +7,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
   browserSessionPersistence,
+  browserLocalPersistence,
   setPersistence,
 } from 'firebase/auth';
 import {
@@ -130,11 +131,11 @@ if (demo) {
     );
   });
 } else state.value = 'Falta configurar Firebase y el UID del propietario.';
-export async function login(email: string, password: string) {
+export async function login(email: string, password: string, trusted = false) {
   if (!auth) return;
   error.value = '';
   try {
-    await setPersistence(auth, browserSessionPersistence);
+    await setPersistence(auth, trusted ? browserLocalPersistence : browserSessionPersistence);
     await signInWithEmailAndPassword(auth, email.trim(), password);
   } catch {
     error.value = 'No se pudo iniciar sesión. Revisa tus datos y la conexión.';

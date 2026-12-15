@@ -49,7 +49,9 @@ const rows = computed(() => {
         .filter((x) => x.archived && !x.deletedAt)
         .sort((a, b) => b.updated - a.updated);
   }
-  const all = store.current.filter((x) => x.kind === kind.value).sort(byDate);
+  const all = store.current
+    .filter((x) => x.kind === kind.value && !x.inbox && !x.blueprint && !x.sprint)
+    .sort(byDate);
   if (!kind.value || !scheduled(kind.value) || !options.value.some(([k]) => k === filter.value))
     return all;
   switch (filter.value) {
@@ -110,7 +112,10 @@ const empty = computed(() => {
     </button>
   </div>
   <TaskDesk v-if="kind === 'Tarea'" :rows="rows" />
-  <PeopleCards v-else-if="kind === 'Persona' && rows.length" :rows="rows" />
+  <template v-else-if="kind === 'Persona' && rows.length">
+    <RouterLink class="link back" to="/liderazgo">Ver carga del equipo y seguimientos</RouterLink>
+    <PeopleCards :rows="rows" />
+  </template>
   <ProjectCards v-else-if="kind === 'Proyecto' && rows.length" :rows="rows" />
   <article v-else class="panel">
     <RecordList :rows="rows" :empty="empty" />

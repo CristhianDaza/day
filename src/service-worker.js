@@ -47,3 +47,16 @@ self.addEventListener('fetch', (event) => {
     })()
   );
 });
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      const open = await self.clients.matchAll({ type: 'window' });
+      if (open.length) return open[0].focus();
+      return self.clients.openWindow(
+        event.notification.tag.startsWith('focus-') ? '/enfoque' : '/'
+      );
+    })()
+  );
+});

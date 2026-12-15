@@ -43,6 +43,14 @@ const groups = computed(() =>
         >
       </div>
       <progress aria-label="Progreso del proyecto" max="100" :value="stats.progress" />
+      <div class="quick">
+        <RouterLink class="link" :to="{ path: '/sprints', query: { proyecto: project.id } }"
+          >Ver sprints</RouterLink
+        >
+        <RouterLink class="link" :to="{ path: '/liderazgo', query: { proyecto: project.id } }"
+          >Carga, riesgos y deuda</RouterLink
+        >
+      </div>
       <div class="chips">
         <small>{{ stats.complete }} de {{ stats.total }} tareas</small
         ><small :class="{ late: stats.blocked }">{{ stats.blocked }} con bloqueo</small

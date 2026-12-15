@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { Download } from 'lucide-vue-next';
+import { useFocus } from '../stores/focus';
 import { useDaily } from '../stores/daily';
 import { offlineEnabled, changeOffline, demo } from '../services/records';
 import { invitation, installed, workerStatus, install } from '../services/install';
-const store = useDaily();
+const store = useDaily(),
+  focus = useFocus();
 const enabled = offlineEnabled(),
   confirming = ref(false),
   changing = ref(false),
   error = ref('');
 async function apply() {
-  if (store.pending.size || store.unsynced || store.failed.length) return;
+  if (focus.session || store.pending.size || store.unsynced || store.failed.length) return;
   changing.value = true;
   try {
     await changeOffline(!enabled);
@@ -44,7 +46,8 @@ async function apply() {
         navegador. Necesitas una sesión iniciada para abrirlos. Los cambios pendientes se envían al
         recuperar la conexión.
       </p>
-      <p v-if="store.unsynced || store.pending.size || store.failed.length">
+      <p v-if="focus.session">Termina la sesión de enfoque antes de cambiar el almacenamiento.</p>
+      <p v-else-if="store.unsynced || store.pending.size || store.failed.length">
         Resuelve o sincroniza los cambios antes de continuar.
       </p>
       <template v-else-if="confirming">

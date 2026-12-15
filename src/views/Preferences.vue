@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import {
+  enabled,
+  notificationError,
+  supported,
+  changeNotifications,
+} from '../services/notifications';
 import OfflineSettings from '../components/OfflineSettings.vue';
 import { usePreferences } from '../stores/preferences';
 import { useDaily } from '../stores/daily';
@@ -33,6 +39,18 @@ function apply() {
     <p role="alert" v-if="prefs.storageError">
       El navegador no permitió guardar estas preferencias.
     </p>
+    <section class="device-settings">
+      <h2>Notificaciones del sistema</h2>
+      <p>
+        Recibe avisos al terminar el temporizador y al vencer recordatorios de tareas mientras Daily
+        está abierta. El navegador puede retrasarlos si suspende la aplicación.
+      </p>
+      <button v-if="supported" class="secondary" @click="changeNotifications">
+        {{ enabled ? 'Desactivar notificaciones' : 'Activar notificaciones' }}
+      </button>
+      <small v-else>Este navegador no ofrece notificaciones. Prueba con la app instalada.</small>
+      <p v-if="notificationError" role="alert">{{ notificationError }}</p>
+    </section>
     <OfflineSettings />
     <div class="shortcuts">
       <h2>Atajos de teclado</h2>
@@ -40,6 +58,7 @@ function apply() {
       <p>Crear tarea <kbd>Alt T</kbd></p>
       <p>Crear reunión <kbd>Alt M</kbd></p>
       <p>Crear nota <kbd>Alt N</kbd></p>
+      <p>Captura rápida <kbd>Alt I</kbd></p>
       <p>Guardar registro <kbd>Ctrl Enter</kbd></p>
     </div>
   </div>

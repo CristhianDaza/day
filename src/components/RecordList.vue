@@ -3,6 +3,7 @@ import { computed, ref, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import { Check, Star, RotateCcw, Trash2, CalendarDays, LoaderCircle } from 'lucide-vue-next';
 import { scheduled, meetingState, taskState, pending, type Entry } from '../model';
+import { durationText, totalTime } from '../productivity';
 import { sectionFor } from '../navigation';
 import { useDaily } from '../stores/daily';
 const props = defineProps<{
@@ -32,6 +33,18 @@ function date(x: Entry) {
   });
 }
 function subtitle(x: Entry) {
+  if (x.blueprint) return 'Plantilla de ' + x.blueprint.toLowerCase();
+  if (x.sprint) return 'Sprint · ' + x.sprint.start + ' — ' + x.sprint.end;
+  if (x.inbox) return 'Bandeja';
+  if (x.kind === 'Tarea' && (x.tracking || x.logs?.length))
+    return [
+      x.tracking,
+      store.index.get(x.project)?.title,
+      store.index.get(x.person)?.title,
+      x.logs?.length ? durationText(totalTime(x)) : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
   if (x.decision)
     return [x.decision.status, x.decision.date, store.index.get(x.project)?.title]
       .filter(Boolean)

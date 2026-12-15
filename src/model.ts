@@ -59,7 +59,36 @@ export type NoteVersion = {
   references: string[];
   decision: Decision | null;
 };
+export type WorkLog = {
+  id: string;
+  at: number;
+  seconds: number;
+  mode: 'Pomodoro' | 'Libre' | 'Manual';
+};
+export type Goal = {
+  id: string;
+  title: string;
+  action: string;
+  target: string;
+  progress: number | '';
+};
+export type Sprint = {
+  start: string;
+  end: string;
+  goal: string;
+  tasks: string[];
+  wins: string;
+  improve: string;
+  actions: string;
+};
 export type Entry = ReturnType<typeof entry> & {
+  inbox?: boolean;
+  blueprint?: 'Tarea' | 'Reunión' | 'Nota';
+  logs?: WorkLog[];
+  growth?: Goal[];
+  tracking?: 'Riesgo' | 'Deuda técnica' | '';
+  mitigation?: string;
+  sprint?: Sprint;
   document?: string;
   references?: string[];
   versions?: NoteVersion[];
@@ -204,6 +233,10 @@ export function search(items: Entry[], index: Map<string, Entry>, text: string) 
           [
             x.title,
             x.details,
+            x.tracking,
+            x.mitigation,
+            x.sprint?.goal,
+            x.sprint?.actions,
             ...Object.values(x.decision ?? {}),
             x.references?.map((id) => index.get(id)?.title).join(' '),
             x.tags?.join(' '),

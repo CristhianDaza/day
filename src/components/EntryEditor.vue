@@ -15,6 +15,8 @@ import {
   type Kind,
 } from '../model';
 import { useDaily } from '../stores/daily';
+import SprintFields from './SprintFields.vue';
+import TemplateFields from './TemplateFields.vue';
 import TaskFields from './TaskFields.vue';
 import MeetingFields from './MeetingFields.vue';
 import ProfileFields from './ProfileFields.vue';
@@ -30,6 +32,7 @@ const store = useDaily(),
 const dialog = ref<HTMLDialogElement>(),
   title = ref<HTMLInputElement>(),
   form = ref<HTMLFormElement>();
+const taskFields = ref<InstanceType<typeof TaskFields>>();
 const draft = ref<Entry>(entry('Tarea'));
 const original = ref(''),
   existing = ref(false),
@@ -55,7 +58,9 @@ function clearDraft() {
   if (draft.value.kind === 'Nota') store.forgetDraft(draft.value.id);
 }
 let next: (() => void) | undefined;
-const dirty = computed(() => original.value !== JSON.stringify(draft.value));
+const dirty = computed(
+  () => !!taskFields.value?.manual || original.value !== JSON.stringify(draft.value)
+);
 watch(
   draft,
   () => {
@@ -99,6 +104,8 @@ watch(
     draft.value = item
       ? { ...item }
       : entry(kind, '', scheduled(kind) ? store.today : '', project, value.person);
+    if (item?.growth) draft.value.growth = item.growth.map((x) => ({ ...x }));
+    if (item?.sprint) draft.value.sprint = { ...item.sprint, tasks: [...item.sprint.tasks] };
     if (item?.decision) draft.value.decision = { ...item.decision };
     if (item?.steps) draft.value.steps = item.steps.map((s) => ({ ...s }));
     if (item?.agreements) draft.value.agreements = item.agreements.map((s) => ({ ...s }));
@@ -143,6 +150,13 @@ function discard() {
   if (store.editor?.retry) store.failed = store.failed.filter((x) => x.id !== draft.value.id);
   cancel();
   action();
+}
+function focusTask() {
+  const id = draft.value.id;
+  request(() => {
+    close();
+    void router.push({ path: '/enfoque', query: { tarea: id } });
+  });
 }
 function linked(item: Entry) {
   request(() => store.edit(item));
@@ -206,6 +220,7 @@ async function submit() {
   if (locked.value) return;
   const intent = question.value;
   const action = next;
+  if (intent !== 'trash' && intent !== 'archive') taskFields.value?.addTime();
   const edited = { ...draft.value, title: draft.value.title.trim() };
   const old = store.index.get(edited.id);
   const deleting = intent === 'trash' || intent === 'archive';
@@ -279,10 +294,19 @@ async function submit() {
     <div class="dialog-body">
       <div class="panel-head">
         <h2 id="editor-title">
-          {{ existing ? 'Editar' : 'Crear' }} {{ draft.kind.toLowerCase() }}
+          {{ existing ? 'Editar' : 'Crear' }}
+          {{
+            draft.blueprint
+              ? 'plantilla'
+              : draft.sprint
+                ? 'sprint'
+                : draft.inbox
+                  ? 'idea'
+                  : draft.kind.toLowerCase()
+          }}
         </h2>
         <button
-          v-if="draft.kind === 'Nota'"
+          v-if="draft.kind === 'Nota' && !draft.sprint && !draft.blueprint && !draft.inbox"
           type="button"
           class="link expand"
           @click="expanded = !expanded"
@@ -322,7 +346,7 @@ async function submit() {
         @keydown.ctrl.enter.prevent="submit"
       >
         <fieldset :disabled="locked">
-          <label v-if="!existing && !draft.meetingId"
+          <label v-if="!existing && !draft.meetingId && !draft.sprint && !draft.blueprint"
             >Tipo<select :value="draft.kind" @change="chooseKind">
               <option v-for="k in kinds" :key="k">{{ k }}</option>
             </select></label
@@ -369,7 +393,7 @@ async function submit() {
                 <option v-for="x in projects" :key="x.id" :value="x.id">{{ x.title }}</option>
               </select></label
             >
-            <label
+            <label v-if="!draft.sprint"
               >Persona<select v-model="draft.person">
                 <option value="">Sin asignar</option>
                 <option v-for="x in people" :key="x.id" :value="x.id">{{ x.title }}</option>
@@ -377,6 +401,8 @@ async function submit() {
             >
           </div>
           <TaskFields
+            ref="taskFields"
+            @focus="focusTask"
             :key="draft.id"
             v-if="draft.kind === 'Tarea'"
             v-model="draft"
@@ -393,7 +419,12 @@ async function submit() {
             v-else-if="draft.kind === 'Persona' || draft.kind === 'Proyecto'"
             v-model="draft"
           />
-          <template v-if="draft.kind === 'Nota'">
+          <SprintFields v-if="draft.sprint" v-model="draft.sprint" :project="draft.project" />
+          <TemplateFields v-else-if="draft.blueprint" v-model="draft" />
+          <label v-else-if="draft.inbox"
+            >Detalles de la idea<textarea rows="4" maxlength="100000" v-model="draft.details" />
+          </label>
+          <template v-else-if="draft.kind === 'Nota'">
             <label class="decision-check"
               ><input
                 type="checkbox"

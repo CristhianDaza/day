@@ -1,5 +1,10 @@
 import {
   House,
+  Inbox,
+  Timer,
+  PanelsTopLeft,
+  Flag,
+  Files,
   ClipboardList,
   ChartNoAxesCombined,
   BookOpenCheck,
@@ -17,6 +22,8 @@ import {
 import type { Kind } from './model';
 export const sections = [
   { path: '/', label: 'Hoy', icon: House },
+  { path: '/bandeja', label: 'Bandeja', icon: Inbox },
+  { path: '/enfoque', label: 'Enfoque', icon: Timer },
   { path: '/daily', label: 'Mi Daily', icon: ClipboardList },
   { path: '/calendario', label: 'Calendario', icon: CalendarDays },
   { path: '/proximos', label: 'Próximos días', icon: CalendarRange },
@@ -28,6 +35,9 @@ export const sections = [
   { path: '/notas', label: 'Notas', icon: NotebookPen, kind: 'Nota' },
   { path: '/decisiones', label: 'Decisiones', icon: BookOpenCheck, kind: 'Nota' },
   { path: '/informes', label: 'Informes', icon: ChartNoAxesCombined },
+  { path: '/liderazgo', label: 'Liderazgo', icon: PanelsTopLeft },
+  { path: '/sprints', label: 'Sprints', icon: Flag },
+  { path: '/plantillas', label: 'Plantillas', icon: Files },
   { path: '/archivo', label: 'Archivo', icon: Archive },
   { path: '/papelera', label: 'Papelera', icon: Trash2 },
   { path: '/preferencias', label: 'Preferencias', icon: Settings },

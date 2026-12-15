@@ -37,7 +37,14 @@ const menu = ref(''),
   markdown = ref(''),
   problem = ref('');
 const options = computed(() =>
-  store.current.filter((x) => x.id !== note.value.id && (x.kind === 'Nota' || x.kind === 'Persona'))
+  store.current.filter(
+    (x) =>
+      x.id !== note.value.id &&
+      !x.sprint &&
+      !x.inbox &&
+      !x.blueprint &&
+      (x.kind === 'Nota' || x.kind === 'Persona')
+  )
 );
 const editor = useEditor({
   content: initialContent(note.value),

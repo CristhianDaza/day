@@ -15,6 +15,11 @@ const related = computed(() =>
 const tasks = computed(() => related.value.filter((x) => x.kind === 'Tarea'));
 const blocked = computed(() => tasks.value.filter((x) => taskState(x) === 'Bloqueada'));
 const meetings = computed(() => related.value.filter(oneOnOne));
+const past = computed(() =>
+  meetings.value
+    .filter((x) => x.done)
+    .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))
+);
 const projects = computed(() => {
   const ids = new Set(related.value.map((x) => x.project));
   return store.projects.filter(
@@ -23,7 +28,11 @@ const projects = computed(() => {
 });
 const groups = computed(() => [
   { label: 'Compromisos pendientes', rows: tasks.value.filter((x) => x.meetingId && pending(x)) },
-  { label: 'Reuniones 1:1', rows: meetings.value },
+  { label: 'Reuniones 1:1 por cerrar', rows: meetings.value.filter(pending) },
+  {
+    label: 'Reuniones 1:1 canceladas',
+    rows: meetings.value.filter((x) => x.meetingState === 'Cancelada'),
+  },
   {
     label: 'Tareas',
     kind: 'Tarea' as Kind,
@@ -90,7 +99,46 @@ function schedule() {
         </p>
       </details>
     </article>
-    <article v-for="group in groups" :key="group.label" class="panel">
+    <article class="panel feature-panel">
+      <div class="panel-head">
+        <h2>Plan de crecimiento</h2>
+        <button class="link" @click="store.edit(person)">Editar objetivos</button>
+      </div>
+      <p v-if="!person.growth?.length">
+        Añade el primer objetivo desde el perfil para acordar el próximo paso.
+      </p>
+      <div class="goal" v-for="goal in person.growth" :key="goal.id">
+        <div class="view-line">
+          <strong>{{ goal.title }}</strong><small>{{ goal.progress }}%</small>
+        </div>
+        <progress :value="Number(goal.progress)" max="100" :aria-label="goal.title" />
+        <p>{{ goal.action }}</p>
+        <small :class="{ late: Number(goal.progress) < 100 && goal.target <= store.today }">{{
+          goal.progress === 100 ? 'Objetivo cumplido' : 'Revisar el ' + goal.target
+        }}</small>
+      </div>
+    </article>
+    <article class="panel feature-panel">
+      <h2>
+        Historial de 1:1 <small>{{ past.length }}</small>
+      </h2>
+      <p v-if="!past.length">
+        Las reuniones finalizadas aparecerán aquí, de la más reciente a la más antigua.
+      </p>
+      <details class="extra" v-for="meeting in past" :key="meeting.id">
+        <summary>{{ meeting.date }} · {{ meeting.title }}</summary>
+        <p class="description">{{ meeting.details || 'Sin apuntes' }}</p>
+        <p v-for="step in meeting.agreements" :key="step.id">
+          {{ step.done ? '✓' : '•' }} {{ step.title }}
+        </p>
+        <button class="link" @click="store.edit(meeting)">Abrir reunión</button>
+      </details>
+    </article>
+    <article
+      v-for="group in groups.filter((g) => g.kind || g.rows.length)"
+      :key="group.label"
+      class="panel"
+    >
       <div class="panel-head">
         <h2>
           {{ group.label }} <small>{{ group.rows.length }}</small>
