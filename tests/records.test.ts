@@ -11,6 +11,10 @@ const f = vi.hoisted(() => ({
   batchSet: vi.fn(),
   commit: vi.fn(),
   setDoc: vi.fn(),
+  run: vi.fn(),
+  get: vi.fn(),
+  txSet: vi.fn(),
+  txDelete: vi.fn(),
   deleteDoc: vi.fn(),
   initializeApp: vi.fn(() => ({})),
   setPersistence: vi.fn(),
@@ -27,6 +31,7 @@ vi.mock('firebase/auth', () => ({
   browserLocalPersistence: 'local',
 }));
 vi.mock('firebase/firestore', () => ({
+  runTransaction: f.run,
   getFirestore: () => ({}),
   initializeFirestore: vi.fn(() => ({})),
   persistentLocalCache: vi.fn(() => ({})),
@@ -51,15 +56,17 @@ beforeEach(() => {
   localStorage.clear();
   f.auth.currentUser = null;
   f.onSnapshot.mockReturnValue(f.stop);
+  f.get.mockResolvedValue({ exists: () => false });
+  f.run.mockImplementation(async (_, cb) => cb({ get: f.get, set: f.txSet, delete: f.txDelete }));
   keys.forEach((k) => vi.stubEnv(k, ''));
 });
 afterEach(() => vi.unstubAllEnvs());
 async function connect() {
   keys.forEach((k) => vi.stubEnv(k, 'fake-owner'));
   const records = await import('../src/services/records');
-  const auth = (uid: string | null) => {
+  const auth = async (uid: string | null) => {
     f.auth.currentUser = uid ? { uid } : null;
-    f.onAuthStateChanged.mock.calls[0][1](f.auth.currentUser);
+    await f.onAuthStateChanged.mock.calls[0][1](f.auth.currentUser);
   };
   return { records, auth };
 }
@@ -71,7 +78,7 @@ it('crea, persiste, vuelve a cargar y elimina en demo local', async () => {
   vi.resetModules();
   const reloaded = await import('../src/services/records');
   expect(reloaded.items.value[0].id).toBe(x.id);
-  await reloaded.save(x, true);
+  await reloaded.save(reloaded.items.value[0], true);
   expect(reloaded.items.value.some((y) => y.id === x.id)).toBe(false);
   expect(f.initializeApp).not.toHaveBeenCalled();
 });
@@ -95,7 +102,7 @@ it('no inicia la demo en producción aunque no haya configuración', async () =>
 });
 it('rechaza el acceso y las escrituras de otra cuenta', async () => {
   const { records, auth } = await connect();
-  auth('other');
+  await auth('other');
   expect(f.signOut).toHaveBeenCalledOnce();
   expect(f.onSnapshot).not.toHaveBeenCalled();
   await expect(records.save(entry('Nota'))).rejects.toThrow('Sin acceso');
@@ -103,33 +110,34 @@ it('rechaza el acceso y las escrituras de otra cuenta', async () => {
 });
 it('usa la ruta privada, conserva campos y deja de escuchar al cerrar sesión', async () => {
   const { records, auth } = await connect();
-  auth('fake-owner');
+  await auth('fake-owner');
   const [path, options, success] = f.onSnapshot.mock.calls[0];
   expect(path).toBe('users/fake-owner/entries');
   expect(options.includeMetadataChanges).toBe(true);
   const x = entry('Tarea', 'Uno');
-  success({ metadata: { fromCache: false }, docs: [{ id: x.id, data: () => x }] });
+  const snap = { id: x.id, exists: () => true, data: () => x };
+  f.get.mockResolvedValue(snap);
+  success({ metadata: { fromCache: false }, docChanges: () => [{ type: 'added', doc: snap }] });
   expect(records.state.value).toBe('ready');
   await records.save(x);
-  expect(f.setDoc).toHaveBeenCalledWith(
+  expect(f.txSet).toHaveBeenCalledWith(
     path + '/' + x.id,
-    expect.objectContaining({ title: 'Uno' }),
-    { merge: true }
+    expect.objectContaining({ title: 'Uno' })
   );
   await records.save(x, true);
-  expect(f.deleteDoc).toHaveBeenCalledWith(path + '/' + x.id);
-  auth(null);
+  expect(f.txDelete).toHaveBeenCalledWith(path + '/' + x.id);
+  await auth(null);
   expect(f.stop).toHaveBeenCalledOnce();
   expect(records.state.value).toBe('login');
   expect(records.items.value).toHaveLength(0);
 });
 it('informa errores de acceso y de sincronización', async () => {
   const { records, auth } = await connect();
-  auth(null);
+  await auth(null);
   f.signInWithEmailAndPassword.mockRejectedValueOnce(new Error());
   await records.login(' test@example.org ', 'test');
   expect(records.error.value).toContain('No se pudo iniciar');
-  auth('fake-owner');
+  await auth('fake-owner');
   f.onSnapshot.mock.calls[0][3]();
   expect(records.state.value).toContain('No se pudo leer Firestore');
 });
@@ -144,7 +152,7 @@ it('permite elegir la demo sin inicializar Firebase aunque exista configuración
 
 it('persiste el cierre y la siguiente tarea en un único lote de Firestore', async () => {
   const { records, auth } = await connect();
-  auth('fake-owner');
+  await auth('fake-owner');
   const following = entry('Tarea', 'Continuación', '2026-12-16');
   const done = { ...entry('Tarea', 'Repetir', '2026-12-15'), done: true, nextTask: following.id };
   await records.save(done, false, following);
@@ -178,31 +186,22 @@ it('en demo persiste las dos ocurrencias o ninguna si se agota el espacio', asyn
 it('confirma la escritura local sin afirmar que ya se sincronizó', async () => {
   localStorage.setItem('daily.offline.fake-owner.fake-owner', '1');
   const { records, auth } = await connect();
-  auth('fake-owner');
-  let resolve!: () => void;
-  f.setDoc.mockImplementationOnce(() => new Promise<void>((r) => (resolve = r)));
-  const x = entry('Nota', 'Sin red');
-  const saving = records.save(x);
-  const data = f.setDoc.mock.calls[0][1];
+  await auth('fake-owner');
   const snapshot = f.onSnapshot.mock.calls[0][2];
-  snapshot({
-    metadata: { fromCache: true, hasPendingWrites: true },
-    docs: [{ id: x.id, data: () => data }],
-  });
-  await saving;
+  snapshot({ metadata: { fromCache: true }, docChanges: () => [] });
+  const x = entry('Nota', 'Sin red');
+  await records.save(x);
+  expect(records.items.value[0].title).toBe('Sin red');
   expect(records.unsynced.value).toBe(true);
   await expect(records.logout()).rejects.toThrow('pendiente');
-  resolve();
+  snapshot({ metadata: { fromCache: false }, docChanges: () => [] });
   await new Promise((r) => setTimeout(r, 0));
-  snapshot({
-    metadata: { fromCache: false, hasPendingWrites: false },
-    docs: [{ id: x.id, data: () => data }],
-  });
+  expect(f.txSet).toHaveBeenCalledOnce();
   expect(records.unsynced.value).toBe(false);
 });
 it('crea una serie en un único lote de Firestore', async () => {
   const { records, auth } = await connect();
-  auth('fake-owner');
+  await auth('fake-owner');
   await records.save(entry('Reunión', 'Inicial'), false, [
     entry('Reunión', 'Dos'),
     entry('Reunión', 'Tres'),
@@ -214,22 +213,19 @@ it('crea una serie en un único lote de Firestore', async () => {
 it('conserva el contenido para recuperar si el servidor rechaza una escritura local', async () => {
   localStorage.setItem('daily.offline.fake-owner.fake-owner', '1');
   const { records, auth } = await connect();
-  auth('fake-owner');
-  let reject!: (e: Error) => void;
-  f.setDoc.mockImplementationOnce(() => new Promise<void>((_, r) => (reject = r)));
-  const note = entry('Nota', 'Reintentar', '', '', '', 'Cambio local');
-  const saving = records.save(note);
-  const data = f.setDoc.mock.calls[0][1];
+  await auth('fake-owner');
   const snapshot = f.onSnapshot.mock.calls[0][2];
-  snapshot({
-    metadata: { fromCache: true, hasPendingWrites: true },
-    docs: [{ id: note.id, data: () => data }],
-  });
-  await saving;
-  reject(Error('denied'));
+  snapshot({ metadata: { fromCache: true }, docChanges: () => [] });
+  const note = entry('Nota', 'Reintentar', '', '', '', 'Cambio local');
+  await records.save(note);
+  f.run.mockRejectedValueOnce(new Error('denied'));
+  snapshot({ metadata: { fromCache: false }, docChanges: () => [] });
   await new Promise((r) => setTimeout(r, 0));
-  expect(records.failed.value).toEqual([note]);
-  expect(records.syncFailure.value).toContain(note.title);
+  expect(records.unsynced.value).toBe(true);
+  expect(records.items.value[0].details).toBe(note.details);
+  expect(records.syncFailure.value).toContain('cambios locales');
+  await records.flush();
+  expect(records.unsynced.value).toBe(false);
 });
 
 it('solo recuerda la sesión de Firebase con consentimiento del usuario', async () => {
@@ -238,4 +234,66 @@ it('solo recuerda la sesión de Firebase con consentimiento del usuario', async 
   expect(f.setPersistence).toHaveBeenLastCalledWith(f.auth, 'session');
   await records.login('correo@example.com', 'demo', true);
   expect(f.setPersistence).toHaveBeenLastCalledWith(f.auth, 'local');
+});
+
+it('detecta una edición concurrente y vuelve a comprobar al resolver el conflicto', async () => {
+  const { records, auth } = await connect();
+  await auth('fake-owner');
+  const old = entry('Nota', 'Inicial'),
+    remote = { ...old, title: 'Remota', updated: old.updated + 10 };
+  const snapshot = f.onSnapshot.mock.calls[0][2];
+  snapshot({
+    metadata: { fromCache: false },
+    docChanges: () => [{ type: 'added', doc: { id: old.id, data: () => old } }],
+  });
+  f.get.mockResolvedValue({ exists: () => true, id: old.id, data: () => remote });
+  await expect(records.save({ ...old, title: 'Mi edición' })).rejects.toThrow('cambió');
+  expect(f.txSet).not.toHaveBeenCalled();
+  expect(records.conflicts.value[0].remote?.title).toBe('Remota');
+  await records.resolveConflict(records.conflicts.value[0], true);
+  expect(f.txSet).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.objectContaining({ title: 'Mi edición' })
+  );
+  expect(records.conflicts.value).toHaveLength(0);
+});
+it('evita reprocesar los datos cuando solo cambia la información de sincronización', async () => {
+  const { records, auth } = await connect();
+  await auth('fake-owner');
+  const x = entry('Tarea', 'Uno'),
+    y = entry('Tarea', 'Dos');
+  const snapshot = f.onSnapshot.mock.calls[0][2];
+  snapshot({
+    metadata: { fromCache: true },
+    docChanges: () => [x, y].map((t) => ({ type: 'added', doc: { id: t.id, data: () => t } })),
+  });
+  const rows = records.items.value;
+  snapshot({ metadata: { fromCache: false }, docChanges: () => [] });
+  expect(records.items.value).toBe(rows);
+  expect(records.cached.value).toBe(false);
+  snapshot({
+    metadata: { fromCache: false },
+    docChanges: () => [
+      { type: 'modified', doc: { id: y.id, data: () => ({ ...y, title: 'Editado' }) } },
+    ],
+  });
+  expect(records.items.value[0]).toBe(rows[0]);
+  expect(records.items.value[1].title).toBe('Editado');
+});
+
+it('reconoce el mismo cambio enviado por otra pestaña aunque Firestore reordene los campos', async () => {
+  localStorage.setItem('daily.offline.fake-owner.fake-owner', '1');
+  const { records, auth } = await connect();
+  await auth('fake-owner');
+  const snapshot = f.onSnapshot.mock.calls[0][2];
+  snapshot({ metadata: { fromCache: true }, docChanges: () => [] });
+  await records.save(entry('Nota', 'Sin conexión'));
+  const queued = records.items.value[0];
+  const reordered = Object.fromEntries(Object.entries(queued).reverse());
+  f.get.mockResolvedValue({ exists: () => true, id: queued.id, data: () => reordered });
+  snapshot({ metadata: { fromCache: false }, docChanges: () => [] });
+  await vi.waitFor(() => expect(records.unsynced.value).toBe(false));
+  expect(records.conflicts.value).toHaveLength(0);
+  expect(f.txSet).not.toHaveBeenCalled();
+  expect(records.items.value[0]).toEqual(queued);
 });

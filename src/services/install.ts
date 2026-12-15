@@ -28,7 +28,7 @@ export function monitorVersion(registration: ServiceWorkerRegistration) {
     }
   });
 }
-export function enableInstall() {
+export function listenForInstall() {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
@@ -38,6 +38,9 @@ export function enableInstall() {
     installed.value = true;
     invitation.value = undefined;
   });
+}
+export function enableInstall() {
+  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
   navigator.serviceWorker
     .register('/sw.js')
     .then(async (registration) => {

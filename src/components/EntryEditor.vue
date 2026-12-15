@@ -23,6 +23,8 @@ import ProfileFields from './ProfileFields.vue';
 import { agreementTask, duplicateTask } from '../workflow';
 import type { Step } from '../model';
 import { draftKey } from '../services/records';
+import { copyConflict } from '../services/sync';
+import { conflicts } from '../services/records';
 import { decision } from '../notes';
 const NoteEditor = defineAsyncComponent(() => import('./NoteEditor.vue'));
 import { sectionFor } from '../navigation';
@@ -41,7 +43,7 @@ const question = ref<'leave' | 'trash' | 'archive' | ''>('');
 const saving = ref(false);
 const expanded = ref(false),
   draftMessage = ref('');
-let originalUpdated = 0;
+const originalUpdated = ref(0);
 let draftTimer: ReturnType<typeof setTimeout>;
 function saveDraft() {
   if (draft.value.kind !== 'Nota' || !dirty.value || saving.value) return;
@@ -77,6 +79,14 @@ watch(
   { deep: true }
 );
 const related = computed(() => store.related(draft.value.id));
+const stale = computed(
+  () => existing.value && store.index.get(draft.value.id)?.updated !== originalUpdated.value
+);
+function separate() {
+  const copy = copyConflict(draft.value);
+  clearDraft();
+  store.edit(copy, true);
+}
 const locked = computed(() => saving.value || store.pending.has(draft.value.id));
 const projects = computed(() =>
   store.items.filter(
@@ -96,11 +106,7 @@ watch(
     draftMessage.value = '';
     expanded.value = false;
     existing.value = !!item && store.index.has(item.id);
-    originalUpdated = item
-      ? retry
-        ? (store.index.get(item.id)?.updated ?? item.updated)
-        : item.updated
-      : 0;
+    originalUpdated.value = item?.updated ?? 0;
     draft.value = item
       ? { ...item }
       : entry(kind, '', scheduled(kind) ? store.today : '', project, value.person);
@@ -235,9 +241,8 @@ async function submit() {
       return;
     }
   }
-  if (existing.value && (!old || old.updated !== originalUpdated)) {
-    error.value =
-      'Este registro cambió. Copia tus cambios y vuelve a abrirlo para ver la última versión.';
+  if (existing.value && (!old || old.updated !== originalUpdated.value)) {
+    error.value = 'Este registro cambió. Puedes conservar tu edición en una copia independiente.';
     return;
   }
   const record =
@@ -262,6 +267,11 @@ async function submit() {
   if (store.editor !== editor) {
     if (!ok && !deleting)
       store.failed = [...store.failed.filter((x) => x.id !== edited.id), edited];
+    return;
+  }
+  if (!ok && conflicts.value.some((c) => c.change.record.id === edited.id)) {
+    clearDraft();
+    close();
     return;
   }
   if (!ok) {
@@ -496,6 +506,10 @@ async function submit() {
             </button>
           </div>
           <p v-if="error" role="alert">{{ error }}</p>
+          <div v-if="stale && !saving" class="extra">
+            <p>Otra versión llegó mientras editabas. La tuya sigue en el formulario.</p>
+            <button type="button" class="link" @click="separate">Continuar en una copia</button>
+          </div>
           <div class="actions">
             <template v-if="existing">
               <button

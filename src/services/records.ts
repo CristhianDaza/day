@@ -11,19 +11,14 @@ import {
   setPersistence,
 } from 'firebase/auth';
 import {
-  getFirestore,
-  initializeFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
-  terminate,
-  clearIndexedDbPersistence,
-  collection,
-  onSnapshot,
-  setDoc,
-  deleteDoc,
-  doc,
-  writeBatch,
-} from 'firebase/firestore';
+  VersionConflict,
+  validateVersion,
+  nextStamp,
+  sameRecord,
+  projectChanges,
+  type Conflict,
+  type Mutation,
+} from './sync';
 const env = import.meta.env;
 const config = {
   apiKey: env.VITE_FIREBASE_API_KEY,
@@ -35,15 +30,19 @@ const owner = env.VITE_OWNER_UID;
 export const demo =
   import.meta.env.DEV &&
   (import.meta.env.MODE === 'demo' || (!owner && !Object.values(config).some(Boolean)));
-export const cached = ref(false);
-const waiting = ref(0);
-const hasPending = ref(false);
-export const unsynced = computed(() => hasPending.value || waiting.value > 0);
-export const syncFailure = ref('');
-export const failed = ref<Entry[]>([]);
-const acknowledgements = new Map<string, () => void>();
+export const cached = ref(false),
+  syncFailure = ref(''),
+  failed = ref<Entry[]>([]),
+  conflicts = ref<Conflict[]>([]);
+const waiting = ref(0),
+  hasPending = ref(false),
+  queue = ref<Mutation[]>([]);
+export const unsynced = computed(
+  () => hasPending.value || waiting.value > 0 || !!queue.value.length
+);
 export const offlineKey = 'daily.offline.' + config.projectId + '.' + owner;
 export const draftKey = demo ? 'daily.draft.demo' : 'daily.draft.' + config.projectId + '.' + owner;
+const outbox = offlineKey + '.changes.';
 export function offlineEnabled() {
   try {
     return !demo && localStorage.getItem(offlineKey) === '1';
@@ -58,21 +57,107 @@ const key = 'daily.demo.v1';
 const app = !demo && owner && Object.values(config).every(Boolean) ? initializeApp(config) : null;
 const auth = app ? getAuth(app) : null;
 const persistent = offlineEnabled();
-const db = app
-  ? persistent
-    ? initializeFirestore(app, {
-        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
-      })
-    : getFirestore(app)
-  : null;
-const records = db ? collection(db, 'users', owner, 'entries') : null;
+let db: ReturnType<typeof import('./database').database> | undefined;
+let remote = new Map<string, Entry>();
+let stop = () => {};
+let flushing = false;
+let generation = 0;
+const authorized = () => !!auth?.currentUser && auth.currentUser.uid === owner;
+function render() {
+  items.value = projectChanges(remote, queue.value);
+}
+function loadQueue() {
+  if (!persistent) return;
+  queue.value = Object.keys(localStorage)
+    .filter((k) => k.startsWith(outbox))
+    .map((k) => JSON.parse(localStorage.getItem(k)!));
+}
+function enqueue(change: Mutation) {
+  const existing = queue.value.find((x) => x.record.id === change.record.id);
+  if (existing) {
+    if (flushing || (change.extra.length && existing.extra.length))
+      throw Error('Sincroniza primero');
+    change.expected = existing.expected;
+    if (!change.extra.length) change.extra = existing.extra;
+  }
+  localStorage.setItem(outbox + change.record.id, JSON.stringify(change));
+  loadQueue();
+  render();
+}
+function dequeue(change: Mutation) {
+  const key = outbox + change.record.id;
+  const stored = localStorage.getItem(key);
+  if (stored && sameRecord(JSON.parse(stored).record, change.record)) localStorage.removeItem(key);
+  loadQueue();
+  render();
+}
+function reportConflict(change: Mutation, remote: Entry | null) {
+  conflicts.value = [
+    ...conflicts.value.filter((c) => c.change.record.id !== change.record.id),
+    { change, remote },
+  ];
+}
+export async function flush() {
+  if (flushing || !authorized() || !db || !navigator.onLine || cached.value || !queue.value.length)
+    return;
+  flushing = true;
+  const epoch = generation;
+  try {
+    for (const change of [...queue.value]) {
+      if (!authorized() || epoch !== generation) return;
+      if (conflicts.value.some((c) => c.change.record.id === change.record.id)) continue;
+      try {
+        await db.commit([change]);
+        if (epoch !== generation) return;
+        // The listener can deliver the committed snapshot just after the transaction resolves.
+        const previous = remote.get(change.record.id);
+        if ((previous?.updated ?? null) === change.expected)
+          remote.set(change.record.id, change.record);
+        for (const x of change.extra) if (!remote.has(x.id)) remote.set(x.id, x);
+        dequeue(change);
+      } catch (e) {
+        if (e instanceof VersionConflict) {
+          // A second tab may have committed this exact queued change.
+          if (sameRecord(e.remote, change.record)) {
+            remote.set(change.record.id, change.record);
+            dequeue(change);
+          } else reportConflict(change, e.remote);
+        } else {
+          syncFailure.value =
+            'Hay cambios locales por enviar. Comprueba tu conexión y vuelve a intentar.';
+          return;
+        }
+      }
+    }
+    syncFailure.value = '';
+  } finally {
+    flushing = false;
+  }
+}
+export async function resolveConflict(conflict: Conflict, useLocal: boolean) {
+  const { change, remote: latest } = conflict;
+  if (useLocal) {
+    if (!latest || change.remove || (!demo && (!db || !authorized() || !navigator.onLine)))
+      throw Error('No se puede reemplazar');
+    const record = { ...change.record, updated: nextStamp(latest.updated) };
+    try {
+      const changes = [{ ...change, record, expected: latest.updated }];
+      if (demo) demoWrite(changes);
+      else await db!.commit(changes);
+    } catch (e) {
+      if (e instanceof VersionConflict) reportConflict(change, e.remote);
+      throw e;
+    }
+  }
+  if (queue.value.some((x) => x.record.id === change.record.id)) dequeue(change);
+  conflicts.value = conflicts.value.filter((c) => c.change.record.id !== change.record.id);
+}
 export async function changeOffline(enabled: boolean) {
-  if (unsynced.value) throw Error('Todavía hay cambios por sincronizar.');
+  if (unsynced.value || conflicts.value.length) throw Error('Todavía hay cambios por sincronizar.');
   if (!enabled && db) {
     stop();
-    await terminate(db);
     try {
-      await clearIndexedDbPersistence(db);
+      await db.clear();
     } catch {
       state.value =
         'Cierra las demás pestañas de Daily y vuelve a cargar para borrar la caché de Firestore.';
@@ -83,8 +168,6 @@ export async function changeOffline(enabled: boolean) {
   else localStorage.removeItem(offlineKey);
   location.reload();
 }
-
-let stop = () => {};
 if (demo) {
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? 'null') ?? seed();
@@ -94,11 +177,15 @@ if (demo) {
   } catch {
     state.value = 'No se pudo abrir la demo local.';
   }
-} else if (auth && records) {
-  onAuthStateChanged(auth, (user) => {
+} else if (auth && app) {
+  onAuthStateChanged(auth, async (user) => {
+    const epoch = ++generation;
     stop();
     items.value = [];
+    remote = new Map();
     hasPending.value = false;
+    queue.value = [];
+    conflicts.value = [];
     if (!user) {
       failed.value = [];
       syncFailure.value = '';
@@ -112,24 +199,39 @@ if (demo) {
       return;
     }
     state.value = 'Sincronizando…';
-    stop = onSnapshot(
-      records,
-      { includeMetadataChanges: true },
-      (s) => {
-        cached.value = s.metadata.fromCache;
-        hasPending.value = !!s.metadata.hasPendingWrites;
-        items.value = s.docs.map((d) => ({ ...d.data(), id: d.id }) as Entry);
-        if (!navigator.onLine || cached.value) {
-          for (const item of items.value) acknowledgements.get(item.id + '-' + item.updated)?.();
+    try {
+      const { database } = await import('./database');
+      if (epoch !== generation) return;
+      db ??= database(app, owner, persistent);
+      loadQueue();
+      stop = db.listen(
+        (rows, fromCache, pending, changed) => {
+          if (epoch !== generation) return;
+          cached.value = fromCache;
+          hasPending.value = !!pending;
+          remote = rows;
+          if (changed) render();
+          state.value = 'ready';
+          void flush();
+        },
+        () => {
+          items.value = [];
+          state.value = 'No se pudo leer Firestore. Verifica el UID y las reglas.';
         }
-        state.value = 'ready';
-      },
-      () => {
-        items.value = [];
-        state.value = 'No se pudo leer Firestore. Verifica el UID y las reglas.';
-      }
-    );
+      );
+    } catch {
+      state.value = 'No se pudo iniciar Firestore. Recarga Daily y revisa el almacenamiento local.';
+    }
   });
+  if (persistent) {
+    window.addEventListener('online', flush);
+    window.addEventListener('storage', (event) => {
+      if (!authorized() || !event.key?.startsWith(outbox)) return;
+      loadQueue();
+      render();
+      void flush();
+    });
+  }
 } else state.value = 'Falta configurar Firebase y el UID del propietario.';
 export async function login(email: string, password: string, trusted = false) {
   if (!auth) return;
@@ -141,62 +243,99 @@ export async function login(email: string, password: string, trusted = false) {
     error.value = 'No se pudo iniciar sesión. Revisa tus datos y la conexión.';
   }
 }
+export async function identity() {
+  if (!authorized()) throw Error('Inicia sesión con tu cuenta de Daily.');
+  return auth!.currentUser!.getIdToken();
+}
 export async function logout() {
-  if (auth) {
-    error.value = '';
-    if (unsynced.value) throw Error('Sincronización pendiente');
-    await signOut(auth);
-    try {
-      for (const key of Object.keys(sessionStorage))
-        if (key.startsWith(draftKey + '.')) sessionStorage.removeItem(key);
-    } catch {}
-    if (offlineEnabled()) await changeOffline(false);
+  if (!auth) return;
+  error.value = '';
+  if (unsynced.value || conflicts.value.length) throw Error('Sincronización pendiente');
+  await signOut(auth);
+  try {
+    for (const key of Object.keys(sessionStorage))
+      if (key.startsWith(draftKey + '.')) sessionStorage.removeItem(key);
+  } catch {}
+  if (offlineEnabled()) await changeOffline(false);
+}
+function demoWrite(changes: Mutation[]) {
+  const saved: Entry[] = JSON.parse(localStorage.getItem(key) ?? 'null') ?? items.value;
+  const current = new Map(saved.map((x) => [x.id, x]));
+  for (const change of changes) validateVersion(change, current.get(change.record.id) ?? null);
+  const changed = new Set(changes.map((x) => x.record.id));
+  const next = [
+    ...changes.flatMap((x) => (x.remove ? [] : [x.record, ...x.extra])),
+    ...saved.filter((x) => !changed.has(x.id)),
+  ];
+  localStorage.setItem(key, JSON.stringify(next));
+  items.value = next;
+}
+export async function restoreRecords(changes: Mutation[]) {
+  if (
+    !changes.length ||
+    unsynced.value ||
+    conflicts.value.length ||
+    (!demo && (cached.value || !navigator.onLine))
+  )
+    throw Error('Sincroniza antes de restaurar.');
+  if (demo) return demoWrite(changes);
+  if (!db || !authorized()) throw Error('Sin acceso');
+  waiting.value++;
+  try {
+    await db.commit(changes);
+  } finally {
+    waiting.value--;
   }
 }
 export async function save(item: Entry, remove = false, occurrence?: Entry | Entry[]) {
-  const data = { ...item, updated: Date.now() };
-  const extra = occurrence ? (Array.isArray(occurrence) ? occurrence : [occurrence]) : [];
-  if (demo) {
-    const next = items.value.filter((x) => x.id !== item.id);
-    next.unshift(...extra);
-    if (!remove) next.unshift(data);
-    localStorage.setItem(key, JSON.stringify(next));
-    items.value = next;
-  } else if (records && auth?.currentUser?.uid === owner) {
-    const target = doc(records, item.id);
-    let write: Promise<void>;
-    if (extra.length) {
-      const batch = writeBatch(records.firestore);
-      batch.set(target, data, { merge: true });
-      for (const next of extra) batch.set(doc(records, next.id), next);
-      write = batch.commit();
-    } else write = remove ? deleteDoc(target) : setDoc(target, data, { merge: true });
-    if (!persistent || remove) return write;
-    // Resolve locally only after Firestore has emitted this write into the persistent cache.
-    const id = item.id + '-' + data.updated;
-    let local = false;
-    const applied = new Promise<void>((resolve) =>
-      acknowledgements.set(id, () => {
-        local = true;
-        resolve();
-      })
-    );
+  const current = items.value.find((x) => x.id === item.id);
+  const expected = current || remove ? item.updated : null;
+  const change: Mutation = {
+    record: { ...item, updated: nextStamp(item.updated) },
+    expected,
+    remove,
+    extra: occurrence ? (Array.isArray(occurrence) ? occurrence : [occurrence]) : [],
+  };
+  try {
+    if (demo) return demoWrite([change]);
+    if (!db || !authorized()) throw Error('Sin acceso');
+    if (
+      conflicts.value.some((c) => c.change.record.id === item.id) ||
+      queue.value.some((x) => x.extra.some((y) => y.id === item.id))
+    )
+      throw Error('Conflicto pendiente');
+    if (
+      persistent &&
+      (!navigator.onLine || cached.value || queue.value.some((c) => c.record.id === item.id))
+    ) {
+      if (remove) throw Error('La eliminación definitiva requiere conexión');
+      enqueue(change);
+      void flush();
+      return;
+    }
     waiting.value++;
-    const committed = write
-      .catch((e) => {
-        if (!local) throw e;
-        syncFailure.value =
-          'No se pudo sincronizar «' + item.title + '». Revisa el registro y tus permisos.';
-        const retry = { ...item };
-        if (extra.length && retry.seriesId === item.id) delete retry.seriesId;
-        if (extra.length && retry.nextTask === extra[0].id) delete retry.nextTask;
-        failed.value = [...failed.value.filter((x) => x.id !== item.id), retry];
-      })
-      .finally(() => {
-        waiting.value--;
-        acknowledgements.delete(id);
-      });
-    await Promise.race([applied, committed]);
-    acknowledgements.delete(id);
-  } else throw Error('Sin acceso');
+    try {
+      if (expected === null && !remove) await db.create(change);
+      else await db.commit([change]);
+    } catch (e) {
+      if (
+        persistent &&
+        !remove &&
+        (!navigator.onLine || cached.value) &&
+        !(e instanceof VersionConflict)
+      ) {
+        enqueue(change);
+        return;
+      }
+      throw e;
+    } finally {
+      waiting.value--;
+    }
+  } catch (e) {
+    if (e instanceof VersionConflict) {
+      if (demo) items.value = JSON.parse(localStorage.getItem(key) ?? '[]');
+      reportConflict(change, e.remote);
+    }
+    throw e;
+  }
 }

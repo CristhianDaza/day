@@ -20,7 +20,8 @@ import { useProjectScope } from './composables/useProjectScope';
 import { useTaskCreation } from './composables/useTaskCreation';
 import { useDaily } from './stores/daily';
 import { usePreferences } from './stores/preferences';
-import { demo, logout } from './services/records';
+import Conflicts from './components/Conflicts.vue';
+import { demo, logout, conflicts, flush } from './services/records';
 import { updateReady } from './services/install';
 import { makeTemplate, makeSprint } from './productivity';
 import FocusStatus from './components/FocusStatus.vue';
@@ -56,7 +57,11 @@ const groups = [
   {
     label: 'Organización',
     links: sections.filter(
-      (s) => s.path === '/plantillas' || s.path === '/archivo' || s.path === '/papelera'
+      (s) =>
+        s.path === '/integraciones' ||
+        s.path === '/plantillas' ||
+        s.path === '/archivo' ||
+        s.path === '/papelera'
     ),
   },
 ];
@@ -136,7 +141,13 @@ function shortcut(e: KeyboardEvent) {
   }
 }
 function beforeUnload(e: BeforeUnloadEvent) {
-  if (focus.session || store.pending.size || store.failed.length || store.unsynced) {
+  if (
+    conflicts.value.length ||
+    focus.session ||
+    store.pending.size ||
+    store.failed.length ||
+    store.unsynced
+  ) {
     e.preventDefault();
     e.returnValue = '';
   }
@@ -231,7 +242,11 @@ async function signOut() {
             :title="focus.session ? 'Termina la sesión de enfoque para salir' : 'Cerrar sesión'"
             aria-label="Cerrar sesión"
             :disabled="
-              !!store.pending.size || store.unsynced || !!focus.session || !!store.failed.length
+              !!conflicts.length ||
+              !!store.pending.size ||
+              store.unsynced ||
+              !!focus.session ||
+              !!store.failed.length
             "
             @click="signOut"
           >
@@ -285,6 +300,10 @@ async function signOut() {
             <X />
           </button>
         </div>
+        <Conflicts />
+        <button v-if="store.unsynced && !conflicts.length" class="link" @click="flush()">
+          Reintentar sincronización
+        </button>
         <div v-if="store.syncFailure" class="alert" role="alert">
           {{ store.syncFailure
           }}<button class="icon" aria-label="Cerrar aviso" @click="store.syncFailure = ''">

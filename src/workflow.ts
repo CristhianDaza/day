@@ -28,7 +28,18 @@ export function shiftTask(x: Entry, date: string): Entry {
   };
 }
 export function duplicateTask(x: Entry): Entry {
-  const { nextTask, history, logs, meetingId, agreementId, deletedAt, archived, ...source } = x;
+  const {
+    nextTask,
+    history,
+    logs,
+    github,
+    calendarLink,
+    meetingId,
+    agreementId,
+    deletedAt,
+    archived,
+    ...source
+  } = x;
   return {
     ...setTaskState(source, 'Por hacer'),
     id: crypto.randomUUID(),

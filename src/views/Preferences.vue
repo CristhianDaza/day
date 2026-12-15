@@ -5,6 +5,7 @@ import {
   supported,
   changeNotifications,
 } from '../services/notifications';
+import Backup from '../components/Backup.vue';
 import OfflineSettings from '../components/OfflineSettings.vue';
 import { usePreferences } from '../stores/preferences';
 import { useDaily } from '../stores/daily';
@@ -51,7 +52,7 @@ function apply() {
       <small v-else>Este navegador no ofrece notificaciones. Prueba con la app instalada.</small>
       <p v-if="notificationError" role="alert">{{ notificationError }}</p>
     </section>
-    <OfflineSettings />
+    <OfflineSettings /><Backup />
     <div class="shortcuts">
       <h2>Atajos de teclado</h2>
       <p>Buscar <kbd>Ctrl K</kbd></p>

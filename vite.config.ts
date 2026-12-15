@@ -4,6 +4,15 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 export default defineConfig({
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [{ name: 'firebase-transport', test: /@firebase[\\/]webchannel-wrapper/ }],
+        },
+      },
+    },
+  },
   plugins: [
     vue(),
     {
@@ -34,16 +43,4 @@ export default defineConfig({
       },
     },
   ],
-  build: {
-    rolldownOptions: {
-      output: {
-        codeSplitting: {
-          groups: [
-            { name: 'firestore', test: /@firebase[\\/]firestore/ },
-            { name: 'auth', test: /@firebase[\\/]auth/ },
-          ],
-        },
-      },
-    },
-  },
 });

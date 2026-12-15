@@ -55,3 +55,26 @@ it('muestra cada aviso una sola vez, con consentimiento y sin contenido de la ta
   await service.notifyDevice('task-2', 'Aviso');
   expect(showNotification).toHaveBeenCalledTimes(1);
 });
+
+it('conserva la invitación de instalación previa al inicio de sesión sin precargar la app', async () => {
+  const register = vi.fn();
+  vi.stubGlobal('navigator', { serviceWorker: { register } });
+  vi.stubEnv('PROD', true);
+  try {
+    const service = await import('../src/services/install');
+    service.listenForInstall();
+    const prompt = vi.fn();
+    window.dispatchEvent(
+      Object.assign(new Event('beforeinstallprompt'), {
+        prompt,
+        userChoice: Promise.resolve({ outcome: 'accepted' }),
+      })
+    );
+    expect(register).not.toHaveBeenCalled();
+    await service.install();
+    expect(prompt).toHaveBeenCalledOnce();
+    expect(service.invitation.value).toBeUndefined();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});

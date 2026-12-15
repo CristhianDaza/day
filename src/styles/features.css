@@ -532,3 +532,93 @@
     flex-wrap: wrap;
   }
 }
+
+.conflict {
+  margin-bottom: 16px;
+  border-color: var(--yellow);
+}
+.conflict pre {
+  max-height: 210px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.backup .extra,
+.connections,
+.connector {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.backup p,
+.connector p {
+  line-height: 1.6;
+  font-size: 14px;
+}
+.backup .extra .primary,
+.connector .primary {
+  justify-self: start;
+  white-space: normal;
+}
+.backup input[type='file'] {
+  min-width: 0;
+  max-width: 100%;
+  margin-block: 8px;
+}
+.connections {
+  max-width: 980px;
+}
+.connector .feature-row {
+  border-top: 1px solid var(--line);
+}
+.connection-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.connection-tabs button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.connector .feature-row > div:first-child {
+  flex: 1 1 245px;
+  min-width: 0;
+}
+.connector input,
+.connector select {
+  min-width: 0;
+  max-width: 100%;
+}
+.connector h3 {
+  margin-bottom: 4px;
+}
+.connector a {
+  overflow-wrap: anywhere;
+  color: var(--accent);
+}
+.connector fieldset[disabled] {
+  opacity: 0.65;
+}
+.connector .check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.connector .check input {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  flex: none;
+}
+.connector .quick label {
+  flex: 1 1 180px;
+}
+.connector .result {
+  background: var(--field);
+  padding: 16px;
+  border-radius: 12px;
+  white-space: pre-wrap;
+}
+.connector .error {
+  color: var(--red);
+}

@@ -66,6 +66,21 @@ function postpone(days: number) {
 }
 </script>
 <template>
+  <a
+    v-if="task.github"
+    class="link"
+    :href="
+      'https://github.com/' +
+      task.github.repo +
+      '/' +
+      (task.github.type === 'PR' ? 'pull' : 'issues') +
+      '/' +
+      task.github.number
+    "
+    target="_blank"
+    rel="noopener noreferrer"
+    >GitHub · {{ task.github.repo }} #{{ task.github.number }}</a
+  >
   <div class="pair">
     <label
       >Estado de la tarea<select v-model="state" aria-label="Estado de la tarea">

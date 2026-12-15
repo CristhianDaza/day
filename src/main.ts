@@ -1,13 +1,24 @@
-import { createApp } from 'vue';
+import { state } from './services/records';
+import { createApp, watch } from 'vue';
 import { createPinia } from 'pinia';
-import { enableInstall } from './services/install';
+import { enableInstall, listenForInstall } from './services/install';
 import App from './App.vue';
 import { router } from './router';
 import { usePreferences } from './stores/preferences';
 import './style.css';
+listenForInstall();
 const app = createApp(App);
 app.use(createPinia());
 usePreferences();
 app.use(router);
 app.mount('#app');
-enableInstall();
+// Precache the full offline workspace only after successful sign-in.
+if (state.value === 'ready') enableInstall();
+else {
+  const stop = watch(state, (value) => {
+    if (value === 'ready') {
+      enableInstall();
+      stop();
+    }
+  });
+}

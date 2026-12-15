@@ -20,6 +20,9 @@ vi.mock('../src/services/records', async () => {
     failed: ref([]),
     unsynced: ref(false),
     syncFailure: ref(''),
+    conflicts: ref([]),
+    flush: vi.fn(),
+    restoreRecords: vi.fn(),
     draftKey: 'daily.test.draft',
     offlineEnabled: () => false,
     changeOffline: vi.fn(),
@@ -77,6 +80,7 @@ it('muestra la agenda, el contador total y las tareas de hoy por separado', asyn
   await flushPromises();
   expect(wrapper.get('.ring').text()).toBe('50%');
   await wrapper.get('.stats a:last-child').trigger('click');
+  await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/tareas'));
   await flushPromises();
   expect(wrapper.findAll('.record')).toHaveLength(2);
   await wrapper.get('.toggle').trigger('click');

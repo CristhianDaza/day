@@ -1,6 +1,7 @@
 import {
   House,
   Inbox,
+  Plug,
   Timer,
   PanelsTopLeft,
   Flag,
@@ -40,6 +41,7 @@ export const sections = [
   { path: '/plantillas', label: 'Plantillas', icon: Files },
   { path: '/archivo', label: 'Archivo', icon: Archive },
   { path: '/papelera', label: 'Papelera', icon: Trash2 },
+  { path: '/integraciones', label: 'Integraciones', icon: Plug },
   { path: '/preferencias', label: 'Preferencias', icon: Settings },
 ] satisfies { path: string; label: string; icon: typeof House; kind?: Kind }[];
 export const sectionFor = (kind: Kind) => sections.find((x) => x.kind === kind)!;

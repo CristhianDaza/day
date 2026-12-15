@@ -82,6 +82,8 @@ export type Sprint = {
   actions: string;
 };
 export type Entry = ReturnType<typeof entry> & {
+  calendarLink?: { eventId: string; etag: string; signature: string };
+  github?: { repo: string; number: number; type: 'PR' | 'Issue' };
   inbox?: boolean;
   blueprint?: 'Tarea' | 'Reunión' | 'Nota';
   logs?: WorkLog[];

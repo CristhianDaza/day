@@ -1,5 +1,6 @@
 import { computed, ref, onScopeDispose } from 'vue';
 import { defineStore } from 'pinia';
+import { VersionConflict } from '../services/sync';
 import { decision, versioned, readDraft } from '../notes';
 import { teamTasks } from '../productivity';
 import { repeatMeetings } from '../planning';
@@ -192,7 +193,11 @@ export const useDaily = defineStore('daily', () => {
       else await save(record, remove);
       if (message) notify(unsynced.value ? 'Cambio local pendiente de sincronizar' : message);
       return true;
-    } catch {
+    } catch (e) {
+      if (e instanceof VersionConflict) {
+        failure.value = 'Hay dos versiones del registro. Revisa el conflicto antes de continuar.';
+        return false;
+      }
       failure.value = demo
         ? 'No se pudo guardar en este navegador. Revisa el espacio disponible.'
         : 'No se pudo guardar. Revisa la conexión y los permisos.';

@@ -1,20 +1,21 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { sections } from './navigation';
-import Dashboard from './views/Dashboard.vue';
-import Collection from './views/Collection.vue';
-import Project from './views/Project.vue';
-import Person from './views/Person.vue';
-import Standup from './views/Standup.vue';
-import Preferences from './views/Preferences.vue';
-import Calendar from './views/Calendar.vue';
-import Reports from './views/Reports.vue';
-import Sprints from './views/Sprints.vue';
-import Leadership from './views/Leadership.vue';
-import Focus from './views/Focus.vue';
-import Inbox from './views/Inbox.vue';
-import Templates from './views/Templates.vue';
+const Dashboard = () => import('./views/Dashboard.vue');
+const Collection = () => import('./views/Collection.vue');
+const Project = () => import('./views/Project.vue');
+const Person = () => import('./views/Person.vue');
+const Standup = () => import('./views/Standup.vue');
+const Preferences = () => import('./views/Preferences.vue');
+const Calendar = () => import('./views/Calendar.vue');
+const Reports = () => import('./views/Reports.vue');
+const Sprints = () => import('./views/Sprints.vue');
+const Leadership = () => import('./views/Leadership.vue');
+const Focus = () => import('./views/Focus.vue');
+const Inbox = () => import('./views/Inbox.vue');
+const Templates = () => import('./views/Templates.vue');
 const pages: Partial<Record<string, import('vue').Component>> = {
   '/': Dashboard,
+  '/integraciones': () => import('./views/Integrations.vue'),
   '/sprints': Sprints,
   '/liderazgo': Leadership,
   '/enfoque': Focus,

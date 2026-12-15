@@ -7,7 +7,8 @@
     "dev": "vite",
     "dev:demo": "vite --mode demo",
     "build": "vue-tsc --noEmit && vite build",
-    "format": "prettier --write src tests index.html vite.config.ts package.json",
+    "format": "prettier --write src tests netlify/functions index.html vite.config.ts package.json",
+    "test:e2e": "vitest run tests/daily.e2e.test.ts",
     "test": "node --test tests/*.mjs && vitest run"
   },
   "dependencies": {
