@@ -1,5 +1,6 @@
 import {
   House,
+  ClipboardList,
   CalendarDays,
   SquareCheckBig,
   FolderKanban,
@@ -14,6 +15,7 @@ import {
 import type { Kind } from './model';
 export const sections = [
   { path: '/', label: 'Hoy', icon: House },
+  { path: '/daily', label: 'Mi Daily', icon: ClipboardList },
   { path: '/proximos', label: 'Próximos días', icon: CalendarRange },
   { path: '/favoritos', label: 'Favoritos', icon: Star },
   { path: '/tareas', label: 'Tareas', icon: SquareCheckBig, kind: 'Tarea' },

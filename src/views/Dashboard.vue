@@ -67,6 +67,11 @@ const focus = computed(() => {
     )
     .slice(0, 3);
 });
+const followUps = computed(() =>
+  store.people
+    .filter((p) => p.followUp && p.followUp <= store.today)
+    .sort((a, b) => a.followUp!.localeCompare(b.followUp!))
+);
 const notes = computed(() =>
   store.current
     .filter((x) => x.kind === 'Nota')
@@ -105,6 +110,15 @@ const notes = computed(() =>
       </div>
     </RouterLink>
   </div>
+  <div class="standup-link">
+    <RouterLink class="link" to="/daily">Preparar mi Daily <ArrowRight /></RouterLink>
+    <RouterLink
+      v-if="store.summary.tasks.some((x) => x.taskState === 'Bloqueada')"
+      class="link"
+      to="/tareas?flujo=Bloqueada"
+      >Ver bloqueos <ArrowRight
+    /></RouterLink>
+  </div>
   <div class="dashboard">
     <article class="panel">
       <div class="panel-head">
@@ -128,6 +142,17 @@ const notes = computed(() =>
       <button class="add" @click="store.create('Reunión')"><Plus />Agregar reunión</button>
     </article>
   </div>
+  <article class="panel follow" v-if="followUps.length">
+    <div class="panel-head">
+      <h2>Seguimientos del equipo</h2>
+      <RouterLink class="link" to="/equipo">Ver equipo <ArrowRight /></RouterLink>
+    </div>
+    <div class="chips">
+      <RouterLink v-for="p in followUps" :key="p.id" :to="'/equipo/' + p.id"
+        >{{ p.title }} · {{ p.followUp?.split('-').reverse().join('/') }}</RouterLink
+      >
+    </div>
+  </article>
   <article class="panel follow" v-if="store.summary.followUps.length">
     <div class="panel-head">
       <h2><Clock3 />Reuniones por cerrar</h2>

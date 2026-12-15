@@ -248,3 +248,202 @@ it('cancela una reunión y la encuentra por su estado', async () => {
   await flushPromises();
   expect(wrapper.get('.record').text()).toContain(meeting.title);
 });
+
+it('cambia una tarea de columna, la reabre y filtra por responsable', async () => {
+  await router.push('/tareas?vista=kanban');
+  await flushPromises();
+  expect(wrapper.findAll('.kanban section')).toHaveLength(6);
+  const first = store.summary.tasks[0];
+  await wrapper.get('[aria-label="Mover ' + first.title + '"]').setValue('Completada');
+  await flushPromises();
+  expect(store.index.get(first.id)?.done).toBe(true);
+  expect(wrapper.get('[data-state="Completada"]').text()).toContain(first.title);
+  await wrapper.get('[aria-label="Mover ' + first.title + '"]').setValue('En progreso');
+  await flushPromises();
+  expect(store.index.get(first.id)?.done).toBe(false);
+  await wrapper.get('[aria-label="Filtrar por persona"]').setValue(first.person);
+  await flushPromises();
+  expect(wrapper.findAll('.ticket')).toHaveLength(1);
+});
+it('mueve por arrastre y protege las dependencias', async () => {
+  await router.push('/tareas?vista=kanban');
+  await flushPromises();
+  const task = store.summary.tasks[0];
+  const target = wrapper.get('[data-state="Bloqueada"]');
+  await wrapper.get('[data-state="En revisión"] .ticket').trigger('dragstart');
+  await target.trigger('drop');
+  await flushPromises();
+  expect(store.index.get(task.id)?.taskState).toBe('Bloqueada');
+  const dependent = { ...task, dependency: store.summary.tasks[1].id };
+  expect(await store.toggle(dependent)).toBe(false);
+  expect(store.failure).toContain('Completa primero');
+});
+it('crea una tarea en la fecha seleccionada en el calendario', async () => {
+  await router.push('/tareas?vista=calendario');
+  await flushPromises();
+  const tomorrow = day(1);
+  await wrapper.get('.month button[aria-label^="' + tomorrow + '"]').trigger('click');
+  await button('Agregar tarea').trigger('click');
+  await flushPromises();
+  expect((wrapper.get('dialog[open] input[type=date]').element as HTMLInputElement).value).toBe(
+    tomorrow
+  );
+});
+it('edita subtareas sin mutar el registro original al descartar', async () => {
+  const item = store.items.find((x) => x.steps?.length)!;
+  store.edit(item);
+  await flushPromises();
+  await wrapper.get('[aria-label="Subtarea 1"]').setValue('Cambio descartado');
+  await wrapper.get('[aria-label="Cerrar"]').trigger('click');
+  await button('Descartar cambios').trigger('click');
+  await flushPromises();
+  expect(item.steps?.[0].title).toBe('Revisar capacidad');
+});
+it('guarda etiquetas y una subtarea en una tarea nueva', async () => {
+  await openNew();
+  await title().setValue('Mi tarea');
+  await wrapper.get('[placeholder="Frontend, sprint, revisión"]').setValue('Vue, UI, Vue');
+  await button('Agregar subtarea').trigger('click');
+  await wrapper.get('[aria-label="Subtarea 1"]').setValue('Verificar vista');
+  await submit();
+  expect(items.value[0].tags).toEqual(['Vue', 'UI']);
+  expect(items.value[0].steps?.[0].title).toBe('Verificar vista');
+});
+it('genera una sola ocurrencia aunque se reabra y complete de nuevo', async () => {
+  const x = { ...store.summary.tasks[0], recurrence: 'Semanal' as const };
+  await store.toggle(x);
+  const saved = store.index.get(x.id)!;
+  expect(saved.nextTask).toBeTruthy();
+  await store.toggle(saved);
+  await store.toggle(store.index.get(x.id)!);
+  const calls = vi.mocked(save).mock.calls;
+  expect(calls[0][2]?.id).toBe(saved.nextTask);
+  expect(calls[2][2]).toBeUndefined();
+});
+it('crea un 1:1 desde el perfil y convierte el acuerdo en una tarea con trazabilidad', async () => {
+  const person = store.people.find((x) => x.title.includes('Laura'))!;
+  await router.push('/equipo/' + person.id);
+  await flushPromises();
+  await button('Programar 1:1').trigger('click');
+  await flushPromises();
+  await wrapper.get('input[type=time]').setValue('09:30');
+  await button('Agregar acuerdo').trigger('click');
+  await wrapper.get('[aria-label="Acuerdo 1"]').setValue('Seguimiento privado');
+  await button('Guardar y crear tarea').trigger('click');
+  await flushPromises();
+  const meeting = items.value[0];
+  expect(meeting.template).toBe('1:1');
+  expect(meeting.person).toBe(person.id);
+  expect((title().element as HTMLInputElement).value).toBe('Seguimiento privado');
+  await submit();
+  expect(items.value[0]).toMatchObject({
+    person: person.id,
+    meetingId: meeting.id,
+    agreementId: meeting.agreements?.[0].id,
+  });
+  expect(await store.persist({ ...items.value[0], id: 'otra' }, '')).toBe(false);
+  await router.push('/daily');
+  await flushPromises();
+  expect(wrapper.text()).not.toContain('Seguimiento privado');
+});
+it('edita el texto de Mi Daily sin alterar registros y copia solo por petición', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  try {
+    await router.push('/daily');
+    await flushPromises();
+    expect(writeText).not.toHaveBeenCalled();
+    await wrapper.get('.brief textarea').setValue('Mi selección');
+    await button('Copiar resumen').trigger('click');
+    await flushPromises();
+    expect(writeText).toHaveBeenCalledWith('Mi selección');
+    expect(save).not.toHaveBeenCalled();
+    await button('Regenerar').trigger('click');
+    await flushPromises();
+    expect((wrapper.get('.brief textarea').element as HTMLTextAreaElement).value).toContain(
+      '¿Qué hice ayer?'
+    );
+  } finally {
+    Reflect.deleteProperty(navigator, 'clipboard');
+  }
+});
+it('abre el tablero del proyecto y conserva los filtros al cambiar de vista', async () => {
+  const project = store.projects[0];
+  await router.push('/proyectos/' + project.id);
+  await flushPromises();
+  await wrapper.get('.overview a[href^="/tareas"]').trigger('click');
+  await flushPromises();
+  expect(router.currentRoute.value.query.proyecto).toBe(project.id);
+  expect(wrapper.findAll('.ticket')).toHaveLength(store.projectTasks.get(project.id)!.length);
+  await button('Lista').trigger('click');
+  await flushPromises();
+  expect(router.currentRoute.value.query.proyecto).toBe(project.id);
+});
+
+it('mantiene los cambios del perfil y el seguimiento privado fuera del reporte', async () => {
+  const person = store.people[0];
+  store.edit(person);
+  await flushPromises();
+  await wrapper.get('input[placeholder="Frontend"]').setValue('Líder');
+  await wrapper.get('.extra textarea:last-of-type').setValue('No publicar');
+  await wrapper.get('input[type=date]').setValue(day());
+  await submit();
+  expect(store.index.get(person.id)?.role).toBe('Líder');
+  expect(wrapper.get('.follow').text()).toContain(person.title);
+  await router.push('/daily');
+  await flushPromises();
+  expect(wrapper.text()).not.toContain('No publicar');
+});
+it('añade un integrante al proyecto y lo muestra en su ficha', async () => {
+  const person = store.people.find((p) => p.title.includes('Laura'))!;
+  const project = store.projects.find((p) => p.title.includes('pagos'))!;
+  store.edit(project);
+  await flushPromises();
+  const option = wrapper.get('input[value="' + person.id + '"]');
+  await option.setValue(true);
+  await submit();
+  expect(store.index.get(project.id)?.members).toContain(person.id);
+  await router.push('/equipo/' + person.id);
+  await flushPromises();
+  expect(wrapper.get('.overview').text()).toContain(project.title);
+});
+it('muestra, descarta y retira recordatorios y permite reprogramar', async () => {
+  const task = store.summary.tasks[0];
+  task.reminder = day(-1) + 'T10:00';
+  await nextTick();
+  expect(wrapper.get('.reminder').text()).toContain(task.title);
+  await wrapper.get('.reminder .icon').trigger('click');
+  await flushPromises();
+  expect(wrapper.find('.reminder').exists()).toBe(false);
+  store.edit(store.index.get(task.id)!);
+  await flushPromises();
+  await button('Mañana').trigger('click');
+  await submit();
+  expect(store.index.get(task.id)?.date).toBe(day(1));
+});
+
+it('Nuevo hereda el contexto del tablero filtrado', async () => {
+  const project = store.projects[0],
+    person = store.people[0];
+  await router.push({
+    path: '/tareas',
+    query: {
+      vista: 'kanban',
+      proyecto: project.id,
+      persona: person.id,
+      prioridad: 'Alta',
+      flujo: 'En progreso',
+    },
+  });
+  await flushPromises();
+  await openNew();
+  await title().setValue('Nueva tarea filtrada');
+  await submit();
+  expect(items.value[0]).toMatchObject({
+    project: project.id,
+    person: person.id,
+    priority: 'Alta',
+    taskState: 'En progreso',
+  });
+  expect(wrapper.get('.kanban').text()).toContain('Nueva tarea filtrada');
+});

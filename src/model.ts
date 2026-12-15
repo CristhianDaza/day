@@ -1,5 +1,24 @@
 export const kinds = ['Tarea', 'Proyecto', 'Persona', 'Reunión', 'Nota'] as const;
 export type Kind = (typeof kinds)[number];
+export const taskStates = [
+  'Por hacer',
+  'En progreso',
+  'En revisión',
+  'Bloqueada',
+  'Completada',
+  'Cancelada',
+] as const;
+export type TaskState = (typeof taskStates)[number];
+export const templates = {
+  Daily: ['Avances desde ayer', 'Plan para hoy', 'Bloqueos'],
+  Planning: ['Objetivo del sprint', 'Capacidad del equipo', 'Asignaciones'],
+  Retrospectiva: ['¿Qué salió bien?', '¿Qué podemos mejorar?', 'Acciones'],
+  Refinamiento: ['Requisitos', 'Preguntas abiertas', 'Estimaciones'],
+  '1:1': ['¿Cómo te sientes?', 'Seguimiento de acuerdos', 'Objetivos y apoyo'],
+  'Reunión técnica': ['Contexto', 'Alternativas', 'Decisión'],
+};
+export type Template = keyof typeof templates;
+export type Step = { id: string; title: string; done: boolean };
 export const meetingStates = [
   'Programada',
   'En curso',
@@ -11,7 +30,7 @@ export const meetingStates = [
 export type MeetingState = (typeof meetingStates)[number];
 export function entry(kind: Kind, title = '', date = '', project = '', person = '', details = '') {
   return {
-    id: crypto.randomUUID(),
+    id: crypto.randomUUID() as string,
     kind,
     title,
     date,
@@ -25,6 +44,32 @@ export function entry(kind: Kind, title = '', date = '', project = '', person = 
   };
 }
 export type Entry = ReturnType<typeof entry> & {
+  taskState?: TaskState;
+  excludeDaily?: boolean;
+  photo?: string;
+  steps?: Step[];
+  tags?: string[];
+  start?: string;
+  estimate?: number | '';
+  blocker?: string;
+  dependency?: string;
+  reminder?: string;
+  recurrence?: 'Diaria' | 'Semanal' | 'Mensual' | '';
+  nextTask?: string;
+  history?: { at: number; description: string }[];
+  meetingId?: string;
+  agreementId?: string;
+  template?: Template | '';
+  agreements?: Step[];
+  members?: string[];
+  target?: string;
+  color?: string;
+  role?: string;
+  technologies?: string;
+  goals?: string;
+  strengths?: string;
+  privateNotes?: string;
+  followUp?: string;
   meetingState?: MeetingState;
   completedAt?: number | null;
   favorite?: boolean;
@@ -58,8 +103,20 @@ export function setMeetingState(item: Entry, value: MeetingState, now = Date.now
     completedAt: done ? (item.completedAt ?? now) : null,
   };
 }
+export function taskState(x: Entry): TaskState {
+  return x.done ? 'Completada' : (x.taskState ?? 'Por hacer');
+}
+export function setTaskState(x: Entry, value: TaskState, now = Date.now()): Entry {
+  const done = value === 'Completada';
+  return {
+    ...x,
+    taskState: value,
+    done,
+    completedAt: done ? (x.done ? (x.completedAt ?? null) : now) : null,
+  };
+}
 export function pending(item: Entry) {
-  return !item.done && item.meetingState !== 'Cancelada';
+  return !item.done && item.meetingState !== 'Cancelada' && item.taskState !== 'Cancelada';
 }
 export function byDate(a: Entry, b: Entry) {
   return (
@@ -86,12 +143,15 @@ export function completedOn(x: Entry, date: string) {
 }
 export function toggleDone(x: Entry, now = Date.now()): Entry {
   if (x.kind === 'Reunión') return setMeetingState(x, x.done ? 'Programada' : 'Finalizada', now);
-  return { ...x, done: !x.done, completedAt: x.done ? null : now };
+  return setTaskState(x, x.done ? 'Por hacer' : 'Completada', now);
 }
 export function changeKind(x: Entry, kind: Kind, today: string): Entry {
   const linked = kind !== 'Persona' && kind !== 'Proyecto';
   const changed: Entry = {
-    ...x,
+    ...entry(kind, x.title, '', '', '', x.details),
+    id: x.id,
+    updated: x.updated,
+    ...(x.favorite ? { favorite: true } : {}),
     kind,
     date: scheduled(kind) ? x.date || today : '',
     project: linked ? x.project : '',
@@ -99,11 +159,7 @@ export function changeKind(x: Entry, kind: Kind, today: string): Entry {
     priority: kind === 'Tarea' ? x.priority : 'Media',
     time: kind === 'Reunión' ? x.time : '',
   };
-  if (kind !== 'Reunión' && changed.meetingState) {
-    delete changed.meetingState;
-    changed.done = false;
-    changed.completedAt = null;
-  }
+
   return changed;
 }
 export function normalize(text: string) {
@@ -121,7 +177,16 @@ export function search(items: Entry[], index: Map<string, Entry>, text: string) 
       (x) =>
         active(x) &&
         normalize(
-          [x.title, x.details, index.get(x.project)?.title, index.get(x.person)?.title].join(' ')
+          [
+            x.title,
+            x.details,
+            x.tags?.join(' '),
+            x.role,
+            x.technologies,
+            x.steps?.map((s) => s.title).join(' '),
+            index.get(x.project)?.title,
+            index.get(x.person)?.title,
+          ].join(' ')
         ).includes(q)
     )
     .sort(byDate);
@@ -157,14 +222,27 @@ export function seed(): Entry[] {
   return [
     a,
     b,
-    p,
-    q,
+    { ...p, role: 'Frontend', technologies: 'Vue · TypeScript', followUp: day(2) },
+    { ...q, role: 'Backend', technologies: 'Node.js' },
     {
       ...entry('Tarea', 'Revisar la propuesta de arquitectura', day(-1), a.id, p.id),
       priority: 'Alta',
+      taskState: 'En revisión',
+      tags: ['Arquitectura'],
     },
-    entry('Tarea', 'Preparar el plan del sprint', day(), a.id),
-    entry('Tarea', 'Validar el flujo de reintentos', day(), b.id, q.id),
+    {
+      ...entry('Tarea', 'Preparar el plan del sprint', day(), a.id),
+      taskState: 'En progreso',
+      steps: [
+        { id: crypto.randomUUID(), title: 'Revisar capacidad', done: true },
+        { id: crypto.randomUUID(), title: 'Acordar prioridades', done: false },
+      ],
+    },
+    {
+      ...entry('Tarea', 'Validar el flujo de reintentos', day(), b.id, q.id),
+      taskState: 'Bloqueada',
+      blocker: 'Falta confirmar el límite de reintentos',
+    },
     { ...entry('Tarea', 'Compartir acuerdos del equipo', day()), done: true },
     entry('Tarea', 'Revisar métricas de rendimiento', day(1), a.id),
     { ...entry('Reunión', 'Daily del equipo', day(), a.id), time: '09:00' },
@@ -178,6 +256,10 @@ export function seed(): Entry[] {
         '¿Qué te está bloqueando?\n¿En qué puedo ayudarte?'
       ),
       time: '11:30',
+      template: '1:1',
+      agreements: [
+        { id: crypto.randomUUID(), title: 'Revisar el plan de aprendizaje', done: false },
+      ],
     },
     { ...entry('Reunión', 'Refinamiento técnico', day(), b.id), time: '15:00' },
     entry(

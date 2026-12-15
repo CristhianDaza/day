@@ -2,7 +2,7 @@
 import { computed, ref, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import { Check, Star, RotateCcw, Trash2, CalendarDays, LoaderCircle } from 'lucide-vue-next';
-import { scheduled, meetingState, pending, type Entry } from '../model';
+import { scheduled, meetingState, taskState, pending, type Entry } from '../model';
 import { sectionFor } from '../navigation';
 import { useDaily } from '../stores/daily';
 const props = defineProps<{
@@ -19,6 +19,7 @@ const time = computed(() => new Date(store.now).toTimeString().slice(0, 5));
 const next = computed(() => props.rows.find((x) => x.time >= time.value));
 function open(x: Entry) {
   if (x.kind === 'Proyecto') void router.push('/proyectos/' + x.id);
+  else if (x.kind === 'Persona') void router.push('/equipo/' + x.id);
   else store.edit(x);
 }
 function date(x: Entry) {
@@ -61,7 +62,13 @@ async function purge() {
     >
       <time v-if="timeline">{{ x.time }}</time>
       <button
-        v-if="scheduled(x.kind) && !x.deletedAt && !x.archived && x.meetingState !== 'Cancelada'"
+        v-if="
+          scheduled(x.kind) &&
+          !x.deletedAt &&
+          !x.archived &&
+          x.meetingState !== 'Cancelada' &&
+          x.taskState !== 'Cancelada'
+        "
         class="toggle icon"
         :aria-label="(x.done ? 'Reabrir ' : 'Completar ') + x.title"
         :disabled="store.pending.has(x.id)"
@@ -84,6 +91,9 @@ async function purge() {
           ></span
         >
         <span v-if="!timeline && (x.date || x.kind === 'Tarea')" class="meta">
+          <span v-if="x.kind === 'Tarea' && !simple" class="status" :data-state="taskState(x)">{{
+            taskState(x)
+          }}</span>
           <span v-if="x.kind === 'Tarea'" :class="['priority', x.priority]">{{ x.priority }}</span>
           <span v-if="x.date" :class="{ late: x.date < store.today && pending(x) }"
             ><CalendarDays />{{ date(x) }} {{ x.time }}</span

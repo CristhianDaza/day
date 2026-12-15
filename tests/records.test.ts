@@ -8,6 +8,8 @@ const f = vi.hoisted(() => ({
   onAuthStateChanged: vi.fn(),
   onSnapshot: vi.fn(),
   stop: vi.fn(),
+  batchSet: vi.fn(),
+  commit: vi.fn(),
   setDoc: vi.fn(),
   deleteDoc: vi.fn(),
   initializeApp: vi.fn(() => ({})),
@@ -28,6 +30,7 @@ vi.mock('firebase/firestore', () => ({
   collection: (_: unknown, ...parts: string[]) => parts.join('/'),
   doc: (base: string, id: string) => base + '/' + id,
   onSnapshot: f.onSnapshot,
+  writeBatch: () => ({ set: f.batchSet, commit: f.commit }),
   setDoc: f.setDoc,
   deleteDoc: f.deleteDoc,
 }));
@@ -133,4 +136,37 @@ it('permite elegir la demo sin inicializar Firebase aunque exista configuración
   expect(local.demo).toBe(true);
   expect(f.initializeApp).not.toHaveBeenCalled();
   expect(local.items.value.length).toBeGreaterThan(0);
+});
+
+it('persiste el cierre y la siguiente tarea en un único lote de Firestore', async () => {
+  const { records, auth } = await connect();
+  auth('fake-owner');
+  const following = entry('Tarea', 'Continuación', '2026-12-16');
+  const done = { ...entry('Tarea', 'Repetir', '2026-12-15'), done: true, nextTask: following.id };
+  await records.save(done, false, following);
+  expect(f.batchSet).toHaveBeenCalledTimes(2);
+  expect(f.batchSet).toHaveBeenCalledWith('users/fake-owner/entries/' + following.id, following);
+  expect(f.commit).toHaveBeenCalledOnce();
+  expect(f.setDoc).not.toHaveBeenCalled();
+});
+it('en demo persiste las dos ocurrencias o ninguna si se agota el espacio', async () => {
+  const records = await import('../src/services/records');
+  const previous = records.items.value;
+  const following = entry('Tarea', 'Mañana', '2026-12-16');
+  const done = { ...entry('Tarea', 'Hoy', '2026-12-15'), done: true, nextTask: following.id };
+  const storage = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    throw new Error('quota');
+  });
+  try {
+    await expect(records.save(done, false, following)).rejects.toThrow('quota');
+    expect(records.items.value).toBe(previous);
+    await records.save(done, false, following);
+    expect(
+      JSON.parse(localStorage.getItem('daily.demo.v1')!)
+        .slice(0, 2)
+        .map((x: { id: string }) => x.id)
+    ).toEqual([done.id, following.id]);
+  } finally {
+    storage.mockRestore();
+  }
 });

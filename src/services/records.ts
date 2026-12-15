@@ -9,7 +9,15 @@ import {
   browserSessionPersistence,
   setPersistence,
 } from 'firebase/auth';
-import { getFirestore, collection, onSnapshot, setDoc, deleteDoc, doc } from 'firebase/firestore';
+import {
+  getFirestore,
+  collection,
+  onSnapshot,
+  setDoc,
+  deleteDoc,
+  doc,
+  writeBatch,
+} from 'firebase/firestore';
 const env = import.meta.env;
 const config = {
   apiKey: env.VITE_FIREBASE_API_KEY,
@@ -85,15 +93,21 @@ export async function logout() {
     await signOut(auth);
   }
 }
-export async function save(item: Entry, remove = false) {
+export async function save(item: Entry, remove = false, occurrence?: Entry) {
   const data = { ...item, updated: Date.now() };
   if (demo) {
     const next = items.value.filter((x) => x.id !== item.id);
+    if (occurrence) next.unshift(occurrence);
     if (!remove) next.unshift(data);
     localStorage.setItem(key, JSON.stringify(next));
     items.value = next;
   } else if (records && auth?.currentUser?.uid === owner) {
     const target = doc(records, item.id);
-    await (remove ? deleteDoc(target) : setDoc(target, data, { merge: true }));
+    if (occurrence) {
+      const batch = writeBatch(records.firestore);
+      batch.set(target, data, { merge: true });
+      batch.set(doc(records, occurrence.id), occurrence);
+      await batch.commit();
+    } else await (remove ? deleteDoc(target) : setDoc(target, data, { merge: true }));
   } else throw Error('Sin acceso');
 }

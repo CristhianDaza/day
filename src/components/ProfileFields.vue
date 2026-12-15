@@ -1,0 +1,96 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useDaily } from '../stores/daily';
+import type { Entry } from '../model';
+const item = defineModel<Entry>({ required: true });
+const store = useDaily();
+const members = computed({
+  get: () => item.value.members ?? [],
+  set: (ids: string[]) => (item.value.members = ids),
+});
+const photoError = ref('');
+function addPhoto(e: Event) {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+  input.value = '';
+  photoError.value = '';
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 100 * 1024) {
+    photoError.value = 'Usa una imagen JPG, PNG o WebP de hasta 100 KB.';
+    return;
+  }
+  const owner = item.value;
+  const reader = new FileReader();
+  reader.onerror = () => {
+    photoError.value = 'No se pudo leer la foto.';
+  };
+  reader.onload = () => {
+    if (item.value === owner && typeof reader.result === 'string') owner.photo = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+</script>
+<template>
+  <template v-if="item.kind === 'Persona'">
+    <div class="template-line">
+      <img class="avatar" v-if="item.photo" :src="item.photo" alt="Vista previa" />
+      <label
+        >Foto de perfil · hasta 100 KB<input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          @change="addPhoto"
+      /></label>
+      <button v-if="item.photo" type="button" class="secondary" @click="item.photo = ''">
+        Quitar foto
+      </button>
+    </div>
+    <small v-if="photoError" role="alert">{{ photoError }}</small>
+    <div class="pair">
+      <label>Rol<input v-model="item.role" maxlength="100" placeholder="Frontend" /></label>
+      <label
+        >Tecnologías<input
+          v-model="item.technologies"
+          maxlength="200"
+          placeholder="Vue, TypeScript"
+      /></label>
+    </div>
+    <label>Próximo seguimiento<input type="date" v-model="item.followUp" /></label>
+    <details class="extra">
+      <summary>Desarrollo y notas privadas</summary>
+      <div class="fields">
+        <label>Fortalezas<textarea rows="2" v-model="item.strengths" maxlength="5000" /></label>
+        <label
+          >Objetivos de desarrollo<textarea rows="2" v-model="item.goals" maxlength="5000" />
+        </label>
+        <label
+          >Notas privadas<textarea rows="3" v-model="item.privateNotes" maxlength="10000" />
+        </label>
+        <small>Esta información se guarda en tu espacio y queda fuera de Mi Daily.</small>
+      </div>
+    </details>
+  </template>
+  <template v-else>
+    <div class="pair">
+      <label>Fecha objetivo<input type="date" v-model="item.target" /></label>
+      <label
+        >Color<select
+          :value="item.color ?? ''"
+          @change="item.color = ($event.target as HTMLSelectElement).value"
+        >
+          <option value="">Automático</option>
+          <option>Violeta</option>
+          <option>Azul</option>
+          <option>Verde</option>
+          <option>Ámbar</option>
+        </select></label
+      >
+    </div>
+    <details v-if="store.people.length" class="extra">
+      <summary>Integrantes · {{ members.length }}</summary>
+      <label class="member" v-for="p in store.people" :key="p.id"
+        ><input type="checkbox" v-model="members" :value="p.id" />{{ p.title }}</label
+      >
+      <small>También se muestran las personas con tareas asignadas.</small>
+    </details>
+  </template>
+</template>

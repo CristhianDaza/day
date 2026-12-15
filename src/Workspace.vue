@@ -16,6 +16,7 @@ import {
   Settings,
   LoaderCircle,
 } from 'lucide-vue-next';
+import { useTaskCreation } from './composables/useTaskCreation';
 import { useDaily } from './stores/daily';
 import { usePreferences } from './stores/preferences';
 import { demo, logout } from './services/records';
@@ -30,9 +31,9 @@ const drawer = ref<HTMLDialogElement>();
 const search = ref<HTMLInputElement>();
 const query = ref('');
 const groups = [
-  { label: 'Mi espacio', links: sections.slice(0, 3) },
-  { label: 'Gestión', links: sections.slice(3, 8) },
-  { label: 'Organización', links: sections.slice(8, 10) },
+  { label: 'Mi espacio', links: sections.slice(0, 4) },
+  { label: 'Gestión', links: sections.slice(4, 9) },
+  { label: 'Organización', links: sections.slice(9, 11) },
 ];
 const label = computed(() => route.meta.label);
 const pinned = computed(() =>
@@ -68,11 +69,14 @@ function find() {
   if (route.path === '/buscar') void router.replace(target);
   else void router.push(target);
 }
-function add() {
+const createTask = useTaskCreation();
+function add(kind: Kind = (route.meta.kind as Kind) ?? 'Tarea') {
+  if (kind === 'Tarea' && route.path === '/tareas') return createTask();
   const id = String(route.params.id ?? '');
   store.create(
-    (route.meta.kind as Kind) ?? 'Tarea',
-    store.projects.some((x) => x.id === id) ? id : ''
+    kind,
+    store.projects.some((x) => x.id === id) ? id : '',
+    store.people.some((x) => x.id === id) ? id : ''
   );
 }
 function shortcut(e: KeyboardEvent) {
@@ -87,7 +91,7 @@ function shortcut(e: KeyboardEvent) {
     const kind = keys[e.key.toLowerCase()];
     if (kind) {
       e.preventDefault();
-      store.create(kind);
+      add(kind);
     }
   }
 }
@@ -227,7 +231,7 @@ async function signOut() {
             v-else-if="store.sync === 'Sin conexión'"
           /><CloudCheck v-else /><span>{{ store.sync }}</span></span
         >
-        <button class="primary" @click="add"><Plus />Nuevo</button>
+        <button class="primary" @click="add()"><Plus />Nuevo</button>
       </header>
       <div class="content">
         <div v-if="store.failure" class="alert" role="alert">
@@ -239,6 +243,16 @@ async function signOut() {
         <div v-for="x in store.failed" :key="x.id" class="alert">
           Cambios sin guardar en «{{ x.title }}»<button @click="store.edit(x, true)">
             Recuperar
+          </button>
+        </div>
+        <div class="reminder" v-for="x in store.reminders" :key="x.id">
+          <button @click="store.edit(x)">Recordatorio · {{ x.title }}</button
+          ><button
+            class="icon"
+            :aria-label="'Descartar recordatorio ' + x.title"
+            @click="store.persist({ ...x, reminder: '' }, 'Recordatorio descartado')"
+          >
+            <X />
           </button>
         </div>
         <RouterView />

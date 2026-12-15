@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Folder, Star } from 'lucide-vue-next';
 import { computed } from 'vue';
+import { projectStats } from '../workflow';
 import type { Entry } from '../model';
 import { useDaily } from '../stores/daily';
 const props = defineProps<{ rows: Entry[] }>();
@@ -8,20 +9,24 @@ const store = useDaily();
 const cards = computed(() =>
   props.rows.map((project) => {
     const tasks = store.projectTasks.get(project.id) ?? [];
-    const complete = tasks.filter((x) => x.done).length;
-    const late = tasks.filter((x) => !x.done && x.date < store.today).length;
-    const people = new Set(tasks.map((x) => x.person).filter(Boolean)).size;
-    const progress = tasks.length ? Math.round((100 * complete) / tasks.length) : 0;
-    return { project, complete, late, people, total: tasks.length, progress };
+    return projectStats(project, tasks, store.today);
   })
 );
 </script>
 <template>
   <div class="projects">
-    <article class="project panel" v-for="c in cards" :key="c.project.id">
+    <article
+      class="project panel"
+      :data-color="c.project.color"
+      v-for="c in cards"
+      :key="c.project.id"
+    >
       <RouterLink :to="'/proyectos/' + c.project.id">
         <span class="type-icon"><Folder /></span>
         <h3>{{ c.project.title }}</h3>
+        <small v-if="c.project.target"
+          >Objetivo · {{ c.project.target.split('-').reverse().join('/') }}</small
+        >
         <div class="project-count">
           <span>{{ c.complete }} de {{ c.total }} tareas</span><b>{{ c.progress }}%</b>
         </div>

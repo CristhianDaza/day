@@ -6,6 +6,10 @@ import { scheduled, byDate, search, pending, type Kind } from '../model';
 import { useDaily } from '../stores/daily';
 import { filters } from '../navigation';
 import RecordList from '../components/RecordList.vue';
+import TaskDesk from '../components/TaskDesk.vue';
+import PeopleCards from '../components/PeopleCards.vue';
+import { templates } from '../model';
+import { fromTemplate } from '../workflow';
 import ProjectCards from '../components/ProjectCards.vue';
 const store = useDaily(),
   route = useRoute(),
@@ -14,14 +18,15 @@ const kind = computed(() => route.meta.kind as Kind | undefined);
 const filter = computed(() => String(route.query.estado ?? 'todas'));
 const options = computed(() =>
   Object.entries(filters).filter(([key]) =>
-    kind.value === 'Tarea'
-      ? !['anteriores', 'canceladas'].includes(key)
-      : !['vencidas', 'finalizadas'].includes(key)
+    kind.value === 'Tarea' ? key !== 'anteriores' : !['vencidas', 'finalizadas'].includes(key)
   )
 );
 function select(e: Event) {
   const estado = (e.target as HTMLSelectElement).value;
-  void router.push({ path: route.path, query: estado === 'todas' ? {} : { estado } });
+  void router.push({
+    path: route.path,
+    query: { ...route.query, estado: estado === 'todas' ? undefined : estado },
+  });
 }
 const rows = computed(() => {
   switch (route.path) {
@@ -47,7 +52,7 @@ const rows = computed(() => {
     case 'pendientes':
       return all.filter(pending);
     case 'canceladas':
-      return all.filter((x) => x.meetingState === 'Cancelada');
+      return all.filter((x) => x.meetingState === 'Cancelada' || x.taskState === 'Cancelada');
     case 'completadas':
       return all.filter((x) => x.done);
     case 'hoy':
@@ -89,7 +94,20 @@ const empty = computed(() => {
     </select>
   </div>
   <p v-if="route.path === '/buscar'">Resultados para «{{ route.query.q }}»</p>
-  <ProjectCards v-if="kind === 'Proyecto' && rows.length" :rows="rows" />
+  <div class="template-picker" v-if="kind === 'Reunión'">
+    <small>Nueva reunión</small>
+    <button
+      v-for="(_, name) in templates"
+      :key="name"
+      class="secondary"
+      @click="store.edit(fromTemplate(name))"
+    >
+      <Plus />{{ name }}
+    </button>
+  </div>
+  <TaskDesk v-if="kind === 'Tarea'" :rows="rows" />
+  <PeopleCards v-else-if="kind === 'Persona' && rows.length" :rows="rows" />
+  <ProjectCards v-else-if="kind === 'Proyecto' && rows.length" :rows="rows" />
   <article v-else class="panel">
     <RecordList :rows="rows" :empty="empty" />
     <button v-if="kind" class="add" @click="store.create(kind)">

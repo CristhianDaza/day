@@ -15,6 +15,11 @@ import {
   type Kind,
 } from '../model';
 import { useDaily } from '../stores/daily';
+import TaskFields from './TaskFields.vue';
+import MeetingFields from './MeetingFields.vue';
+import ProfileFields from './ProfileFields.vue';
+import { agreementTask, duplicateTask } from '../workflow';
+import type { Step } from '../model';
 import { sectionFor } from '../navigation';
 const store = useDaily(),
   router = useRouter(),
@@ -48,7 +53,11 @@ watch(
     if (!value) return;
     const { item, kind, project, retry } = value;
     existing.value = !!item && store.index.has(item.id);
-    draft.value = item ? { ...item } : entry(kind, '', scheduled(kind) ? store.today : '', project);
+    draft.value = item
+      ? { ...item }
+      : entry(kind, '', scheduled(kind) ? store.today : '', project, value.person);
+    if (item?.steps) draft.value.steps = item.steps.map((s) => ({ ...s }));
+    if (item?.agreements) draft.value.agreements = item.agreements.map((s) => ({ ...s }));
     original.value = retry ? '' : JSON.stringify(draft.value);
     question.value = '';
     error.value = '';
@@ -91,6 +100,24 @@ function discard() {
 }
 function linked(item: Entry) {
   request(() => store.edit(item));
+}
+function convert(step: Step) {
+  const id = draft.value.id;
+  if (!existing.value || dirty.value) {
+    next = () => store.edit(agreementTask(draft.value, step, store.today));
+    void submit();
+    return;
+  }
+  request(() => {
+    const meeting = store.index.get(id);
+    const saved = meeting?.agreements?.find((x) => x.id === step.id);
+    if (meeting && saved) store.edit(agreementTask(meeting, saved, store.today));
+    else close();
+  });
+}
+function copyTask() {
+  const item = draft.value;
+  request(() => store.edit(duplicateTask(store.index.get(item.id) ?? item)));
 }
 function chooseKind(event: Event) {
   const kind = (event.target as HTMLSelectElement).value as Kind;
@@ -180,7 +207,8 @@ async function submit() {
     return;
   }
   close();
-  if (deleting && route.params.id === record.id) void router.replace('/proyectos');
+  if (deleting && route.params.id === record.id)
+    void router.replace(record.kind === 'Persona' ? '/equipo' : '/proyectos');
   else if (
     !existing.value &&
     (route.path === '/buscar' || (route.meta.kind && route.meta.kind !== edited.kind))
@@ -192,7 +220,7 @@ async function submit() {
   <dialog
     ref="dialog"
     class="editor"
-    :class="{ wide: draft.kind === 'Nota' }"
+    :class="{ wide: draft.kind !== 'Proyecto' }"
     aria-labelledby="editor-title"
     @cancel.prevent="request()"
     @click.self="request()"
@@ -235,7 +263,7 @@ async function submit() {
         @keydown.ctrl.enter.prevent="submit"
       >
         <fieldset :disabled="locked">
-          <label v-if="!existing"
+          <label v-if="!existing && !draft.meetingId"
             >Tipo<select :value="draft.kind" @change="chooseKind">
               <option v-for="k in kinds" :key="k">{{ k }}</option>
             </select></label
@@ -289,6 +317,23 @@ async function submit() {
               </select></label
             >
           </div>
+          <TaskFields
+            :key="draft.id"
+            v-if="draft.kind === 'Tarea'"
+            v-model="draft"
+            @open="linked"
+          />
+          <MeetingFields
+            v-else-if="draft.kind === 'Reunión'"
+            v-model="draft"
+            :existing="existing"
+            @convert="convert"
+            @open="linked"
+          />
+          <ProfileFields
+            v-else-if="draft.kind === 'Persona' || draft.kind === 'Proyecto'"
+            v-model="draft"
+          />
           <label
             >Detalles y acuerdos<textarea
               v-model="draft.details"
@@ -313,6 +358,14 @@ async function submit() {
           <p v-if="error" role="alert">{{ error }}</p>
           <div class="actions">
             <template v-if="existing">
+              <button
+                v-if="draft.kind === 'Tarea'"
+                type="button"
+                class="secondary"
+                @click="copyTask"
+              >
+                Duplicar
+              </button>
               <button
                 type="button"
                 class="icon"

@@ -1,0 +1,106 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useRoute } from 'vue-router';
+import { Pencil, ChevronLeft, Plus, MessagesSquare } from 'lucide-vue-next';
+import { byDate, pending, taskState, type Kind } from '../model';
+import { fromTemplate, oneOnOne } from '../workflow';
+import { useDaily } from '../stores/daily';
+import RecordList from '../components/RecordList.vue';
+const store = useDaily(),
+  route = useRoute();
+const person = computed(() => store.people.find((x) => x.id === route.params.id));
+const related = computed(() =>
+  store.current.filter((x) => x.person === route.params.id).sort(byDate)
+);
+const tasks = computed(() => related.value.filter((x) => x.kind === 'Tarea'));
+const blocked = computed(() => tasks.value.filter((x) => taskState(x) === 'Bloqueada'));
+const meetings = computed(() => related.value.filter(oneOnOne));
+const projects = computed(() => {
+  const ids = new Set(related.value.map((x) => x.project));
+  return store.projects.filter(
+    (x) => ids.has(x.id) || x.members?.includes(String(route.params.id))
+  );
+});
+const groups = computed(() => [
+  { label: 'Compromisos pendientes', rows: tasks.value.filter((x) => x.meetingId && pending(x)) },
+  { label: 'Reuniones 1:1', rows: meetings.value },
+  {
+    label: 'Tareas',
+    kind: 'Tarea' as Kind,
+    rows: tasks.value.filter((x) => !x.meetingId || !pending(x)),
+  },
+  {
+    label: 'Otras reuniones',
+    kind: 'Reunión' as Kind,
+    rows: related.value.filter((x) => x.kind === 'Reunión' && !oneOnOne(x)),
+  },
+  { label: 'Notas', kind: 'Nota' as Kind, rows: related.value.filter((x) => x.kind === 'Nota') },
+]);
+function schedule() {
+  const p = person.value;
+  if (p)
+    store.edit(
+      fromTemplate('1:1', p, p.followUp && p.followUp > store.today ? p.followUp : store.today)
+    );
+}
+</script>
+<template>
+  <RouterLink class="link back" to="/equipo"><ChevronLeft />Equipo</RouterLink>
+  <template v-if="person">
+    <div class="heading">
+      <div class="quick">
+        <img class="avatar" v-if="person.photo" :src="person.photo" alt="" />
+        <div>
+          <h1>{{ person.title }}</h1>
+          <p>{{ [person.role, person.technologies].filter(Boolean).join(' · ') }}</p>
+        </div>
+      </div>
+      <div class="quick">
+        <button class="secondary" @click="store.edit(person)"><Pencil />Editar perfil</button
+        ><button class="primary" @click="schedule"><MessagesSquare />Programar 1:1</button>
+      </div>
+    </div>
+    <article class="panel overview">
+      <div class="chips">
+        <small>{{ tasks.filter(pending).length }} tareas pendientes</small>
+        <small :class="{ late: blocked.length }">{{ blocked.length }} con bloqueo</small>
+        <small v-if="person.followUp" :class="{ late: person.followUp <= store.today }"
+          >Seguimiento · {{ person.followUp.split('-').reverse().join('/') }}</small
+        >
+      </div>
+      <p class="description" v-if="person.details">{{ person.details }}</p>
+      <div class="chips">
+        <RouterLink v-for="p in projects" :key="p.id" :to="'/proyectos/' + p.id">{{
+          p.title
+        }}</RouterLink>
+      </div>
+      <button v-for="x in blocked" :key="x.id" class="link origin" @click="store.edit(x)">
+        {{ x.title }} · {{ x.blocker || 'Bloqueada' }}
+      </button>
+      <details v-if="person.goals || person.strengths || person.privateNotes" class="extra">
+        <summary>Desarrollo y notas privadas</summary>
+        <p v-if="person.strengths" class="description">
+          <strong>Fortalezas</strong><br />{{ person.strengths }}
+        </p>
+        <p v-if="person.goals" class="description">
+          <strong>Objetivos</strong><br />{{ person.goals }}
+        </p>
+        <p v-if="person.privateNotes" class="description">
+          <strong>Notas privadas</strong><br />{{ person.privateNotes }}
+        </p>
+      </details>
+    </article>
+    <article v-for="group in groups" :key="group.label" class="panel">
+      <div class="panel-head">
+        <h2>
+          {{ group.label }} <small>{{ group.rows.length }}</small>
+        </h2>
+        <button v-if="group.kind" class="link" @click="store.create(group.kind, '', person.id)">
+          <Plus />Agregar {{ group.kind.toLowerCase() }}
+        </button>
+      </div>
+      <RecordList :rows="group.rows" />
+    </article>
+  </template>
+  <p v-else>Este perfil no está disponible. Revisa el archivo o la papelera.</p>
+</template>
