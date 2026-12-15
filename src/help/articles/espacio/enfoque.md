@@ -1,0 +1,20 @@
+# Enfoque y registro del tiempo
+
+Reserva un bloque para una tarea pendiente y registra el tiempo que le dedicas, incluso si navegas por otras páginas de Daily.
+
+## Elige una modalidad
+
+- **Pomodoro** cuenta hacia atrás durante el número de minutos elegido.
+- **Libre** cuenta el tiempo desde cero hasta que decidas parar.
+- **Descanso** usa su propia duración y no suma tiempo a ninguna tarea.
+
+## Guarda tu trabajo
+
+1. Selecciona una tarea pendiente o crea una. También puedes abrir Enfoque desde una tarea ya guardada.
+2. Configura entre 1 y 180 minutos para un intervalo con límite y pulsa **Iniciar**. Activa **Modo concentración** si quieres reducir las distracciones. Sal de ese modo con el mismo botón o con **Esc**.
+3. Usa **Pausar** o **Reanudar**. Si cambias de página, el reloj de la barra te permite volver.
+4. Pulsa **Registrar tiempo**, incluso si ya se cumplió el tiempo. El registro se suma a la tarea y el día se determina por el inicio de la sesión.
+
+## Antes de salir
+
+Revisa el acumulado de la tarea y la lista de sesiones de hoy. Termina el descanso o confirma **Descartar** si no quieres contabilizar el intervalo. Si la tarea se archivó o eliminó, restáurala para poder guardar. Registra el tiempo antes de cerrar la pestaña.
