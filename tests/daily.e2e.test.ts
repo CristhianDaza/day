@@ -406,3 +406,28 @@ it('aplica las reglas al abrir Daily y evita duplicar seguimientos y recurrencia
   expect(wrapper.findAll('.rule-event')).toHaveLength(2);
   expect(records()).toHaveLength(4);
 });
+
+it('conserva la lectura al reabrir la demo y mantiene cada aviso asociado a su registro', async () => {
+  const { day } = await import('../src/model');
+  const t = { ...entry('Tarea', 'Revisión pendiente', day(-1)), taskState: 'Bloqueada' };
+  stop();
+  localStorage.setItem('daily.demo.v1', JSON.stringify([t]));
+  vi.resetModules();
+  await boot();
+  await visit('/notificaciones');
+  expect(wrapper.get('.notice-bell b').text()).toBe('2');
+  await wrapper.get('[data-kind=blocked] .read-toggle').trigger('click');
+  stop();
+  vi.resetModules();
+  await boot();
+  await visit('/notificaciones');
+  expect(wrapper.get('.notice-bell b').text()).toBe('1');
+  expect(wrapper.get('[data-kind=blocked]').classes()).not.toContain('unread');
+  expect(wrapper.get('[data-kind=deadline]').classes()).toContain('unread');
+  await wrapper.get('[data-kind=deadline] .notice-open').trigger('click');
+  await flushPromises();
+  expect((wrapper.get('.editor input[maxlength="150"]').element as HTMLInputElement).value).toBe(
+    t.title
+  );
+  expect(records()).toEqual([t]);
+});

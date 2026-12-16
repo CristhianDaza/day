@@ -16,6 +16,7 @@ const Templates = () => import('./views/Templates.vue');
 const pages: Partial<Record<string, import('vue').Component>> = {
   '/': Dashboard,
   '/ayuda': () => import('./views/Help.vue'),
+  '/notificaciones': () => import('./views/NotificationCenter.vue'),
   '/automatizaciones': () => import('./views/Automations.vue'),
   '/integraciones': () => import('./views/Integrations.vue'),
   '/sprints': Sprints,
@@ -56,6 +57,7 @@ export const router = createRouter({
   history: createWebHistory(),
   routes,
   scrollBehavior(to, from, position) {
+    if (to.path === '/preferencias' && to.hash === '#avisos') return { el: '#avisos', top: 96 };
     if (to.path !== from.path || (to.path === '/ayuda' && to.query.guia !== from.query.guia))
       return position ?? { top: 0 };
   },

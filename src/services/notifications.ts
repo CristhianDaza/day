@@ -44,7 +44,14 @@ export async function notifyDevice(tag: string, body: string) {
     const options = { body, tag, icon: '/daily-192.png' };
     const registration = await navigator.serviceWorker?.getRegistration?.();
     if (registration?.showNotification) await registration.showNotification('Daily', options);
-    else new Notification('Daily', options);
+    else {
+      const notification = new Notification('Daily', options);
+      notification.onclick = () => {
+        notification.close();
+        window.focus();
+        window.dispatchEvent(new CustomEvent('daily-notice', { detail: tag.startsWith('focus-') }));
+      };
+    }
     try {
       localStorage.setItem(storageKey, JSON.stringify([...recent.slice(-99), tag]));
     } catch {}

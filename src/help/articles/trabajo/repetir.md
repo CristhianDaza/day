@@ -16,4 +16,6 @@ Para crear una tarea a una hora fija aunque no hayas terminado la anterior, abre
 
 **Mañana** y **En 7 días** calculan desde hoy y desplazan también inicio y recordatorio por la misma cantidad de días. Si editas directamente **Fecha**, comprueba esos campos por separado.
 
+En la campana de **Notificaciones**, filtra por **Recordatorios** para ver los avisos pendientes. Marcar un aviso como leído conserva el recordatorio. **Descartar** lo quita de la tarea.
+
 El recordatorio aparece mientras la tarea sigue pendiente. Pulsa el aviso para editarla o la X para descartar el recordatorio. Para recibir avisos del sistema con Daily abierta, activa las notificaciones en Preferencias.

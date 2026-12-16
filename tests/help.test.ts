@@ -95,6 +95,7 @@ it.each([
   ['planificación inteligente', 'plan-diario'],
   ['sobrecarga y disponibilidad', 'capacidad'],
   ['automatizar tareas', 'automatizaciones'],
+  ['avisos sin leer', 'notificaciones'],
   ['cronómetro', 'enfoque'],
   ['backup', 'respaldos'],
   ['ADR', 'decisiones'],

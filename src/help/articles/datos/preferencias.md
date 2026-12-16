@@ -33,6 +33,8 @@ En Tareas, Reuniones y Calendario puedes reutilizar filtros con **Guardar vista*
 
 ## Notificaciones del sistema
 
+La campana de **Notificaciones** permite revisar alertas y actividad sin conceder permisos. Su contador se guarda en este navegador. Los permisos de esta sección controlan los avisos del dispositivo.
+
 1. Pulsa **Activar notificaciones** y acepta el permiso del navegador si quieres recibir avisos.
 2. Configura un recordatorio en una tarea pendiente o inicia un temporizador. Mantén Daily abierta. El sistema puede retrasar los avisos si suspende la aplicación. Las notificaciones del sistema para recordatorios solo se intentan durante la primera hora después de vencer.
 3. Para dejar de recibirlos, pulsa **Desactivar notificaciones**. Si denegaste el permiso, revisa los permisos del sitio en tu navegador.

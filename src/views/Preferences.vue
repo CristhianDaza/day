@@ -65,8 +65,9 @@ function apply() {
     </div>
     <div class="settings-column">
       <NavigationPreferences />
-      <section class="device-settings panel">
+      <section id="avisos" class="device-settings panel">
         <h2>Notificaciones del sistema</h2>
+        <RouterLink class="link" to="/notificaciones">Ver notificaciones y actividad</RouterLink>
         <p>
           Recibe avisos al terminar el temporizador y al vencer recordatorios de tareas mientras
           Daily está abierta. El navegador puede retrasarlos si suspende la aplicación.

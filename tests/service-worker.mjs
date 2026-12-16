@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-function shell() {
+function shell(clients = {}) {
   const events = {};
   const assets = ['/index.html', '/assets/app.js'];
   const origin = 'https://daily.example';
@@ -23,7 +23,7 @@ function shell() {
   runInNewContext(code, {
     self: {
       location: { origin },
-      clients: { claim() {} },
+      clients: { claim() {}, ...clients },
       addEventListener(name, listener) {
         events[name] = listener;
       },
@@ -56,7 +56,18 @@ function shell() {
     return response;
   }
   const run = (name) => new Promise((resolve) => events[name]({ waitUntil: resolve }));
-  return { request, run, saved, assets, removed };
+  return {
+    request,
+    run,
+    saved,
+    assets,
+    removed,
+    click(tag) {
+      return new Promise((resolve) =>
+        events.notificationclick({ notification: { tag, close() {} }, waitUntil: resolve })
+      );
+    },
+  };
 }
 test('Instala solo archivos de la versión, limpia cachés anteriores y abre rutas sin red', async () => {
   const { request, run, saved, assets, removed } = shell();
@@ -74,4 +85,33 @@ test('Omite Firebase, otros orígenes, rutas internas, datos privados y escritur
   assert.equal(request('/.netlify/functions/hello', 'navigate'), undefined);
   assert.equal(request('/api/notes'), undefined);
   assert.equal(request('/index.html', 'cors', 'POST'), undefined);
+});
+
+test('abre recordatorios o enfoque desde los avisos y reutiliza ventanas sin recargarlas', async () => {
+  const opened = [];
+  const { click } = shell({ matchAll: async () => [], openWindow: (path) => opened.push(path) });
+  await click('task-123');
+  await click('focus-123');
+  assert.deepEqual(opened, ['/notificaciones?tipo=reminder', '/enfoque']);
+  const received = [];
+  let focused = 0;
+  const running = shell({
+    matchAll: async () => [
+      {
+        focus() {
+          focused++;
+        },
+        postMessage(data) {
+          received.push([data.type, data.focus]);
+        },
+      },
+    ],
+  });
+  await running.click('task-123');
+  await running.click('focus-123');
+  assert.equal(focused, 2);
+  assert.deepEqual(received, [
+    ['daily-notice', false],
+    ['daily-notice', true],
+  ]);
 });

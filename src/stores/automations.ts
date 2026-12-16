@@ -1,20 +1,21 @@
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 import { cached, conflicts, demo, draftKey, state } from '../services/records';
-import { preview, validRule, missingTarget, type Rule, type Action, actions } from '../automations';
+import {
+  preview,
+  validRule,
+  missingTarget,
+  type Rule,
+  type RuleEvent,
+  actions,
+} from '../automations';
 import { useDaily } from './daily';
 import { useDashboard } from './dashboard';
 
-interface Event {
-  ruleId: string;
-  recordId: string;
-  action: Action;
-  at: number;
-}
 interface Config {
   rules: Rule[];
   seen: string[];
-  history: Event[];
+  history: RuleEvent[];
   creating?: { key: string; id: string };
 }
 const key = draftKey + '.automations.v1';

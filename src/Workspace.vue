@@ -6,6 +6,7 @@ import { defineAsyncComponent, computed, onMounted, onUnmounted, ref, watch } fr
 import { useRoute, useRouter } from 'vue-router';
 import {
   Menu,
+  Bell,
   Search,
   Command,
   Plus,
@@ -24,6 +25,7 @@ import {
 } from 'lucide-vue-next';
 import { useProjectScope } from './composables/useProjectScope';
 import { useTaskCreation } from './composables/useTaskCreation';
+import { useNotificationCenter } from './stores/notificationCenter';
 import { useAutomations } from './stores/automations';
 import { useDaily } from './stores/daily';
 import { usePreferences } from './stores/preferences';
@@ -45,6 +47,16 @@ const store = useDaily(),
   router = useRouter();
 const focus = useFocus();
 const automations = useAutomations();
+const center = useNotificationCenter();
+function openSystemNotice(focus: boolean) {
+  void router.push(focus ? '/enfoque' : '/notificaciones?tipo=reminder');
+}
+function workerNotice(event: MessageEvent) {
+  if (event.data?.type === 'daily-notice') openSystemNotice(event.data.focus === true);
+}
+function browserNotice(event: Event) {
+  openSystemNotice((event as CustomEvent).detail === true);
+}
 function checkRules() {
   if (automations.enabled.length && !automations.error) void automations.run();
 }
@@ -54,9 +66,15 @@ function syncRules() {
 watch(() => store.now, checkRules);
 onMounted(() => {
   checkRules();
+  navigator.serviceWorker?.addEventListener?.('message', workerNotice);
+  window.addEventListener('daily-notice', browserNotice);
   window.addEventListener('storage', syncRules);
 });
-onUnmounted(() => window.removeEventListener('storage', syncRules));
+onUnmounted(() => {
+  window.removeEventListener('storage', syncRules);
+  navigator.serviceWorker?.removeEventListener?.('message', workerNotice);
+  window.removeEventListener('daily-notice', browserNotice);
+});
 const tour = useOrientation();
 const Tour = defineAsyncComponent(() => import('./help/Tour.vue'));
 const loading = ref(false);
@@ -279,6 +297,16 @@ async function signOut() {
           </button>
         </div>
         <FocusStatus />
+        <RouterLink
+          class="notice-bell"
+          to="/notificaciones"
+          title="Notificaciones"
+          :aria-label="'Notificaciones · ' + center.unread + ' sin leer'"
+        >
+          <Bell /><b v-if="center.unread" aria-hidden="true">{{
+            center.unread > 99 ? '99+' : center.unread
+          }}</b>
+        </RouterLink>
         <div class="sync-wrap" @focusout="syncDetails = false" @keydown.esc="syncDetails = false">
           <button
             class="sync"
@@ -340,8 +368,27 @@ async function signOut() {
             Recuperar
           </button>
         </div>
-        <div class="reminder" v-for="x in store.reminders" :key="x.id">
-          <button @click="store.edit(x)">Recordatorio · {{ x.title }}</button
+        <RouterLink
+          v-if="route.path !== '/notificaciones' && store.reminders.length > 2"
+          class="reminder"
+          to="/notificaciones?tipo=reminder"
+        >
+          <Bell />Ver los {{ store.reminders.length }} recordatorios pendientes
+        </RouterLink>
+        <div
+          class="reminder"
+          v-for="x in route.path !== '/notificaciones' && store.reminders.length <= 2
+            ? store.reminders
+            : []"
+          :key="x.id"
+        >
+          <button
+            @click="
+              center.readReminder(x.id);
+              store.edit(x);
+            "
+          >
+            Recordatorio · {{ x.title }}</button
           ><button
             class="icon"
             :aria-label="'Descartar recordatorio ' + x.title"

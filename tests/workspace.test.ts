@@ -968,6 +968,16 @@ it.each([320, 375, 430, 640, 768, 900, 1024, 1440])(
       expect(css('.rule-form .pair').gridTemplateColumns.startsWith('repeat(2')).toBe(width > 640);
       if (width <= 640) expect(css('.rule-form select').minHeight).toBe('44px');
       await wrapper.get('.rule-form .secondary').trigger('click');
+      await router.push('/notificaciones');
+      await flushPromises();
+      expect(css('.notice-tools').gridTemplateColumns.match(/minmax/g)).toHaveLength(
+        width > 1120 ? 2 : 1
+      );
+      expect(css('.notice-tools').gridTemplateColumns.startsWith('auto')).toBe(width > 640);
+      expect(css('.notice-bell').width).toBe(width <= 640 ? '44px' : '40px');
+      expect(css('.read-toggle').minHeight).toBe('44px');
+      await wrapper.get('.notice-row .read-toggle').trigger('click');
+      expect(wrapper.get('.notice-row').classes()).not.toContain('unread');
       const tomorrow = day(1, store.now);
       const nextMonday = day(1 + ((8 - new Date(tomorrow + 'T12:00').getDay()) % 7), store.now);
       await router.push('/planificar?fecha=' + nextMonday);
@@ -1501,4 +1511,155 @@ it('al activar solo aplica la regla revisada y conserva como máximo las última
   expect(items.value).toHaveLength(42);
   expect(rules.history[0].ruleId).toBe(routine.id);
   expect(rules.history).toHaveLength(40);
+});
+
+it('navega desde la campana, marca resultados filtrados y distingue leer de descartar', async () => {
+  store.now = new Date(2026, 11, 15, 10).getTime();
+  const t = {
+    ...entry('Tarea', 'Revisión de arquitectura', store.today),
+    reminder: store.today + 'T08:00',
+  };
+  items.value = [t, entry('Tarea', 'Otro pendiente', store.today)];
+  await nextTick();
+  expect(wrapper.get('.notice-bell b').text()).toBe('3');
+  await wrapper.get('.notice-bell').trigger('click');
+  await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/notificaciones'));
+  await flushPromises();
+  expect(wrapper.findAll('.notice-row')).toHaveLength(3);
+  await wrapper.get('.notice-search input').setValue('revision');
+  expect(wrapper.findAll('.notice-row')).toHaveLength(2);
+  await wrapper.get('.notice-tools select').setValue('reminder');
+  await button('Marcar resultados').trigger('click');
+  expect(wrapper.get('.notice-bell b').text()).toBe('2');
+  expect(wrapper.get('.notice-row').classes()).not.toContain('unread');
+  expect(save).not.toHaveBeenCalled();
+  expect(store.index.get(t.id)?.reminder).toBe(t.reminder);
+  await wrapper.get('.read-toggle').trigger('click');
+  expect(wrapper.get('.notice-bell b').text()).toBe('3');
+  await wrapper.get('.notice-open').trigger('click');
+  await flushPromises();
+  expect(store.editor?.item?.id).toBe(t.id);
+  expect(wrapper.get('.notice-bell b').text()).toBe('2');
+  await wrapper.get('.editor [aria-label="Cerrar"]').trigger('click');
+  await flushPromises();
+  await wrapper.get('.notice-actions .link').trigger('click');
+  await flushPromises();
+  expect(store.index.get(t.id)?.reminder).toBe('');
+  expect(wrapper.findAll('.notice-row')).toHaveLength(0);
+  await button('Limpiar filtros').trigger('click');
+  await button('Marcar todas').trigger('click');
+  expect(wrapper.find('.notice-bell b').exists()).toBe(false);
+  await wrapper.get('.notice-tools .view-switch button:nth-child(2)').trigger('click');
+  expect(wrapper.get('.notice-empty').text()).toContain('Todo leído');
+  store.now += 86400000;
+  await nextTick();
+  expect(wrapper.findAll('.notice-row')).toHaveLength(2);
+  expect(wrapper.get('.notice-row').text()).toContain('Tarea vencida');
+});
+it('agrupa recordatorios, conserva contadores al filtrar y abre el perfil del seguimiento', async () => {
+  store.now = new Date(2026, 11, 15, 10).getTime();
+  const p = { ...entry('Persona', 'Diana'), followUp: store.today };
+  items.value = [
+    p,
+    ...Array.from({ length: 3 }, (_, i) => ({
+      ...entry('Tarea', 'Aviso ' + i, day(1, store.now)),
+      reminder: store.today + 'T08:00',
+    })),
+  ];
+  await nextTick();
+  expect(wrapper.findAll('.reminder')).toHaveLength(1);
+  await wrapper.get('a.reminder').trigger('click');
+  await vi.waitFor(() => expect(router.currentRoute.value.query.tipo).toBe('reminder'));
+  await flushPromises();
+  expect(wrapper.find('.reminder').exists()).toBe(false);
+  expect(wrapper.findAll('.notice-row')).toHaveLength(3);
+  await button('Marcar resultados').trigger('click');
+  expect(wrapper.get('.notice-bell b').text()).toBe('1');
+  await button('Limpiar filtros').trigger('click');
+  await flushPromises();
+  await wrapper.get('[data-kind=follow] .notice-open').trigger('click');
+  await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/equipo/' + p.id));
+  expect(wrapper.find('.notice-bell b').exists()).toBe(false);
+});
+it('muestra los cierres como leídos y actualiza la lectura entre pestañas sin guardar textos', async () => {
+  const key = 'daily.test.draft.noticeReads.v1';
+  const task = {
+    ...entry('Tarea', 'Detalle confidencial', store.today),
+    done: true,
+    completedAt: store.now - 1000,
+  };
+  items.value = [task];
+  await router.push('/notificaciones');
+  await flushPromises();
+  expect(wrapper.find('.notice-bell b').exists()).toBe(false);
+  expect(wrapper.get('.notice-group h2').text()).toBe('Actividad reciente');
+  await wrapper.get('.read-toggle').trigger('click');
+  expect(wrapper.get('.notice-bell b').text()).toBe('1');
+  expect(localStorage.getItem(key)).not.toContain(task.title);
+  localStorage.removeItem(key);
+  window.dispatchEvent(new StorageEvent('storage', { key }));
+  await nextTick();
+  expect(wrapper.find('.notice-bell b').exists()).toBe(false);
+  const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    throw Error('quota');
+  });
+  try {
+    await wrapper.get('.read-toggle').trigger('click');
+    expect(wrapper.get('.notice-center [role=alert]').text()).toContain('lectura');
+    expect(wrapper.get('.notice-bell b').text()).toBe('1');
+  } finally {
+    write.mockRestore();
+  }
+  expect(save).not.toHaveBeenCalled();
+});
+it('filtra y marca todos los avisos pendientes aunque falten páginas por desplegar', async () => {
+  items.value = Array.from({ length: 103 }, (_, i) => entry('Tarea', 'Trabajo ' + i, store.today));
+  await router.push('/notificaciones');
+  await flushPromises();
+  expect(wrapper.get('.notice-bell b').text()).toBe('99+');
+  expect(wrapper.findAll('.notice-row')).toHaveLength(30);
+  await button('Mostrar más').trigger('click');
+  expect(wrapper.findAll('.notice-row')).toHaveLength(60);
+  await button('Marcar todas').trigger('click');
+  expect(wrapper.find('.notice-bell b').exists()).toBe(false);
+  expect(save).not.toHaveBeenCalled();
+});
+it('dirige avisos del dispositivo a los recordatorios y al temporizador', async () => {
+  window.dispatchEvent(new CustomEvent('daily-notice', { detail: false }));
+  await vi.waitFor(() =>
+    expect(router.currentRoute.value.fullPath).toBe('/notificaciones?tipo=reminder')
+  );
+  window.dispatchEvent(new CustomEvent('daily-notice', { detail: true }));
+  await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/enfoque'));
+});
+
+it('abrir un recordatorio desde el aviso superior conserva la tarea y actualiza la campana', async () => {
+  const t = {
+    ...entry('Tarea', 'Entrega', day(1, store.now)),
+    reminder: day(-1, store.now) + 'T08:00',
+  };
+  items.value = [t];
+  await nextTick();
+  expect(wrapper.get('.notice-bell b').text()).toBe('1');
+  await wrapper.get('.reminder button').trigger('click');
+  await flushPromises();
+  expect(store.editor?.item?.id).toBe(t.id);
+  expect(wrapper.find('.notice-bell b').exists()).toBe(false);
+  expect(save).not.toHaveBeenCalled();
+});
+it('muestra la actividad de una regla y permite abrir la tarea directamente', async () => {
+  const { useAutomations } = await import('../src/stores/automations');
+  const { newRule } = await import('../src/automations');
+  const t = entry('Tarea', 'Pendiente de revisión', day(-1, store.now));
+  items.value = [t];
+  const rules = useAutomations();
+  rules.put({ ...newRule('late'), name: 'Priorizar atrasos', enabled: true });
+  await rules.run();
+  await router.push('/notificaciones?tipo=automation');
+  await flushPromises();
+  expect(wrapper.get('.notice-open').text()).toContain('Priorizar atrasos');
+  await wrapper.get('.notice-open').trigger('click');
+  await flushPromises();
+  expect(store.editor?.item?.id).toBe(t.id);
+  expect(wrapper.get('.notice-bell b').text()).toBe('1');
 });

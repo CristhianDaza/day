@@ -21,6 +21,7 @@ const groups = [
       [
         '/',
         '/bandeja',
+        '/notificaciones',
         '/planificar',
         '/enfoque',
         '/daily',

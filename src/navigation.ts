@@ -2,6 +2,7 @@ import {
   House,
   BookOpen,
   Inbox,
+  Bell,
   Plug,
   Workflow,
   Timer,
@@ -27,6 +28,7 @@ import type { Kind } from './model';
 export const sections = [
   { path: '/', label: 'Hoy', icon: House },
   { path: '/bandeja', label: 'Bandeja', icon: Inbox },
+  { path: '/notificaciones', label: 'Notificaciones', icon: Bell },
   { path: '/planificar', label: 'Planificar', icon: CalendarCheck },
   { path: '/enfoque', label: 'Enfoque', icon: Timer },
   { path: '/daily', label: 'Mi Daily', icon: ClipboardList },
@@ -77,6 +79,7 @@ export function readDock(value: unknown): string[] {
 }
 const shortNames: Record<string, string> = {
   '/calendario': 'Agenda',
+  '/notificaciones': 'Avisos',
   '/proximos': 'Próximos',
   '/preferencias': 'Ajustes',
   '/ayuda': 'Ayuda',

@@ -32,6 +32,12 @@ export const actions = {
 };
 export type Trigger = keyof typeof triggers;
 export type Action = keyof typeof actions;
+export interface RuleEvent {
+  ruleId: string;
+  recordId: string;
+  action: Action;
+  at: number;
+}
 export interface Rule {
   id: string;
   name: string;
