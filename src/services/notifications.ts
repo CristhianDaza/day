@@ -32,7 +32,9 @@ export async function changeNotifications() {
 const shown = new Set<string>();
 export async function notifyDevice(tag: string, body: string) {
   if (!enabled.value || !supported || shown.has(tag) || !read()) return;
-  const storageKey = key + '.shown';
+  // Keep the daily summary separate so a long list of reminders cannot evict it.
+  const digest = tag.startsWith('digest-');
+  const storageKey = key + (digest ? '.digest' : '.shown');
   let recent: string[] = [];
   try {
     recent = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
@@ -49,11 +51,21 @@ export async function notifyDevice(tag: string, body: string) {
       notification.onclick = () => {
         notification.close();
         window.focus();
-        window.dispatchEvent(new CustomEvent('daily-notice', { detail: tag.startsWith('focus-') }));
+        window.dispatchEvent(
+          new CustomEvent('daily-notice', {
+            detail: digest ? 'digest' : tag.startsWith('focus-'),
+          })
+        );
       };
     }
     try {
-      localStorage.setItem(storageKey, JSON.stringify([...recent.slice(-99), tag]));
+      // Other notifications may have completed while this one awaited the service worker.
+      const latest = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+      if (Array.isArray(latest)) recent = latest;
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify(digest ? [tag] : [...recent.slice(-99), tag])
+      );
     } catch {}
   } catch {
     notificationError.value =

@@ -431,3 +431,95 @@ it('conserva la lectura al reabrir la demo y mantiene cada aviso asociado a su r
   );
   expect(records()).toEqual([t]);
 });
+
+it('conserva categorías y aplazamientos tras reabrir la demo sin cambiar los registros', async () => {
+  const { day } = await import('../src/model');
+  const task = { ...entry('Tarea', 'Pendiente', day(-1)), taskState: 'Bloqueada' };
+  stop();
+  localStorage.setItem('daily.demo.v1', JSON.stringify([task]));
+  vi.resetModules();
+  await boot();
+  await visit('/preferencias');
+  await wrapper.get('.category-options input[value=blocked]').setValue(false);
+  await wrapper.get('.notice-settings').trigger('submit');
+  await visit('/notificaciones');
+  await wrapper.get('[data-kind=deadline] .pause-toggle').trigger('click');
+  await wrapper.get('.pause-form .secondary').trigger('click');
+  stop();
+  vi.resetModules();
+  await boot();
+  await visit('/notificaciones');
+  expect(wrapper.find('.notice-bell b').exists()).toBe(false);
+  await wrapper.get('.later-switch').trigger('click');
+  expect(wrapper.get('.notice-row').attributes('data-kind')).toBe('deadline');
+  await visit('/preferencias');
+  expect(
+    (wrapper.get('.category-options input[value=blocked]').element as HTMLInputElement).checked
+  ).toBe(false);
+  await wrapper.get('.notice-settings .secondary').trigger('click');
+  await wrapper.get('.notice-settings').trigger('submit');
+  expect(wrapper.get('.notice-bell b').text()).toBe('1');
+  expect(records()).toEqual([task]);
+});
+
+it('respeta el silencio y solo emite el resumen una vez al reabrir con permisos', async () => {
+  stop();
+  vi.resetModules();
+  const calls: NotificationOptions[] = [];
+  vi.stubGlobal(
+    'Notification',
+    class {
+      static permission = 'granted';
+      static requestPermission = async () => 'granted';
+      constructor(_title: string, options: NotificationOptions) {
+        calls.push(options);
+      }
+    }
+  );
+  try {
+    const { day } = await import('../src/model');
+    const now = new Date(2026, 11, 15, 8).getTime();
+    const task = {
+      ...entry('Tarea', 'Dato privado', day(0, now)),
+      reminder: day(0, now) + 'T08:00',
+    };
+    localStorage.setItem('daily.demo.v1', JSON.stringify([task]));
+    const { useDaily } = await import('../src/stores/daily');
+    const { useNoticePreferences } = await import('../src/stores/noticePreferences');
+    const { defaultNotices } = await import('../src/noticePreferences');
+    const { changeNotifications } = await import('../src/services/notifications');
+    await boot();
+    const store = useDaily(pinia);
+    store.now = now;
+    const prefs = useNoticePreferences(pinia);
+    const settings = { ...defaultNotices(), digest: true, quiet: true, end: '08:15' };
+    prefs.save(settings);
+    await changeNotifications();
+    await flushPromises();
+    expect(calls).toHaveLength(0);
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 900000);
+    const visible = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await flushPromises();
+    visible.mockRestore();
+    clock.mockRestore();
+    expect(store.now).toBe(now + 900000);
+    expect(calls).toHaveLength(2);
+    expect(calls.map((c) => c.tag)).toContain('digest-' + day(0, now));
+    expect(JSON.stringify(calls)).not.toContain(task.title);
+    await visit('/notificaciones');
+    await wrapper.get('[data-kind=reminder] .pause-toggle').trigger('click');
+    await wrapper.get('.pause-form .secondary').trigger('click');
+    store.now += 900000;
+    await flushPromises();
+    expect(calls).toHaveLength(3);
+    expect(new Set(calls.map((c) => c.tag)).size).toBe(3);
+    stop();
+    vi.resetModules();
+    vi.spyOn(Date, 'now').mockReturnValue(store.now);
+    await boot();
+    expect(calls).toHaveLength(3);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

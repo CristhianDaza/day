@@ -2,6 +2,8 @@ import { computed, ref, onScopeDispose } from 'vue';
 import { defineStore } from 'pinia';
 import { draftKey } from '../services/records';
 import { buildNotices, type Notice } from '../notificationCenter';
+import { digestDue, isQuiet, pauseKey, splitNotices, summarizeNotices } from '../noticePreferences';
+import { useNoticePreferences } from './noticePreferences';
 import { useDaily } from './daily';
 import { useDayPlans } from './dayPlans';
 import { useAutomations } from './automations';
@@ -33,8 +35,9 @@ export const useNotificationCenter = defineStore('notificationCenter', () => {
   window.addEventListener('storage', sync);
   onScopeDispose(() => window.removeEventListener('storage', sync));
 
+  const preferences = useNoticePreferences();
   const plan = computed(() => plans.review(store.today));
-  const notices = computed(() =>
+  const all = computed(() =>
     buildNotices({
       now: store.now,
       index: store.index,
@@ -46,12 +49,46 @@ export const useNotificationCenter = defineStore('notificationCenter', () => {
       finishedSession: focus.finished ? focus.session?.id : undefined,
     })
   );
+  const settings = computed(() => preferences.data.settings);
+  const quiet = computed(() => isQuiet(settings.value, store.now));
+  const split = computed(() =>
+    splitNotices(all.value, settings.value.hidden, preferences.data.delays, store.now)
+  );
+  const notices = computed(() => split.value.visible);
+  const later = computed(() => split.value.later);
+  const reminders = computed(() =>
+    quiet.value
+      ? []
+      : notices.value.flatMap((row) => {
+          if (row.type !== 'reminder' || !('record' in row.target)) return [];
+          const item = store.index.get(row.target.record);
+          return item ? [item] : [];
+        })
+  );
+  const digest = computed(() =>
+    digestDue(settings.value, store.now) ? summarizeNotices(notices.value) : null
+  );
+  const announceDigest = computed(
+    () => !!digest.value?.total && !quiet.value && preferences.data.dismissed !== store.today
+  );
+  function until(row: Notice) {
+    return preferences.data.delays[pauseKey(row)] ?? 0;
+  }
+  function snooze(row: Notice, stamp: number) {
+    if (!Number.isSafeInteger(stamp) || (stamp !== 0 && stamp <= store.now) || row.activity)
+      return false;
+    const active = new Set(all.value.map(pauseKey));
+    if (!active.has(pauseKey(row)) || !preferences.delay(pauseKey(row), stamp, active))
+      return false;
+    if (isRead(row)) mark([row], false);
+    return true;
+  }
   function isRead(row: Notice) {
     return (row.type === 'completed') !== exceptions.value.has(row.id);
   }
   const unread = computed(() => notices.value.filter((n) => !isRead(n)).length);
   function mark(rows: Notice[], read: boolean) {
-    const live = new Set(notices.value.map((n) => n.id));
+    const live = new Set(all.value.map((n) => n.id));
     const next = new Set([...exceptions.value].filter((id) => live.has(id)));
     for (const row of rows) {
       if (!live.has(row.id)) continue;
@@ -72,5 +109,19 @@ export const useNotificationCenter = defineStore('notificationCenter', () => {
     );
     if (alert && !isRead(alert)) mark([alert], true);
   }
-  return { notices, unread, error, isRead, mark, readReminder };
+  return {
+    notices,
+    later,
+    quiet,
+    reminders,
+    digest,
+    announceDigest,
+    snooze,
+    until,
+    unread,
+    error,
+    isRead,
+    mark,
+    readReminder,
+  };
 });

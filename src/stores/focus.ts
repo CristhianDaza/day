@@ -2,6 +2,8 @@ import { defineStore } from 'pinia';
 import { computed, ref, watch } from 'vue';
 import { useDaily } from './daily';
 import { draftKey } from '../services/records';
+import { isQuiet } from '../noticePreferences';
+import { useNoticePreferences } from './noticePreferences';
 import { notifyDevice } from '../services/notifications';
 import { active, pending, isBlocked, type Entry } from '../model';
 import {
@@ -33,6 +35,7 @@ function restore(): FocusSession | null {
 }
 export const useFocus = defineStore('focus', () => {
   const store = useDaily();
+  const preferences = useNoticePreferences();
   const session = ref<FocusSession | null>(restore());
   const taskId = ref(session.value?.task ?? '');
   const mode = ref<FocusMode>(session.value?.mode ?? 'Pomodoro');
@@ -78,8 +81,11 @@ export const useFocus = defineStore('focus', () => {
         current.mode === 'Descanso'
           ? 'Terminó el descanso.'
           : 'Tiempo cumplido. Guarda tu sesión en Enfoque.';
-      store.notify(message);
-      void notifyDevice('focus-' + current.id, message);
+      const { settings } = preferences.data;
+      if (!settings.hidden.includes('focus') && !isQuiet(settings, now.value)) {
+        store.notify(message);
+        void notifyDevice('focus-' + current.id, message);
+      }
     }
   }
   function start() {

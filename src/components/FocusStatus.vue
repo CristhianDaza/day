@@ -1,11 +1,8 @@
 <script setup lang="ts">
 import { watch, onMounted, onUnmounted } from 'vue';
 import { Timer } from 'lucide-vue-next';
-import { useDaily } from '../stores/daily';
 import { useFocus } from '../stores/focus';
-import { enabled, notifyDevice } from '../services/notifications';
-const store = useDaily(),
-  focus = useFocus();
+const focus = useFocus();
 let interval: ReturnType<typeof setInterval> | undefined;
 watch(
   () => focus.session?.runningSince,
@@ -24,18 +21,6 @@ onUnmounted(() => {
   document.removeEventListener('visibilitychange', focus.tick);
   focus.zen = false;
 });
-watch(
-  [() => store.reminders, enabled],
-  ([reminders, allowed]) => {
-    if (!allowed) return;
-    for (const item of reminders) {
-      const timestamp = Date.parse(item.reminder!);
-      if (Date.now() - timestamp < 3600000)
-        void notifyDevice(item.id + '-' + timestamp, 'Tienes una tarea por revisar.');
-    }
-  },
-  { immediate: true }
-);
 </script>
 <template>
   <RouterLink

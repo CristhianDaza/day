@@ -92,7 +92,8 @@ test('abre recordatorios o enfoque desde los avisos y reutiliza ventanas sin rec
   const { click } = shell({ matchAll: async () => [], openWindow: (path) => opened.push(path) });
   await click('task-123');
   await click('focus-123');
-  assert.deepEqual(opened, ['/notificaciones?tipo=reminder', '/enfoque']);
+  await click('digest-2026-12-15');
+  assert.deepEqual(opened, ['/notificaciones?tipo=reminder', '/enfoque', '/notificaciones']);
   const received = [];
   let focused = 0;
   const running = shell({
@@ -102,16 +103,18 @@ test('abre recordatorios o enfoque desde los avisos y reutiliza ventanas sin rec
           focused++;
         },
         postMessage(data) {
-          received.push([data.type, data.focus]);
+          received.push([data.type, data.focus, data.digest]);
         },
       },
     ],
   });
   await running.click('task-123');
   await running.click('focus-123');
-  assert.equal(focused, 2);
+  await running.click('digest-2026-12-15');
+  assert.equal(focused, 3);
   assert.deepEqual(received, [
-    ['daily-notice', false],
-    ['daily-notice', true],
+    ['daily-notice', false, false],
+    ['daily-notice', true, false],
+    ['daily-notice', false, true],
   ]);
 });

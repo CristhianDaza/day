@@ -251,3 +251,169 @@ a.reminder {
     gap: 3px;
   }
 }
+
+.notice-options,
+.digest-card h2,
+.quiet-status,
+.digest-banner a,
+.later-switch,
+.digest-card button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.notice-options {
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.notice-options .link {
+  margin-left: auto;
+  min-height: 44px;
+}
+.quiet-status,
+.pause-until,
+.digest-card h2 svg {
+  color: var(--accent);
+}
+.digest-banner a {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+}
+.digest-banner .icon,
+.notice-actions .pause-toggle {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.digest-card {
+  padding-block: var(--gap);
+  margin-bottom: var(--gap);
+}
+.digest-card .quick {
+  margin-top: 12px;
+}
+.later-switch,
+.digest-card button {
+  background: var(--field);
+  border-radius: 12px;
+  padding: 6px 12px;
+  font-size: 14px;
+  min-height: 44px;
+}
+.later-switch:hover,
+.digest-card button:hover {
+  background: var(--hover);
+}
+.later-switch[aria-pressed='true'],
+.digest-card button[aria-pressed='true'],
+.pause-toggle[aria-expanded='true'] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.digest-card strong {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.pause-form {
+  grid-column: 1/-1;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 14px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  background: var(--field);
+  border-radius: 12px;
+}
+.pause-custom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+.pause-custom input {
+  background: var(--panel);
+}
+.pause-custom input,
+#avisos input[type='time'] {
+  min-width: 0;
+  max-width: 100%;
+}
+.pause-form [role='alert'],
+#avisos [role='alert'] {
+  color: var(--red);
+}
+#avisos .notice-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: var(--gap);
+}
+#avisos .notice-settings label {
+  min-width: 0;
+}
+#avisos .check {
+  cursor: pointer;
+  min-height: 44px;
+  color: var(--text);
+  font-size: 14px;
+}
+#avisos .check input {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  flex: none;
+  accent-color: var(--accent);
+}
+#avisos fieldset {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+#avisos fieldset small {
+  line-height: 1.5;
+}
+#avisos fieldset > label:not(.check) {
+  max-width: 240px;
+}
+#avisos summary {
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+}
+#avisos summary small {
+  margin-left: 6px;
+  color: var(--accent);
+}
+.category-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 12px;
+  margin-top: 8px;
+}
+@media (max-width: 640px) {
+  .pause-custom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pause-form input,
+  #avisos input[type='time'] {
+    font-size: 16px;
+    padding-inline: 6px;
+  }
+  .pause-form button,
+  #avisos .quick button {
+    min-height: 44px;
+    white-space: normal;
+  }
+}
+@media (max-width: 480px) {
+  .category-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .notice-row:has(.pause-toggle, .pause-until) .notice-open,
+  .notice-row:has(.pause-toggle, .pause-until) .notice-actions {
+    grid-column: 1/-1;
+  }
+  #avisos .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

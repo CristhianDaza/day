@@ -15,3 +15,5 @@ Un respaldo conserva tus registros, la disponibilidad y ausencias de los integra
 3. Marca la confirmación y pulsa **Restaurar**. Puedes cancelar antes de empezar. Los registros ausentes del archivo no se eliminan.
 
 Una restauración grande puede procesarse en varios lotes. Si se interrumpe, los lotes completados permanecen guardados. Espera a que termine la sincronización y vuelve a revisar el archivo.
+
+Las preferencias de notificaciones, las marcas de lectura y los avisos aplazados se guardan en este navegador y quedan fuera del respaldo. Los recordatorios definidos en las tareas sí se incluyen.

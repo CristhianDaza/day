@@ -31,12 +31,16 @@ Las rutinas de **Automatizaciones** con frecuencia Días laborables también usa
 
 En Tareas, Reuniones y Calendario puedes reutilizar filtros con **Guardar vista**. Busca «vistas» en Ayuda y guías para ver ejemplos. Las preferencias y las vistas guardadas son locales a este navegador, incluso si inicias sesión en otro dispositivo.
 
+## Personalizar avisos
+
+En **Notificaciones**, abre **Categorías visibles** para elegir qué llega a la campana. Puedes configurar el **Horario de silencio** y activar el **Resumen diario** a la hora que prefieras. Pulsa **Guardar avisos**. Estos ajustes se aplican a esta cuenta en este navegador. La guía **Personalizar avisos** explica cómo aplazarlos y reactivarlos.
+
 ## Notificaciones del sistema
 
 La campana de **Notificaciones** permite revisar alertas y actividad sin conceder permisos. Su contador se guarda en este navegador. Los permisos de esta sección controlan los avisos del dispositivo.
 
 1. Pulsa **Activar notificaciones** y acepta el permiso del navegador si quieres recibir avisos.
-2. Configura un recordatorio en una tarea pendiente o inicia un temporizador. Mantén Daily abierta. El sistema puede retrasar los avisos si suspende la aplicación. Las notificaciones del sistema para recordatorios solo se intentan durante la primera hora después de vencer.
+2. Configura un recordatorio en una tarea pendiente o inicia un temporizador. Mantén Daily abierta. El sistema puede retrasar los avisos si suspende la aplicación. Las notificaciones del sistema para recordatorios solo se intentan durante la primera hora después de vencer o al terminar un aplazamiento.
 3. Para dejar de recibirlos, pulsa **Desactivar notificaciones**. Si denegaste el permiso, revisa los permisos del sitio en tu navegador.
 
 En esta misma pantalla encontrarás instalación, acceso sin conexión, respaldos JSON y atajos. Si aparece un aviso de almacenamiento, comprueba si el navegador permite guardar datos del sitio.

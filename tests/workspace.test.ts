@@ -975,6 +975,11 @@ it.each([320, 375, 430, 640, 768, 900, 1024, 1440])(
       );
       expect(css('.notice-tools').gridTemplateColumns.startsWith('auto')).toBe(width > 640);
       expect(css('.notice-bell').width).toBe(width <= 640 ? '44px' : '40px');
+      await wrapper.get('.pause-toggle').trigger('click');
+      expect(css('.pause-toggle').width).toBe('44px');
+      expect(css('.pause-custom').gridTemplateColumns.endsWith('auto')).toBe(width > 640);
+      if (width <= 640) expect(css('.pause-custom input').fontSize).toBe('16px');
+      await wrapper.get('.pause-toggle').trigger('click');
       expect(css('.read-toggle').minHeight).toBe('44px');
       await wrapper.get('.notice-row .read-toggle').trigger('click');
       expect(wrapper.get('.notice-row').classes()).not.toContain('unread');
@@ -992,6 +997,9 @@ it.each([320, 375, 430, 640, 768, 900, 1024, 1440])(
       await router.push('/preferencias');
       await flushPromises();
       expect(css('.settings').gridTemplateColumns.startsWith('repeat(2')).toBe(width > 1120);
+      expect(css('.notice-settings').display).toBe('grid');
+      expect(css('.category-options').gridTemplateColumns.startsWith('repeat(2')).toBe(width > 480);
+      expect(css('.category-options label').minHeight).toBe('44px');
       expect(wrapper.findAll('.accent-picker button')).toHaveLength(5);
       expect(wrapper.findAll('.dock-preview div')).toHaveLength(5);
       await router.push('/tareas?prioridad=Alta');
@@ -1662,4 +1670,133 @@ it('muestra la actividad de una regla y permite abrir la tarea directamente', as
   await flushPromises();
   expect(store.editor?.item?.id).toBe(t.id);
   expect(wrapper.get('.notice-bell b').text()).toBe('1');
+});
+
+it('aplaza, reactiva y devuelve un aviso sin leer sin modificar la tarea', async () => {
+  store.now = new Date(2026, 11, 15, 8).getTime();
+  const task = {
+    ...entry('Tarea', 'Preparar reunión', day(1, store.now)),
+    reminder: store.today + 'T07:50',
+  };
+  items.value = [task];
+  await router.push('/notificaciones?tipo=reminder');
+  await flushPromises();
+  await wrapper.get('.read-toggle').trigger('click');
+  await wrapper.get('.pause-toggle').trigger('click');
+  await wrapper.get('.pause-form input').setValue(store.today + 'T07:59');
+  await wrapper.get('.pause-form').trigger('submit');
+  expect(wrapper.get('.pause-form [role=alert]').text()).toContain('futuras');
+  await button('15 min').trigger('click');
+  expect(wrapper.find('.notice-row').exists()).toBe(false);
+  await wrapper.get('.later-switch').trigger('click');
+  expect(wrapper.get('.pause-until').text()).toContain('08:15');
+  await wrapper.get('.later-switch').trigger('click');
+  expect(wrapper.find('.notice-row').exists()).toBe(false);
+  await wrapper.get('.later-switch').trigger('click');
+  await button('Reactivar').trigger('click');
+  expect(wrapper.get('.notice-bell b').text()).toBe('1');
+  await button('Limpiar filtros').trigger('click');
+  await flushPromises();
+  await wrapper.get('.pause-toggle').trigger('click');
+  await wrapper.get('.pause-form input').setValue(store.today + 'T10:30');
+  await wrapper.get('.pause-form').trigger('submit');
+  await router.push('/');
+  await flushPromises();
+  expect(wrapper.find('.notice-bell b').exists()).toBe(false);
+  expect(wrapper.find('.reminder').exists()).toBe(false);
+  store.now += 150 * 60000;
+  await nextTick();
+  expect(wrapper.get('.notice-bell b').text()).toBe('1');
+  expect(wrapper.get('.reminder').text()).toContain(task.title);
+  expect(save).not.toHaveBeenCalled();
+});
+it('silencia la franja, mantiene la campana y resume los pendientes visibles aunque estén leídos', async () => {
+  store.now = new Date(2026, 11, 15, 8).getTime();
+  const task = {
+    ...entry('Tarea', 'Revisar propuesta', store.today),
+    reminder: store.today + 'T07:45',
+  };
+  items.value = [task];
+  await router.push('/preferencias');
+  await flushPromises();
+  const form = wrapper.get('.notice-settings');
+  await form.get('input[value=reminder]').setValue(false);
+  await form.get('fieldset input[type=checkbox]').setValue(true);
+  const hours = form.findAll('input[type=time]');
+  await hours[1].setValue('22:00');
+  expect(form.get('.primary').attributes('disabled')).toBeDefined();
+  await hours[1].setValue('09:00');
+  await form.get('fieldset:nth-of-type(2) input[type=checkbox]').setValue(true);
+  expect(wrapper.get('.notice-bell b').text()).toBe('2');
+  await form.trigger('submit');
+  expect(wrapper.get('.notice-bell b').text()).toBe('1');
+  expect(wrapper.find('.reminder').exists()).toBe(false);
+  await router.push('/notificaciones');
+  await flushPromises();
+  expect(wrapper.get('.quiet-status').text()).toContain('09:00');
+  await button('Marcar todas').trigger('click');
+  expect(wrapper.get('.digest-card').text()).toContain('1 aviso pendiente');
+  await wrapper.get('.digest-card button').trigger('click');
+  expect((wrapper.get('.notice-tools select').element as HTMLSelectElement).value).toBe('deadline');
+  await router.push('/');
+  await flushPromises();
+  store.now += 3600000;
+  await nextTick();
+  expect(wrapper.findAll('.reminder')).toHaveLength(1);
+  await wrapper.get('.digest-banner button').trigger('click');
+  expect(wrapper.find('.digest-banner').exists()).toBe(false);
+  store.now += 86400000;
+  await nextTick();
+  expect(wrapper.find('.digest-banner').exists()).toBe(true);
+  items.value = [];
+  await nextTick();
+  expect(wrapper.find('.digest-banner').exists()).toBe(false);
+  expect(save).not.toHaveBeenCalled();
+});
+it('si el navegador rechaza el aplazamiento conserva el aviso visible', async () => {
+  items.value = [entry('Tarea', 'Probar errores', store.today)];
+  await router.push('/notificaciones');
+  await flushPromises();
+  await wrapper.get('.pause-toggle').trigger('click');
+  const failure = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    throw Error('quota');
+  });
+  try {
+    await button('15 min').trigger('click');
+    expect(wrapper.get('.notice-center [role=alert]').text()).toContain('ajustes');
+    expect(wrapper.find('.notice-row').exists()).toBe(true);
+  } finally {
+    failure.mockRestore();
+  }
+});
+
+it('finaliza el temporizador sin interrumpir cuando se oculta Enfoque o hay silencio', async () => {
+  const { useFocus } = await import('../src/stores/focus');
+  const { useNoticePreferences } = await import('../src/stores/noticePreferences');
+  const { defaultNotices } = await import('../src/noticePreferences');
+  const prefs = useNoticePreferences(pinia);
+  const focus = useFocus(pinia);
+  const spy = vi.spyOn(store, 'notify');
+  const clock = vi.spyOn(Date, 'now');
+  try {
+    for (const mode of ['hidden', 'quiet', 'visible']) {
+      clock.mockReturnValue(new Date(2026, 11, 15, 23).getTime());
+      prefs.save({
+        ...defaultNotices(),
+        hidden: mode === 'hidden' ? ['focus'] : [],
+        quiet: mode === 'quiet',
+      });
+      focus.mode = 'Descanso';
+      focus.rest = 1;
+      focus.start();
+      clock.mockReturnValue(new Date(2026, 11, 15, 23, 1).getTime());
+      focus.tick();
+      expect(focus.finished).toBe(true);
+      expect(spy).toHaveBeenCalledTimes(mode === 'visible' ? 1 : 0);
+      focus.reset();
+    }
+  } finally {
+    clock.mockRestore();
+    spy.mockRestore();
+  }
 });

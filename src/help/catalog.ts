@@ -39,9 +39,14 @@ export const metadata: Record<string, Meta> = {
     'inicio dashboard panel progreso agenda pendientes prioridades personalizar jornada tiempo libre capacidad línea de tiempo',
     'notificaciones plan-diario primer-dia tareas reuniones daily'
   ),
+  avisos: topic(
+    'personalizar notificaciones horario de silencio aplazar posponer reactivar resumen diario categorias visibles silenciar',
+    'notificaciones preferencias repetir enfoque',
+    '/preferencias'
+  ),
   notificaciones: topic(
     'centro notificaciones actividad campana alertas sin leer leidas recordatorios pendientes avisos vencimientos bloqueos historial',
-    'hoy automatizaciones preferencias repetir plan-diario'
+    'avisos hoy automatizaciones preferencias repetir plan-diario'
   ),
   bandeja: topic(
     'captura rapida idea inbox convertir en tarea pasar a notas',
@@ -179,7 +184,7 @@ export const metadata: Record<string, Meta> = {
   ),
   preferencias: topic(
     'configuracion ajustes tema oscuro claro nombre compacto notificaciones avisos color acento sistema barra inferior movil jornada descansos dias laborables pagina de inicio',
-    'notificaciones instalar sincronizacion respaldos atajos vistas hoy'
+    'avisos notificaciones instalar sincronizacion respaldos atajos vistas hoy'
   ),
   sincronizacion: topic(
     'sin conexion offline cambios conflicto sincronizacion firestore copia local reintentar',

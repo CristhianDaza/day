@@ -25,6 +25,8 @@ import {
 } from 'lucide-vue-next';
 import { useProjectScope } from './composables/useProjectScope';
 import { useTaskCreation } from './composables/useTaskCreation';
+import { useNoticePreferences } from './stores/noticePreferences';
+import { useDeviceNotices } from './composables/useDeviceNotices';
 import { useNotificationCenter } from './stores/notificationCenter';
 import { useAutomations } from './stores/automations';
 import { useDaily } from './stores/daily';
@@ -48,14 +50,27 @@ const store = useDaily(),
 const focus = useFocus();
 const automations = useAutomations();
 const center = useNotificationCenter();
-function openSystemNotice(focus: boolean) {
-  void router.push(focus ? '/enfoque' : '/notificaciones?tipo=reminder');
+const noticePrefs = useNoticePreferences();
+useDeviceNotices();
+function dismissDigest() {
+  if (!noticePrefs.dismiss(store.today))
+    store.notify('No se pudo ocultar el resumen en este navegador.');
+}
+function openSystemNotice(focus: boolean, digest = false) {
+  void router.push(
+    digest ? '/notificaciones' : focus ? '/enfoque' : '/notificaciones?tipo=reminder'
+  );
 }
 function workerNotice(event: MessageEvent) {
-  if (event.data?.type === 'daily-notice') openSystemNotice(event.data.focus === true);
+  if (event.data?.type === 'daily-notice')
+    openSystemNotice(event.data.focus === true, event.data.digest === true);
 }
 function browserNotice(event: Event) {
-  openSystemNotice((event as CustomEvent).detail === true);
+  const detail = (event as CustomEvent).detail;
+  openSystemNotice(detail === true, detail === 'digest');
+}
+function refreshClock() {
+  if (document.visibilityState === 'visible') store.now = Date.now();
 }
 function checkRules() {
   if (automations.enabled.length && !automations.error) void automations.run();
@@ -68,9 +83,11 @@ onMounted(() => {
   checkRules();
   navigator.serviceWorker?.addEventListener?.('message', workerNotice);
   window.addEventListener('daily-notice', browserNotice);
+  document.addEventListener('visibilitychange', refreshClock);
   window.addEventListener('storage', syncRules);
 });
 onUnmounted(() => {
+  document.removeEventListener('visibilitychange', refreshClock);
   window.removeEventListener('storage', syncRules);
   navigator.serviceWorker?.removeEventListener?.('message', workerNotice);
   window.removeEventListener('daily-notice', browserNotice);
@@ -345,7 +362,11 @@ async function signOut() {
         </button>
         <RouterLink
           v-if="
-            automations.error && automations.enabled.length && route.path !== '/automatizaciones'
+            automations.error &&
+            automations.enabled.length &&
+            !center.quiet &&
+            center.notices.some((n) => n.type === 'automation' && !n.activity) &&
+            route.path !== '/automatizaciones'
           "
           class="alert"
           to="/automatizaciones"
@@ -368,17 +389,29 @@ async function signOut() {
             Recuperar
           </button>
         </div>
+        <div
+          v-if="center.announceDigest && route.path !== '/notificaciones'"
+          class="reminder digest-banner"
+        >
+          <RouterLink to="/notificaciones"
+            ><Bell />Resumen de hoy · {{ center.digest?.total }}
+            {{ center.digest?.total === 1 ? 'aviso pendiente' : 'avisos pendientes' }}</RouterLink
+          >
+          <button class="icon" aria-label="Ocultar resumen de hoy" @click="dismissDigest">
+            <X />
+          </button>
+        </div>
         <RouterLink
-          v-if="route.path !== '/notificaciones' && store.reminders.length > 2"
+          v-if="route.path !== '/notificaciones' && center.reminders.length > 2"
           class="reminder"
           to="/notificaciones?tipo=reminder"
         >
-          <Bell />Ver los {{ store.reminders.length }} recordatorios pendientes
+          <Bell />Ver los {{ center.reminders.length }} recordatorios pendientes
         </RouterLink>
         <div
           class="reminder"
-          v-for="x in route.path !== '/notificaciones' && store.reminders.length <= 2
-            ? store.reminders
+          v-for="x in route.path !== '/notificaciones' && center.reminders.length <= 2
+            ? center.reminders
             : []"
           :key="x.id"
         >

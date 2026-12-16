@@ -2,12 +2,7 @@
 import { Palette, Check } from 'lucide-vue-next';
 import NavigationPreferences from '../components/NavigationPreferences.vue';
 import HelpButton from '../help/HelpButton.vue';
-import {
-  enabled,
-  notificationError,
-  supported,
-  changeNotifications,
-} from '../services/notifications';
+import NoticePreferences from '../components/NoticePreferences.vue';
 import SchedulePreferences from '../components/SchedulePreferences.vue';
 import Backup from '../components/Backup.vue';
 import OfflineSettings from '../components/OfflineSettings.vue';
@@ -65,19 +60,7 @@ function apply() {
     </div>
     <div class="settings-column">
       <NavigationPreferences />
-      <section id="avisos" class="device-settings panel">
-        <h2>Notificaciones del sistema</h2>
-        <RouterLink class="link" to="/notificaciones">Ver notificaciones y actividad</RouterLink>
-        <p>
-          Recibe avisos al terminar el temporizador y al vencer recordatorios de tareas mientras
-          Daily está abierta. El navegador puede retrasarlos si suspende la aplicación.
-        </p>
-        <button v-if="supported" class="secondary" @click="changeNotifications">
-          {{ enabled ? 'Desactivar notificaciones' : 'Activar notificaciones' }}
-        </button>
-        <small v-else>Este navegador no ofrece notificaciones. Prueba con la app instalada.</small>
-        <p v-if="notificationError" role="alert">{{ notificationError }}</p>
-      </section>
+      <NoticePreferences />
       <Backup class="panel" />
       <div class="shortcuts panel">
         <h2>

@@ -54,11 +54,14 @@ self.addEventListener('notificationclick', (event) => {
     (async () => {
       const open = await self.clients.matchAll({ type: 'window' });
       const focus = event.notification.tag.startsWith('focus-');
+      const digest = event.notification.tag.startsWith('digest-');
       if (open.length) {
-        open[0].postMessage({ type: 'daily-notice', focus });
+        open[0].postMessage({ type: 'daily-notice', focus, digest });
         return open[0].focus();
       }
-      return self.clients.openWindow(focus ? '/enfoque' : '/notificaciones?tipo=reminder');
+      return self.clients.openWindow(
+        digest ? '/notificaciones' : focus ? '/enfoque' : '/notificaciones?tipo=reminder'
+      );
     })()
   );
 });

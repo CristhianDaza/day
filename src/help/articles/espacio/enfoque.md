@@ -24,3 +24,5 @@ En **Mi enfoque** de Hoy o en una lista de tareas, pulsa el botón de reproducci
 ## Antes de salir
 
 Revisa el acumulado de la tarea y la lista de sesiones de hoy. Termina el descanso o confirma **Descartar** si no quieres contabilizar el intervalo. Si la tarea se archivó o eliminó, restáurala para poder guardar. Registra el tiempo antes de cerrar la pestaña.
+
+En **Preferencias**, la categoría **Enfoque** controla los avisos al terminar. Durante el horario de silencio el temporizador sigue funcionando y puedes revisar la sesión desde la campana si la categoría está activa.
