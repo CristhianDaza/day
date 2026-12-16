@@ -58,7 +58,7 @@ function apply() {
       <h2>
         Atajos de teclado <HelpButton topic="atajos" label="Ayuda sobre atajos de teclado" center />
       </h2>
-      <p>Buscar <kbd>Ctrl K</kbd></p>
+      <p>Paleta de comandos <kbd>Ctrl K</kbd></p>
       <p>Crear tarea <kbd>Alt T</kbd></p>
       <p>Crear reunión <kbd>Alt M</kbd></p>
       <p>Crear nota <kbd>Alt N</kbd></p>

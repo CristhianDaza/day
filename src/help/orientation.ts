@@ -7,13 +7,13 @@ export const steps = [
     path: '/',
     target: 'today',
     title: 'Te damos la bienvenida a Daily',
-    body: 'Aquí verás el progreso de hoy. Este recorrido te muestra los controles sin crear registros. Puedes salir y retomarlo en cualquier momento.',
+    body: 'Aquí verás tus prioridades y el tiempo disponible. Pulsa Personalizar para ordenar los bloques y ajustar tu jornada. Este recorrido te muestra los controles sin crear registros. Puedes salir y retomarlo en cualquier momento.',
   },
   {
     path: '/',
     target: 'search',
     title: 'Encuentra lo que necesitas',
-    body: 'Usa la búsqueda para localizar registros por título, contenido o proyecto. El menú de la izquierda reúne las secciones. Con el signo de interrogación puedes consultar la guía de cada pantalla.',
+    body: 'Escribe en la barra para buscar registros. Pulsa Ctrl + K o el botón de comandos para ir a una página o crear algo. Fija secciones con la estrella del menú. Con el signo de interrogación puedes consultar la guía de cada pantalla.',
   },
   {
     path: '/proyectos',
@@ -43,7 +43,7 @@ export const steps = [
     path: '/daily',
     target: 'daily',
     title: 'Prepara tu Daily',
-    body: 'Elige un proyecto para ver los cierres de ayer, el plan de hoy y tus bloqueos. Revisa el texto antes de copiarlo.',
+    body: 'Elige el proyecto y el periodo para revisar avances, plan de hoy y bloqueos. El lunes puedes incluir los cierres desde el viernes. Revisa el texto antes de copiarlo.',
   },
   {
     path: '/preferencias',

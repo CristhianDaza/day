@@ -12,6 +12,7 @@ import {
   unsynced,
   draftKey,
   syncFailure,
+  conflicts,
   failed,
 } from '../services/records';
 import {
@@ -78,19 +79,15 @@ export const useDaily = defineStore('daily', () => {
     window.removeEventListener('online', update);
     window.removeEventListener('offline', update);
   });
-  const sync = computed(() =>
-    demo
-      ? 'Demo local'
-      : unsynced.value
-        ? 'Pendiente de sincronizar'
-        : !online.value
-          ? 'Sin conexión'
-          : pending.value.size
-            ? 'Guardando…'
-            : cached.value
-              ? 'Conectando…'
-              : 'Sincronizado'
-  );
+  const sync = computed(() => {
+    if (conflicts.value.length) return 'Conflicto de sincronización';
+    if (failed.value.length || syncFailure.value) return 'Error al guardar';
+    if (demo) return 'Demo local';
+    if (unsynced.value) return 'Pendiente de sincronizar';
+    if (!online.value) return 'Sin conexión';
+    if (pending.value.size) return 'Guardando…';
+    return cached.value ? 'Conectando…' : 'Sincronizado';
+  });
   const index = computed(() => new Map<string, Entry>(items.value.map((x) => [x.id, x])));
   const current = computed(() => items.value.filter(active));
   const summary = computed(() => summarize(current.value, today.value));

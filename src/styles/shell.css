@@ -14,6 +14,7 @@
   grid-template-columns: 238px minmax(0, 1fr);
 }
 .sidebar {
+  min-width: 0;
   background: var(--side);
   border: 0;
   border-right: 1px solid var(--line);
@@ -23,12 +24,14 @@
   overflow: auto;
 }
 .side-inner {
+  height: 100%;
   padding: 0 16px;
   min-height: 100%;
   display: flex;
   flex-direction: column;
 }
 .brand {
+  flex-shrink: 0;
   height: 80px;
   display: flex;
   gap: 11px;
@@ -50,8 +53,73 @@
 .brand button {
   margin-left: auto;
 }
-.nav-group {
-  margin: 16px 0 27px;
+.sidebar nav {
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+  min-height: 0;
+  padding: 0 4px;
+}
+.sidebar .account {
+  flex-shrink: 0;
+}
+.sidebar .nav-group {
+  margin: 4px 0 12px;
+}
+.sidebar .eyebrow {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+  margin: 0 0 4px;
+}
+.sidebar .eyebrow svg {
+  width: 15px;
+  transition: transform 0.15s;
+}
+.sidebar .eyebrow[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+}
+.nav-item a {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 9px;
+  gap: 9px;
+  margin: 1px 0;
+}
+.nav-item a span,
+.recent-page span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nav-item .pin-page {
+  width: 32px;
+}
+.pin-page svg {
+  width: 15px;
+}
+.sidebar .more-pins {
+  margin-left: 12px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .nav-item:not(:hover, :focus-within) .pin-page[aria-pressed='false'] {
+    opacity: 0;
+  }
+}
+@media (max-width: 900px) {
+  .nav-item .pin-page {
+    width: 44px;
+    height: 44px;
+  }
+  .sidebar .eyebrow {
+    min-height: 44px;
+  }
 }
 .eyebrow {
   font-size: 10.5px;
@@ -167,6 +235,14 @@ nav b {
 .search:focus-within {
   border-color: var(--accent);
 }
+.search .palette-toggle {
+  padding: 0;
+  flex: none;
+  height: 36px;
+}
+.palette-toggle svg {
+  display: none;
+}
 .search input {
   width: 100%;
   padding: 0;
@@ -187,15 +263,44 @@ nav b {
   color: var(--muted);
   opacity: 1;
 }
+.sync-wrap {
+  position: relative;
+  flex: none;
+}
+.sync-detail {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: max-content;
+  font-size: 13px;
+  background: var(--panel);
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 15px #0002;
+}
 .sync {
+  padding: 0;
+  min-height: 40px;
   display: flex;
   gap: 6px;
   color: var(--muted);
   align-items: center;
   font-size: 12px;
 }
-.sync svg {
+.sync[data-state='Sincronizado'] svg {
   color: var(--green);
+}
+.sync[data-state='Pendiente de sincronizar'] svg,
+.sync[data-state='Sin conexión'] svg {
+  color: var(--yellow);
+}
+.sync[data-state='Error al guardar'] svg,
+.sync[data-state='Conflicto de sincronización'] svg {
+  color: var(--red);
+}
+.sync svg {
   width: 17px;
 }
 .content {
@@ -216,6 +321,7 @@ dialog.drawer {
   color: var(--text);
 }
 @media (min-width: 901px) {
+  .collapsed .desktop .pin-page,
   .collapsed .desktop .pinned span {
     display: none;
   }
@@ -271,6 +377,22 @@ dialog.drawer {
   }
 }
 @media (max-width: 640px) {
+  .search .palette-toggle {
+    width: 40px;
+    height: 42px;
+    margin-right: -8px;
+    color: var(--accent);
+  }
+  .palette-toggle svg {
+    display: block;
+  }
+  .search > svg {
+    display: none;
+  }
+  .toolbar .search {
+    padding-right: 8px;
+    gap: 0;
+  }
   .crumb,
   .search kbd {
     display: none;
@@ -296,6 +418,7 @@ dialog.drawer {
     font-size: 13px;
   }
   .sync {
+    min-width: 34px;
     padding: 0 3px;
   }
   .sync svg {
@@ -320,5 +443,42 @@ dialog.drawer {
   }
   .toolbar > .icon.mobile {
     margin-left: -9px;
+  }
+}
+
+@media (max-width: 420px) {
+  .toolbar .search input::placeholder {
+    color: transparent;
+  }
+  .toolbar .search {
+    background: var(--field);
+    border-color: var(--line);
+    padding-inline: 6px;
+  }
+  .toolbar .search .palette-toggle {
+    margin-right: -5px;
+  }
+  .toolbar .search:not(:focus-within) > svg {
+    display: block;
+    pointer-events: none;
+    position: absolute;
+    margin-left: 5px;
+  }
+  .toolbar .search:has(input:not(:placeholder-shown)) > svg {
+    display: none;
+  }
+  .toolbar:has(.search input:focus) > :is(.page-label, .focus-status, .sync-wrap) {
+    display: none;
+  }
+  .toolbar .search input:focus::placeholder {
+    color: var(--muted);
+  }
+}
+@media (max-width: 360px) {
+  .toolbar {
+    gap: 3px;
+  }
+  .toolbar .focus-status:not(.running) {
+    display: none;
   }
 }

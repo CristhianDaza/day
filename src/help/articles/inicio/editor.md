@@ -11,7 +11,7 @@ El botón Nuevo se adapta al lugar en el que estás. En el celular usa el botón
 
 ## Cambiar de registro
 
-En una lista, pulsa un título para editar. Los proyectos y personas abren primero su ficha. En el editor puedes seguir enlaces a registros relacionados. Si intentas salir con cambios, elige **Guardar y continuar**, **Descartar cambios** o **Cancelar** para seguir editando.
+En una lista, pulsa un título para editar. En escritorio el editor se abre a la derecha y deja visible el contexto. En el celular se abre desde abajo. Los proyectos y personas abren primero su ficha. En el editor puedes seguir enlaces a registros relacionados. Si intentas salir con cambios, elige **Guardar y continuar**, **Descartar cambios** o **Cancelar** para seguir editando.
 
 ## Si algo sale mal
 

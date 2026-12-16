@@ -7,7 +7,7 @@ Elige un proyecto y navega entre semanas de lunes a domingo. Pulsa Esta semana p
 - **Tareas completadas** utiliza el día de cierre. **Tareas con vencimiento** usa la fecha prevista. Una tarea entregada tarde puede aparecer en semanas distintas para cada cifra.
 - **Reuniones realizadas** compara finalizadas con programadas en el periodo, excluyendo cancelaciones. Las horas suman la duración de las realizadas y usan 30 minutos cuando falta la duración.
 - **Tiempo registrado** suma las sesiones de trabajo y los minutos manuales de la semana. Las barras muestran cierres de tareas y reuniones realizadas por día.
-- **Avance por proyecto** refleja el estado actual de las tareas que vencen esa semana. **Tiempo en bloqueo** suma los intervalos del historial disponible por tarea. Los bloqueos simultáneos se acumulan.
+- **Avance por proyecto** refleja el estado actual de las tareas que vencen esa semana. **Tiempo en bloqueo** suma los intervalos del historial disponible por tarea. Los bloqueos simultáneos se acumulan. El historial mide el estado Bloqueada. El recuento de bloqueos actuales incluye también dependencias pendientes, sin deducir su duración.
 
 ## Compartir con criterio
 

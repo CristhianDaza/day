@@ -4,7 +4,7 @@ Selecciona una tarjeta en Proyectos para ver el trabajo vinculado, el objetivo y
 
 ## Entender el avance
 
-El porcentaje usa tareas completadas sobre el total de tareas activas del proyecto, salvo las canceladas. Si dos de cuatro están completas y una quinta está cancelada, verás 50 %. El número de bloqueos cuenta las marcadas como Bloqueada y las vencidas son las pendientes con fecha anterior a hoy.
+El porcentaje usa tareas completadas sobre el total de tareas activas del proyecto, salvo las canceladas. Si dos de cuatro están completas y una quinta está cancelada, verás 50 %. El número de bloqueos cuenta las tareas abiertas marcadas como Bloqueada o con una dependencia sin completar, incluso en otro proyecto. Las vencidas son las pendientes con fecha anterior a hoy.
 
 ## Trabajar desde la ficha
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Star, MessagesSquare } from 'lucide-vue-next';
-import { pending, taskState, type Entry } from '../model';
+import { pending, isBlocked, type Entry } from '../model';
 import { useDaily } from '../stores/daily';
 import { fromTemplate } from '../workflow';
 const store = useDaily();
@@ -19,7 +19,7 @@ const cards = computed(() => {
     return {
       person,
       count: list.length,
-      blocked: list.filter((x) => taskState(x) === 'Bloqueada').length,
+      blocked: list.filter((x) => isBlocked(x, store.index)).length,
     };
   });
 });

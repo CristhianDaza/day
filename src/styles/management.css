@@ -1,10 +1,45 @@
 /* Task views */
+.filter-switch {
+  display: none;
+}
+@media (max-width: 640px) {
+  .task-desk .filter-switch {
+    display: flex;
+    width: 100%;
+    margin: 12px 0;
+    min-height: 44px;
+  }
+  .filter-switch svg:last-child {
+    margin-left: auto;
+  }
+  .filter-switch[aria-expanded='true'] svg:last-child {
+    transform: rotate(180deg);
+  }
+  .task-desk .task-filters:not(.opened) {
+    display: none;
+  }
+  .task-desk .task-filters select {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .task-desk .view-switch {
+    width: 100%;
+  }
+  .task-desk .view-switch button {
+    padding-inline: 4px;
+    min-height: 42px;
+  }
+}
+@media (max-width: 375px) {
+  .task-desk .view-switch svg {
+    display: none;
+  }
+}
 .view-line,
 .quick,
 .task-filters,
 .chips,
 .template-picker,
-.standup-link,
 .reminder {
   display: flex;
   align-items: center;
@@ -209,10 +244,7 @@
   font-size: 11px;
   color: white;
 }
-.standup-link {
-  justify-content: space-between;
-  margin: -8px 0 12px;
-}
+
 .reminder {
   margin-bottom: 12px;
   padding: 3px 10px;

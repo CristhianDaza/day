@@ -228,13 +228,13 @@ h2 > svg {
 .heading {
   margin: 4px 0 22px;
 }
-.content > p {
+.route-view > p {
   margin: 12px 0 20px;
 }
 .description {
   white-space: pre-wrap;
 }
-.content > article + article {
+.route-view > article + article {
   margin-top: var(--gap);
 }
 .type-icon,

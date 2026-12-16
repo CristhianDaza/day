@@ -297,7 +297,7 @@ async function submit() {
 <template>
   <dialog
     ref="dialog"
-    class="editor"
+    class="editor entry-panel"
     :class="{ wide: draft.kind !== 'Proyecto', expanded: expanded && draft.kind === 'Nota' }"
     aria-labelledby="editor-title"
     @cancel.prevent="request()"

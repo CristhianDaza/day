@@ -36,7 +36,7 @@ export const metadata: Record<string, Meta> = {
     'atajos archivo papelera sincronizacion'
   ),
   hoy: topic(
-    'inicio dashboard panel progreso agenda pendientes',
+    'inicio dashboard panel progreso agenda pendientes prioridades personalizar jornada tiempo libre capacidad línea de tiempo',
     'primer-dia tareas reuniones daily'
   ),
   bandeja: topic(
@@ -44,9 +44,12 @@ export const metadata: Record<string, Meta> = {
     'tareas notas atajos'
   ),
   proximos: topic('futuro proximos dias mañana pendientes', 'calendario planificacion reuniones'),
-  favoritos: topic('estrella fijar destacados accesos rapidos', 'buscar proyectos notas'),
+  favoritos: topic(
+    'estrella fijar destacados accesos rapidos menu secciones recientes',
+    'buscar proyectos notas'
+  ),
   buscar: topic(
-    'buscador encontrar busqueda filtrar registros',
+    'buscador encontrar busqueda filtrar registros paleta de comandos ctrl k navegar',
     'favoritos atajos archivo papelera'
   ),
   enfoque: topic(
@@ -54,7 +57,7 @@ export const metadata: Record<string, Meta> = {
     'planificacion informes preferencias'
   ),
   daily: topic(
-    'standup resumen ayer hoy bloqueo compartir',
+    'standup resumen ayer hoy bloqueo compartir borrador viernes lunes día laborable',
     'preparar-daily tareas reuniones privacidad'
   ),
   calendario: topic(

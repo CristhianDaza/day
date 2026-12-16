@@ -1,15 +1,16 @@
-# Buscar en mi espacio
+# Buscar y usar la paleta de comandos
 
-Encuentra registros activos desde la barra superior, incluso si escribes sin tildes o con otras mayúsculas.
+Encuentra registros activos, navega entre páginas o crea un registro sin recorrer el menú. Puedes escribir sin tildes y con cualquier combinación de mayúsculas y minúsculas.
 
-## Buscar y volver
+## Abre la paleta de comandos
 
-1. Pulsa **Ctrl + K** o **⌘ + K**, o toca el campo superior.
-2. Escribe parte del título, del contenido o del nombre de una persona o proyecto vinculado. Los resultados se actualizan al escribir.
-3. Abre el resultado. Para volver a la página anterior desde la búsqueda, vacía el campo o pulsa **Esc** dentro de él.
+1. Pulsa **Ctrl + K** o **⌘ + K**. También puedes tocar el botón de comandos junto a la búsqueda, incluidos los dispositivos móviles.
+2. Escribe «crear tarea», «capturar idea», el nombre de una página o parte de un registro. Sin texto aparecen las acciones y las páginas disponibles.
+3. Toca una opción o usa las flechas arriba y abajo y pulsa **Enter**. **Esc** cierra la paleta. Las acciones de creación abren el formulario para que lo revises.
+4. Se muestran hasta seis registros. Elige **Ver resultados de búsqueda** para consultar la lista completa.
 
-## Qué puedes encontrar
+## Busca mientras escribes
 
-También se incluyen etiquetas, subtareas, rol, tecnologías, nombres de referencias, decisiones, objetivos y acciones de sprint, clasificación y plan de acción. La búsqueda compara el fragmento de texto en el mismo orden.
+Escribe directamente en el campo superior para ver los resultados al instante. Abre un registro o vacía el campo para volver a la página anterior. **Esc** dentro del campo también lo vacía.
 
-Si no ves un registro, prueba con una sola palabra y revisa Archivo o Papelera. Para buscar instrucciones usa el buscador que está dentro de Ayuda y guías.
+El buscador incluye título, contenido, proyecto, persona, etiquetas, subtareas, rol, tecnologías, referencias, decisiones, objetivos y acciones de sprint, clasificación y plan de acción. Compara el fragmento en el mismo orden. Prueba con una sola palabra si no encuentras el resultado. Revisa Archivo y Papelera por separado. Para buscar instrucciones usa el buscador dentro de Ayuda y guías.

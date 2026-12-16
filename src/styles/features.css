@@ -38,8 +38,8 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   dialog[open],
-  .content > .heading,
-  .content > .panel,
+  .route-view > .heading,
+  .route-view > .panel,
   .quick-grid {
     animation: appear 0.2s ease-out;
   }
@@ -481,7 +481,7 @@
   .quick-grid :is(button, a) {
     font-size: 13px;
   }
-  .content > .heading .quick select {
+  .route-view > .heading .quick select {
     width: 100%;
   }
   .editor .dialog-body > .panel-head h2 {

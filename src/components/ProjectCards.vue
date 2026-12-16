@@ -9,7 +9,7 @@ const store = useDaily();
 const cards = computed(() =>
   props.rows.map((project) => {
     const tasks = store.projectTasks.get(project.id) ?? [];
-    return projectStats(project, tasks, store.today);
+    return projectStats(project, tasks, store.today, store.index);
   })
 );
 </script>
@@ -33,6 +33,7 @@ const cards = computed(() =>
         <progress :value="c.progress" max="100" :aria-label="'Avance de ' + c.project.title" />
         <small
           >{{ c.people }} {{ c.people === 1 ? 'persona asignada' : 'personas asignadas' }}
+          <span class="late" v-if="c.blocked"> · {{ c.blocked }} con bloqueo</span>
           <span class="late" v-if="c.late">
             · {{ c.late }} {{ c.late === 1 ? 'vencida' : 'vencidas' }}</span
           ></small

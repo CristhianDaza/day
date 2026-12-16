@@ -1,4 +1,4 @@
-import { active, entry, day, pending, taskState, type Entry, type WorkLog } from './model.ts';
+import { active, entry, day, pending, isBlocked, type Entry, type WorkLog } from './model.ts';
 import { dateAfter, oneOnOne } from './workflow.ts';
 
 export function makeTemplate(): Entry {
@@ -62,7 +62,12 @@ export function teamTasks(items: Entry[], project = '') {
     return !x.meetingId || !!(origin && !oneOnOne(origin) && !origin.excludeDaily);
   });
 }
-export function workload(tasks: Entry[], people: Entry[], today: string) {
+export function workload(
+  tasks: Entry[],
+  people: Entry[],
+  today: string,
+  index = new Map(tasks.map((x) => [x.id, x]))
+) {
   const groups = new Map<string, Entry[]>(people.map((p) => [p.id, []]));
   for (const x of tasks.filter(pending)) {
     const key = groups.has(x.person) ? x.person : '';
@@ -75,7 +80,7 @@ export function workload(tasks: Entry[], people: Entry[], today: string) {
     rows,
     person: people.find((x) => x.id === id),
     late: rows.filter((x) => x.date < today).length,
-    blocked: rows.filter((x) => taskState(x) === 'Bloqueada').length,
+    blocked: rows.filter((x) => isBlocked(x, index)).length,
     estimate: rows.reduce((total, x) => total + Number(x.estimate || 0), 0),
     unknown: rows.filter((x) => !x.estimate).length,
   })).sort((a, b) => b.rows.length - a.rows.length);

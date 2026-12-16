@@ -12,7 +12,12 @@ const project = computed(() => store.projects.find((x) => x.id === route.params.
 const stats = computed(
   () =>
     project.value &&
-    projectStats(project.value, store.projectTasks.get(project.value.id) ?? [], store.today)
+    projectStats(
+      project.value,
+      store.projectTasks.get(project.value.id) ?? [],
+      store.today,
+      store.index
+    )
 );
 const groups = computed(() =>
   (['Tarea', 'Reunión', 'Nota'] as const).map((kind, i) => ({

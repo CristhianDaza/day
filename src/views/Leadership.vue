@@ -17,7 +17,7 @@ const people = computed(() =>
       tasks.value.some((t) => t.person === p.id)
   )
 );
-const rows = computed(() => workload(tasks.value, people.value, store.today));
+const rows = computed(() => workload(tasks.value, people.value, store.today, store.index));
 const max = computed(() => Math.max(1, ...rows.value.map((r) => r.rows.length)));
 const types = ['Riesgo', 'Deuda técnica'] as const;
 const showAll = ref(false);

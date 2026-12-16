@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useDaily } from './daily';
 import { draftKey } from '../services/records';
 import { notifyDevice } from '../services/notifications';
-import { active, pending } from '../model';
+import { active, pending, isBlocked, type Entry } from '../model';
 import {
   newSession,
   pauseSession,
@@ -95,6 +95,25 @@ export const useFocus = defineStore('focus', () => {
     now.value = Date.now();
     session.value = newSession(mode.value, taskId.value, duration, now.value);
   }
+  function quickStart(item: Entry) {
+    const current = store.index.get(item.id);
+    if (
+      session.value ||
+      saving.value ||
+      !current ||
+      !active(current) ||
+      !pending(current) ||
+      current.kind !== 'Tarea' ||
+      isBlocked(current, store.index)
+    )
+      return;
+    taskId.value = item.id;
+    mode.value = 'Pomodoro';
+    if (!Number.isInteger(minutes.value) || minutes.value < 1 || minutes.value > 180)
+      minutes.value = 25;
+    start();
+    if (session.value) store.notify('Pomodoro iniciado · ' + minutes.value + ' min');
+  }
   function toggle() {
     const current = session.value;
     if (!current || saving.value || finished.value) return;
@@ -152,6 +171,7 @@ export const useFocus = defineStore('focus', () => {
     finished,
     clock,
     start,
+    quickStart,
     tick,
     toggle,
     finish,

@@ -2,6 +2,10 @@
 
 El estado superior indica si Daily está conectando, guardando o esperando para sincronizar. Para trabajar sin red prepara el dispositivo antes de desconectarte.
 
+## Comprueba el estado
+
+Toca el icono superior para leer el estado en pantallas pequeñas. La nube verde con una marca indica **Sincronizado**. El indicador de espera aparece al conectar o guardar. Si ves **Pendiente de sincronizar**, conserva la pestaña abierta y comprueba la red. **Sin conexión** indica que no hay red. Si aparece un conflicto o error, revisa el aviso y recupera los cambios antes de salir. El monitor identifica la demo local.
+
 ## Conservar una copia local
 
 1. En un dispositivo personal inicia sesión y espera a que los datos estén sincronizados. Termina las sesiones de enfoque.

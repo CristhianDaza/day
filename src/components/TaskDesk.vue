@@ -3,6 +3,8 @@ import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import {
   LayoutList,
+  SlidersHorizontal,
+  ChevronDown,
   Columns3,
   CalendarDays,
   Plus,
@@ -10,7 +12,7 @@ import {
   Clock3,
   Link2,
 } from 'lucide-vue-next';
-import { taskState, taskStates, type TaskState, type Entry } from '../model';
+import { isBlocked, taskState, taskStates, type TaskState, type Entry } from '../model';
 import { useTaskCreation } from '../composables/useTaskCreation';
 import { useDaily } from '../stores/daily';
 import RecordList from './RecordList.vue';
@@ -30,6 +32,8 @@ const drag = ref(''),
 function filter(key: string, value: string) {
   void router.replace({ query: { ...route.query, [key]: value || undefined } });
 }
+const filtersOpen = ref(false);
+const filterCount = computed(() => filters.value.filter((f) => route.query[f.name]).length);
 const tags = computed(() => [...new Set(store.current.flatMap((x) => x.tags ?? []))].sort());
 const filters = computed(() => [
   {
@@ -48,7 +52,11 @@ const filters = computed(() => [
     values: ['Alta', 'Media', 'Baja'].map((x) => [x, x]),
   },
   { name: 'etiqueta', label: 'Todas las etiquetas', values: tags.value.map((x) => [x, x]) },
-  { name: 'flujo', label: 'Todos los estados', values: taskStates.map((x) => [x, x]) },
+  {
+    name: 'flujo',
+    label: 'Todos los estados',
+    values: [['bloqueos', 'Con bloqueo'], ...taskStates.map((x) => [x, x])],
+  },
 ]);
 const tasks = computed(() => {
   const { proyecto, persona, prioridad, etiqueta, flujo } = route.query;
@@ -58,7 +66,7 @@ const tasks = computed(() => {
       (!persona || (persona === 'sin' ? !x.person : x.person === persona)) &&
       (!prioridad || x.priority === prioridad) &&
       (!etiqueta || x.tags?.includes(String(etiqueta))) &&
-      (!flujo || taskState(x) === flujo)
+      (!flujo || (flujo === 'bloqueos' ? isBlocked(x, store.index) : taskState(x) === flujo))
   );
 });
 const columns = computed(() =>
@@ -98,7 +106,15 @@ function drop(state: TaskState) {
       </div>
       <small>{{ tasks.length }} de {{ rows.length }} tareas</small>
     </div>
-    <div class="task-filters">
+    <button
+      class="secondary filter-switch"
+      :aria-expanded="filtersOpen"
+      aria-controls="task-options"
+      @click="filtersOpen = !filtersOpen"
+    >
+      <SlidersHorizontal /> Filtros {{ filterCount ? ' · ' + filterCount : '' }} <ChevronDown />
+    </button>
+    <div id="task-options" class="task-filters" :class="{ opened: filtersOpen }">
       <select
         v-for="f in filters"
         :key="f.name"
@@ -174,6 +190,9 @@ function drop(state: TaskState) {
             <small v-if="col.state === 'Bloqueada' && x.blocker" class="late">{{
               x.blocker
             }}</small>
+            <small v-if="x.dependency && !store.index.get(x.dependency)?.done" class="late"
+              >Dependencia pendiente</small
+            >
             <span v-if="x.tags?.length" class="chips"
               ><small v-for="tag in x.tags" :key="tag">{{ tag }}</small></span
             >

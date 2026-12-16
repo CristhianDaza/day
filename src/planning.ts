@@ -5,7 +5,7 @@ import {
   scheduled,
   entry,
   completedOn,
-  taskState,
+  isBlocked,
   type Entry,
 } from './model.ts';
 import { dateAfter, oneOnOne } from './workflow.ts';
@@ -182,7 +182,8 @@ export function weeklyStats(
   const completed = tasks.filter((x) => days.some((d) => completedOn(x, d)));
   const meetings = current.filter((x) => x.kind === 'Reunión' && days.includes(x.date));
   const held = meetings.filter((x) => x.done);
-  const blocked = tasks.filter((x) => taskState(x) === 'Bloqueada');
+  const index = new Map(items.map((x) => [x.id, x]));
+  const blocked = tasks.filter((x) => isBlocked(x, index));
   const late = tasks.filter((x) => pending(x) && x.date < today);
   const agreements = tasks.filter((x) => pending(x) && x.meetingId);
   const bars = days.map((d) => ({

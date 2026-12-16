@@ -173,6 +173,13 @@ export function setTaskState(x: Entry, value: TaskState, now = Date.now()): Entr
 export function pending(item: Entry) {
   return !item.done && item.meetingState !== 'Cancelada' && item.taskState !== 'Cancelada';
 }
+export function isBlocked(task: Entry, index: ReadonlyMap<string, Entry>) {
+  return (
+    task.kind === 'Tarea' &&
+    pending(task) &&
+    (taskState(task) === 'Bloqueada' || (!!task.dependency && !index.get(task.dependency)?.done))
+  );
+}
 export function byDate(a: Entry, b: Entry) {
   return (
     Number(a.done) - Number(b.done) ||

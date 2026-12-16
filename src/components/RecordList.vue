@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
-import { Check, Star, RotateCcw, Trash2, CalendarDays, LoaderCircle } from 'lucide-vue-next';
-import { scheduled, meetingState, taskState, pending, type Entry } from '../model';
+import { useFocus } from '../stores/focus';
+import { Play, Check, Star, RotateCcw, Trash2, CalendarDays, LoaderCircle } from 'lucide-vue-next';
+import { isBlocked, scheduled, meetingState, taskState, pending, type Entry } from '../model';
 import { durationText, totalTime } from '../productivity';
 import { sectionFor } from '../navigation';
 import { useDaily } from '../stores/daily';
@@ -10,8 +11,10 @@ const props = defineProps<{
   rows: Entry[];
   timeline?: boolean;
   simple?: boolean;
+  quickFocus?: boolean;
   empty?: string;
 }>();
+const focus = useFocus();
 const store = useDaily(),
   router = useRouter();
 const removing = ref<Entry>(),
@@ -111,11 +114,35 @@ async function purge() {
           <span v-if="x.kind === 'Tarea' && !simple" class="status" :data-state="taskState(x)">{{
             taskState(x)
           }}</span>
+          <small
+            v-if="x.dependency && x.taskState !== 'Bloqueada' && isBlocked(x, store.index)"
+            class="late"
+            >Dependencia pendiente</small
+          >
           <span v-if="x.kind === 'Tarea'" :class="['priority', x.priority]">{{ x.priority }}</span>
           <span v-if="x.date" :class="{ late: x.date < store.today && pending(x) }"
             ><CalendarDays />{{ date(x) }} {{ x.time }}</span
           >
         </span>
+      </button>
+      <button
+        v-if="
+          (quickFocus || !simple) &&
+          x.kind === 'Tarea' &&
+          !x.archived &&
+          !x.deletedAt &&
+          pending(x) &&
+          !isBlocked(x, store.index) &&
+          !focus.session
+        "
+        class="icon start-task"
+        :class="{ subtle: !quickFocus }"
+        :title="'Iniciar Pomodoro · ' + x.title"
+        :aria-label="'Iniciar Pomodoro para ' + x.title"
+        :disabled="store.pending.has(x.id)"
+        @click="focus.quickStart(x)"
+      >
+        <Play />
       </button>
       <template v-if="x.deletedAt || x.archived">
         <button

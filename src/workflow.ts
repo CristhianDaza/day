@@ -1,5 +1,6 @@
 import {
   active,
+  isBlocked,
   byDate,
   completedOn,
   day,
@@ -132,11 +133,16 @@ export function agreementTask(meeting: Entry, step: Step, date: string): Entry {
     excludeDaily: oneOnOne(meeting),
   };
 }
-export function projectStats(project: Entry, tasks: Entry[], today: string) {
+export function projectStats(
+  project: Entry,
+  tasks: Entry[],
+  today: string,
+  index = new Map(tasks.map((x) => [x.id, x]))
+) {
   const planned = tasks.filter((x) => taskState(x) !== 'Cancelada');
   const complete = planned.filter((x) => x.done).length;
   const late = planned.filter((x) => pending(x) && x.date < today).length;
-  const blocked = planned.filter((x) => taskState(x) === 'Bloqueada').length;
+  const blocked = planned.filter((x) => isBlocked(x, index)).length;
   const members = [
     ...new Set([...(project.members ?? []), ...tasks.map((x) => x.person).filter(Boolean)]),
   ];
@@ -151,9 +157,22 @@ export function projectStats(project: Entry, tasks: Entry[], today: string) {
     progress: planned.length ? Math.round((100 * complete) / planned.length) : 0,
   };
 }
-export function dailyReport(items: Entry[], today: string, project = '') {
+export function previousWorkday(today: string) {
+  const weekday = new Date(today + 'T12:00').getDay();
+  return dateAfter(today, weekday === 1 ? -3 : weekday === 0 ? -2 : -1);
+}
+export function dailyReport(
+  items: Entry[],
+  today: string,
+  project = '',
+  since = dateAfter(today, -1)
+) {
   const all = new Map(items.map((x) => [x.id, x]));
   const yesterday = dateAfter(today, -1);
+  const days = [yesterday];
+  if (since === previousWorkday(today)) {
+    while (days[0] > since) days.unshift(dateAfter(days[0], -1));
+  }
   const visible = items
     .filter(
       (x) =>
@@ -169,13 +188,9 @@ export function dailyReport(items: Entry[], today: string, project = '') {
     const meeting = all.get(id);
     return !meeting || oneOnOne(meeting);
   }
-  const finished = visible.filter((x) => completedOn(x, yesterday));
+  const finished = visible.filter((x) => days.some((date) => completedOn(x, date)));
   const open = visible.filter(pending);
-  const blockers = open.filter(
-    (x) =>
-      x.kind === 'Tarea' &&
-      (taskState(x) === 'Bloqueada' || (x.dependency && !all.get(x.dependency)?.done))
-  );
+  const blockers = open.filter((x) => isBlocked(x, all));
   const blocked = new Set(blockers.map((x) => x.id));
   const plan = open.filter(
     (x) =>
@@ -186,7 +201,14 @@ export function dailyReport(items: Entry[], today: string, project = '') {
   );
   const title = (x: Entry) => (x.kind === 'Reunión' && x.time ? x.time + ' · ' + x.title : x.title);
   return [
-    { label: '¿Qué hice ayer?', lines: finished.map(title), empty: 'Sin cierres registrados.' },
+    {
+      label:
+        days.length === 1
+          ? '¿Qué hice ayer?'
+          : 'Avances desde el ' + days[0].split('-').reverse().join('/'),
+      lines: finished.map(title),
+      empty: 'Sin cierres registrados.',
+    },
     { label: '¿Qué haré hoy?', lines: plan.map(title), empty: 'Sin actividades previstas.' },
     {
       label: '¿Qué me bloquea?',

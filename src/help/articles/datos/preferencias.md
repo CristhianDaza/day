@@ -6,6 +6,7 @@ Pulsa tu perfil al pie del menú para abrir Preferencias. Los ajustes visuales s
 
 - Escribe el **Nombre para mostrar** y pulsa **Guardar nombre**. Cambia el saludo y las iniciales de la cuenta.
 - En **Tema**, elige Oscuro, Claro o Sistema para seguir la apariencia del dispositivo.
+- En **Hoy**, abre **Personalizar** para cambiar tu jornada y ordenar u ocultar bloques. Puedes fijar páginas y plegar grupos directamente desde el menú.
 - Activa **Vista compacta** para reducir espacios y ver más registros.
 
 ## Notificaciones del sistema

@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { Pencil, ChevronLeft, Plus, MessagesSquare } from 'lucide-vue-next';
-import { byDate, pending, taskState, type Kind } from '../model';
+import { byDate, pending, isBlocked, type Kind } from '../model';
 import { fromTemplate, oneOnOne } from '../workflow';
 import { useDaily } from '../stores/daily';
 import RecordList from '../components/RecordList.vue';
@@ -13,7 +13,7 @@ const related = computed(() =>
   store.current.filter((x) => x.person === route.params.id).sort(byDate)
 );
 const tasks = computed(() => related.value.filter((x) => x.kind === 'Tarea'));
-const blocked = computed(() => tasks.value.filter((x) => taskState(x) === 'Bloqueada'));
+const blocked = computed(() => tasks.value.filter((x) => isBlocked(x, store.index)));
 const meetings = computed(() => related.value.filter(oneOnOne));
 const agreementStatus = computed(() => {
   const status = new Map<string, boolean>();
@@ -92,7 +92,8 @@ function schedule() {
         }}</RouterLink>
       </div>
       <button v-for="x in blocked" :key="x.id" class="link origin" @click="store.edit(x)">
-        {{ x.title }} · {{ x.blocker || 'Bloqueada' }}
+        {{ x.title }} ·
+        {{ x.taskState === 'Bloqueada' ? x.blocker || 'Bloqueada' : 'Dependencia pendiente' }}
       </button>
       <details v-if="person.goals || person.strengths || person.privateNotes" class="extra">
         <summary>Desarrollo y notas privadas</summary>

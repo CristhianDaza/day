@@ -1,18 +1,30 @@
 # Hoy y el progreso del día
 
-Usa Hoy para decidir qué atender primero. Los contadores son accesos directos a las listas filtradas.
+Abre Hoy para decidir por dónde empezar. Pulsa Preparar mi Daily para redactar el resumen o Personalizar para elegir qué quieres tener a la vista.
 
-## Cómo leer los números
+## Organiza tu pantalla
 
-- **Pendientes** incluye tareas abiertas que vencen hoy o ya vencieron. **Vencidas** es una parte de ese total.
+1. En **Personalizar**, define el inicio y el fin de tu jornada en hora local. El horario inicial va de 08:00 a 17:00. El fin debe ser posterior al inicio del mismo día.
+2. Marca los bloques que quieres ver y usa las flechas para subirlos o bajarlos. Deja al menos uno visible. Los seguimientos y las reuniones por cerrar aparecen solo si hay pendientes.
+3. Pulsa **Aplicar** para guardar la selección en este navegador. **Restablecer** recupera el horario, el orden y los bloques iniciales cuando pulses **Aplicar**. Cerrar sin aplicar conserva la configuración anterior.
+4. Puedes ocultar **Primeros pasos** con la X y consultar el recorrido en **Ayuda y guías**.
+
+## Decide qué atender
+
+- **Prioridades** muestra la cuenta regresiva hasta la próxima reunión abierta de hoy. Pulsa su título para abrirla. Revisa los enlaces a bloqueos de hoy, vencidas, seguimientos y reuniones por cerrar. Una misma tarea puede estar vencida y bloqueada.
+- **Mi enfoque** propone hasta tres tareas disponibles para hoy. Prioriza las vencidas y después la prioridad y la fecha. Excluye las bloqueadas y las que esperan otra tarea. Usa el botón de reproducción para iniciar un Pomodoro y abre el reloj superior para pausarlo o registrar el tiempo.
+- **Agenda de hoy** permite completar reuniones abiertas. Cambia a **Línea de tiempo** para ver también las reuniones finalizadas, los tiempos registrados, la hora actual y los espacios libres de la jornada. Selecciona un registro para abrirlo. Los minutos manuales se muestran a la hora de registro.
+
+## Cómo se calcula el tiempo disponible
+
+Daily cuenta desde el inicio de la jornada o desde ahora, lo que ocurra más tarde. Resta las reuniones abiertas de hoy con hora, recorta los tramos fuera del horario y cuenta los cruces una sola vez. Una reunión sin duración ocupa 30 minutos. Abre **Ver tiempos libres** para consultar los intervalos.
+
+El trabajo estimado suma lo que falta de todas las tareas disponibles para hoy, incluidas las vencidas. Se resta el tiempo ya registrado en cada una, sin bajar de cero. Los bloqueos y las tareas sin estimación no consumen ese margen. Antes de asumir más trabajo revisa cuántas faltan por estimar. Es una referencia de tu lista completa, incluso si hay tareas asignadas a otras personas.
+
+## Cómo leer los indicadores
+
+- **Pendientes** incluye las tareas abiertas que vencen hoy o ya vencieron. **Vencidas** es parte de ese total.
 - **Reuniones de hoy** muestra las abiertas de hoy, salvo las pendientes de seguimiento.
-- **Completadas hoy** cuenta cierres de tareas de hoy aunque vencieran otro día.
+- **Completadas hoy** cuenta los cierres de tareas de hoy aunque vencieran otro día.
 
-El porcentaje divide las completadas hoy entre esas mismas tareas y las pendientes. Si tienes dos completadas y tres pendientes, el progreso es del 40 %. Las reuniones no intervienen en el cálculo.
-
-## Ordena tu mañana
-
-1. Revisa **Mi enfoque**. Esta lista es independiente del temporizador de Enfoque. Destaca hasta tres tareas, primero las vencidas y luego por prioridad y fecha. Abre una para cambiar la planificación.
-2. Consulta la agenda y las reuniones por cerrar. Desde los botones de cada bloque puedes agregar registros o ver la lista completa.
-3. Revisa los seguimientos de personas y objetivos que ya llegaron a su fecha. Abre la ficha para actualizar el siguiente paso.
-4. Usa **Preparar mi Daily** para redactar tu resumen. Más abajo encontrarás proyectos activos y hasta tres notas recientes.
+Pulsa cada indicador para abrir el listado correspondiente. El porcentaje divide las completadas hoy entre esas mismas tareas y las pendientes. Con dos completadas y tres pendientes el progreso es del 40 %. Las reuniones quedan fuera del cálculo.

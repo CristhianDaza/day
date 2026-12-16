@@ -188,3 +188,43 @@ fieldset .actions .primary {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+@media (min-width: 901px) {
+  dialog.entry-panel:not(.expanded) {
+    position: fixed;
+    inset: 0 0 0 auto;
+    margin: 0;
+    border-radius: 18px 0 0 18px;
+    height: 100dvh;
+    max-height: 100dvh;
+    width: min(680px, 72vw);
+    scroll-padding-block: 80px 96px;
+    overscroll-behavior: contain;
+  }
+  dialog.entry-panel:not(.expanded)::backdrop {
+    backdrop-filter: none;
+    background: rgba(7, 9, 22, 0.38);
+  }
+  .entry-panel .dialog-body {
+    min-height: 100%;
+  }
+  .entry-panel .dialog-body > .panel-head {
+    position: sticky;
+    top: -12px;
+    z-index: 4;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 12px;
+  }
+}
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
+  dialog.entry-panel[open]:not(.expanded) {
+    animation: slide-panel 0.2s ease-out;
+  }
+  @keyframes slide-panel {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
+}

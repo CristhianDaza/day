@@ -1,6 +1,12 @@
 <script setup lang="ts">
+import DayTimeline from '../components/DayTimeline.vue';
+import TodaySettings from '../components/TodaySettings.vue';
+import { useLocalSettings } from '../composables/useLocalSettings';
+import { dayPlan, defaultDashboard, readDashboard } from '../today';
+import { durationText } from '../productivity';
+import { duration } from '../planning';
 import Welcome from '../help/Welcome.vue';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import {
   ArrowRight,
   Plus,
@@ -12,6 +18,10 @@ import {
   FolderKanban,
   CalendarClock,
   Flag,
+  AlarmClock,
+  TriangleAlert,
+  Users,
+  ChevronRight,
 } from 'lucide-vue-next';
 import RecordList from '../components/RecordList.vue';
 import ProjectCards from '../components/ProjectCards.vue';
@@ -31,6 +41,7 @@ const greeting = computed(() => {
   const hour = new Date(store.now).getHours();
   return hour < 12 ? 'Buenos días' : hour < 18 ? 'Buenas tardes' : 'Buenas noches';
 });
+const timeline = ref(false);
 const stats = computed(() => [
   {
     label: 'Pendientes',
@@ -57,17 +68,19 @@ const stats = computed(() => [
     url: '/tareas?estado=finalizadas',
   },
 ]);
-const focus = computed(() => {
-  const rank = (p: string) => ['Alta', 'Media', 'Baja'].indexOf(p);
-  return [...store.summary.tasks]
-    .sort(
-      (a, b) =>
-        Number(b.date < store.today) - Number(a.date < store.today) ||
-        rank(a.priority) - rank(b.priority) ||
-        a.date.localeCompare(b.date)
-    )
-    .slice(0, 3);
-});
+const { settings, error } = useLocalSettings('dashboard.v1', defaultDashboard, readDashboard);
+const plan = computed(() =>
+  dayPlan(
+    store.summary.tasks,
+    store.summary.meetings,
+    store.index,
+    store.now,
+    settings.value.start,
+    settings.value.end
+  )
+);
+const minutes = (n: number) => (n === 0 ? '0 min' : durationText(n * 60));
+const time = (n: number) => new Date(n).toTimeString().slice(0, 5);
 const followUps = computed(() =>
   store.people
     .map((p) => ({
@@ -82,6 +95,27 @@ const followUps = computed(() =>
     .filter((p) => p.followUp && p.followUp <= store.today)
     .sort((a, b) => a.followUp.localeCompare(b.followUp))
 );
+const visible = computed(() =>
+  settings.value.order.filter((id) => {
+    if (settings.value.hidden.includes(id)) return false;
+    if (id === 'team') return followUps.value.length > 0;
+    if (id === 'reviews') return store.summary.followUps.length > 0;
+    return true;
+  })
+);
+// A single card before a full-width block should fill its row.
+const wideCards = computed(() => {
+  const result = new Set<string>();
+  let unpaired: string | undefined;
+  for (const id of visible.value) {
+    if (['stats', 'projects', 'notes'].includes(id)) {
+      if (unpaired) result.add(unpaired);
+      unpaired = undefined;
+    } else unpaired = unpaired ? undefined : id;
+  }
+  if (unpaired) result.add(unpaired);
+  return result;
+});
 const notes = computed(() =>
   store.current
     .filter((x) => x.kind === 'Nota' && !x.sprint && !x.inbox && !x.blueprint)
@@ -112,83 +146,196 @@ const notes = computed(() =>
       <strong>{{ store.summary.progress }}%</strong>
     </div>
   </section>
-  <div class="stats">
-    <RouterLink v-for="stat in stats" :key="stat.label" :to="stat.url" class="panel stat">
-      <span class="type-icon"><component :is="stat.icon" /></span>
-      <div>
-        <strong>{{ stat.total }}</strong><small>{{ stat.label }}</small>
-      </div>
-    </RouterLink>
-  </div>
-  <div class="standup-link">
+
+  <div class="today-tools">
     <RouterLink class="link" to="/daily">Preparar mi Daily <ArrowRight /></RouterLink>
-    <RouterLink
-      v-if="store.summary.tasks.some((x) => x.taskState === 'Bloqueada')"
-      class="link"
-      to="/tareas?flujo=Bloqueada"
-      >Ver bloqueos <ArrowRight
-    /></RouterLink>
+    <TodaySettings v-model="settings" />
   </div>
+  <p v-if="error" role="alert">No se pudo guardar la organización de Hoy en este navegador.</p>
   <Welcome />
   <div class="dashboard">
-    <article class="panel">
-      <div class="panel-head">
-        <h2><Flag />Mi enfoque</h2>
-        <RouterLink class="link" to="/tareas?estado=hoy">Ver todas <ArrowRight /></RouterLink>
+    <template v-for="id in visible" :key="id">
+      <div class="stats full" v-if="id === 'stats'">
+        <RouterLink v-for="stat in stats" :key="stat.label" :to="stat.url" class="panel stat">
+          <span class="type-icon"><component :is="stat.icon" /></span>
+          <div>
+            <strong>{{ stat.total }}</strong><small>{{ stat.label }}</small>
+          </div>
+        </RouterLink>
       </div>
-      <RecordList :rows="focus" simple empty="No tienes tareas pendientes para hoy." />
-      <button class="add" @click="store.create('Tarea')"><Plus />Agregar tarea</button>
-    </article>
-    <article class="panel">
-      <div class="panel-head">
-        <h2><CalendarClock />Agenda de hoy</h2>
-        <RouterLink class="link" to="/reuniones">Ver todas <ArrowRight /></RouterLink>
-      </div>
-      <RecordList
-        :rows="store.summary.meetings"
-        timeline
-        simple
-        empty="No tienes más reuniones para hoy."
-      />
-      <button class="add" @click="store.create('Reunión')"><Plus />Agregar reunión</button>
-    </article>
-  </div>
-  <article class="panel follow" v-if="followUps.length">
-    <div class="panel-head">
-      <h2>Seguimientos del equipo</h2>
-      <RouterLink class="link" to="/equipo">Ver equipo <ArrowRight /></RouterLink>
-    </div>
-    <div class="chips">
-      <RouterLink v-for="p in followUps" :key="p.id" :to="'/equipo/' + p.id"
-        >{{ p.title }} · {{ p.followUp?.split('-').reverse().join('/') }}</RouterLink
+
+      <article
+        class="panel priorities"
+        v-else-if="id === 'priorities'"
+        :class="{ full: wideCards.has(id) }"
       >
-    </div>
-  </article>
-  <article class="panel follow" v-if="store.summary.followUps.length">
-    <div class="panel-head">
-      <h2><Clock3 />Reuniones por cerrar</h2>
-      <RouterLink class="link" to="/reuniones?estado=anteriores"
-        >Ver todas <ArrowRight
-      /></RouterLink>
-    </div>
-    <RecordList :rows="store.summary.followUps.slice(0, 3)" simple />
-  </article>
-  <div class="panel-head block-head">
-    <h2><FolderKanban />Proyectos activos</h2>
-    <RouterLink class="link" to="/proyectos">Ver todos <ArrowRight /></RouterLink>
-  </div>
-  <ProjectCards v-if="store.projects.length" :rows="store.projects.slice(0, 3)" />
-  <button v-else class="secondary" @click="store.create('Proyecto')"><Plus />Crear proyecto</button>
-  <div class="panel-head block-head">
-    <h2><NotebookPen />Notas recientes</h2>
-    <RouterLink class="link" to="/notas">Ver todas <ArrowRight /></RouterLink>
-  </div>
-  <div class="notes">
-    <button class="note panel" v-for="x in notes" :key="x.id" @click="store.edit(x)">
-      <strong>{{ x.title }}</strong><small>{{
-        x.details || store.index.get(x.project)?.title || 'Sin detalles'
-      }}</small>
-    </button>
-    <button class="new-note" @click="store.create('Nota')"><Plus />Agregar nota</button>
+        <div class="panel-head">
+          <h2><ListTodo />Prioridades</h2>
+        </div>
+        <button v-if="plan.next" class="next-event" @click="store.edit(plan.next)">
+          <AlarmClock /><span
+            ><small
+              >{{ plan.countdown ? 'En ' + minutes(plan.countdown) : 'Ahora' }} ·
+              {{ plan.next.time }} · {{ minutes(duration(plan.next)) }}</small
+            ><strong>{{ plan.next.title }}</strong></span
+          ><ChevronRight />
+        </button>
+        <p v-else>Sin más reuniones programadas para hoy.</p>
+        <RouterLink
+          v-if="plan.blocked"
+          class="priority-action"
+          to="/tareas?estado=hoy&flujo=bloqueos"
+          ><TriangleAlert />Ver bloqueos <b>{{ plan.blocked }}</b><ChevronRight
+        /></RouterLink>
+        <RouterLink
+          v-if="store.summary.late.length"
+          class="priority-action"
+          to="/tareas?estado=vencidas"
+          ><Clock3 />Revisar vencidas <b>{{ store.summary.late.length }}</b><ChevronRight
+        /></RouterLink>
+        <RouterLink v-if="followUps.length" class="priority-action" to="/liderazgo"
+          ><Users />Seguimientos del equipo <b>{{ followUps.length }}</b><ChevronRight
+        /></RouterLink>
+        <RouterLink
+          v-if="store.summary.followUps.length"
+          class="priority-action"
+          to="/reuniones?estado=anteriores"
+          ><CalendarClock />Cerrar reuniones
+          <b>{{ store.summary.followUps.length }}</b><ChevronRight
+        /></RouterLink>
+        <p
+          v-if="
+            !followUps.length &&
+            !plan.blocked &&
+            !store.summary.late.length &&
+            !store.summary.followUps.length
+          "
+          class="all-clear"
+        >
+          <CircleCheckBig />Sin alertas pendientes
+        </p>
+      </article>
+      <article
+        v-else-if="id === 'capacity'"
+        class="panel capacity"
+        :class="{ full: wideCards.has(id) }"
+      >
+        <div class="panel-head">
+          <h2><Clock3 />Tiempo disponible</h2>
+          <small>{{ settings.start }} – {{ settings.end }}</small>
+        </div>
+        <div class="budget">
+          <div>
+            <strong>{{ minutes(plan.available) }}</strong><small>Libres hoy</small>
+          </div>
+          <div>
+            <strong>{{ minutes(plan.estimated) }}</strong><small>Trabajo estimado</small>
+          </div>
+        </div>
+        <div class="budget-track">
+          <span
+            :class="{ over: plan.estimated > plan.available }"
+            :style="{
+              width: Math.min(100, (plan.estimated / Math.max(1, plan.available)) * 100) + '%',
+            }"
+          />
+        </div>
+        <p v-if="plan.estimated > plan.available" class="late">
+          Faltan {{ minutes(plan.estimated - plan.available) }} para cubrir lo estimado.
+        </p>
+        <p v-else-if="!plan.available">No quedan espacios libres en la jornada.</p>
+        <p v-else>Margen de {{ minutes(plan.available - plan.estimated) }} tras lo estimado.</p>
+        <small v-if="plan.unknown"
+          >Sin estimar · {{ plan.unknown }} {{ plan.unknown === 1 ? 'tarea' : 'tareas' }} fuera del
+          cálculo.</small
+        >
+        <details v-if="plan.slots.length">
+          <summary>Ver tiempos libres · {{ plan.slots.length }}</summary>
+          <div class="chips">
+            <small v-for="slot in plan.slots" :key="slot.start"
+              >{{ time(slot.start) }} – {{ time(slot.end) }}</small
+            >
+          </div>
+        </details>
+      </article>
+      <article v-else-if="id === 'focus'" class="panel" :class="{ full: wideCards.has(id) }">
+        <div class="panel-head">
+          <h2><Flag />Mi enfoque</h2>
+          <RouterLink class="link" to="/tareas?estado=hoy">Ver todas <ArrowRight /></RouterLink>
+        </div>
+        <RecordList :rows="plan.focus" quick-focus simple empty="No hay tareas listas para hoy." />
+        <button class="add" @click="store.create('Tarea')"><Plus />Agregar tarea</button>
+      </article>
+      <article v-else-if="id === 'agenda'" class="panel" :class="{ full: wideCards.has(id) }">
+        <div class="panel-head">
+          <h2><CalendarClock />Agenda de hoy</h2>
+          <RouterLink class="link" to="/reuniones?estado=hoy">Ver todas <ArrowRight /></RouterLink>
+        </div>
+        <div class="view-switch agenda-switch" role="group" aria-label="Vista de agenda">
+          <button :aria-pressed="!timeline" @click="timeline = false">Reuniones</button>
+          <button :aria-pressed="timeline" @click="timeline = true">Línea de tiempo</button>
+        </div>
+        <DayTimeline v-if="timeline" :slots="plan.slots" />
+        <RecordList
+          v-else
+          :rows="store.summary.meetings"
+          timeline
+          simple
+          empty="No tienes más reuniones para hoy."
+        />
+        <button class="add" @click="store.create('Reunión')"><Plus />Agregar reunión</button>
+      </article>
+      <article class="panel follow" v-else-if="id === 'team'" :class="{ full: wideCards.has(id) }">
+        <div class="panel-head">
+          <h2>Seguimientos del equipo</h2>
+          <RouterLink class="link" to="/equipo">Ver equipo <ArrowRight /></RouterLink>
+        </div>
+        <div class="chips">
+          <RouterLink v-for="p in followUps" :key="p.id" :to="'/equipo/' + p.id"
+            >{{ p.title }} · {{ p.followUp?.split('-').reverse().join('/') }}</RouterLink
+          >
+        </div>
+      </article>
+      <article
+        class="panel follow"
+        v-else-if="id === 'reviews'"
+        :class="{ full: wideCards.has(id) }"
+      >
+        <div class="panel-head">
+          <h2><Clock3 />Reuniones por cerrar</h2>
+          <RouterLink class="link" to="/reuniones?estado=anteriores"
+            >Ver todas <ArrowRight
+          /></RouterLink>
+        </div>
+        <RecordList :rows="store.summary.followUps.slice(0, 3)" simple />
+      </article>
+      <section v-else-if="id === 'projects'" class="full">
+        <div class="panel-head block-head">
+          <h2><FolderKanban />Proyectos activos</h2>
+          <RouterLink class="link" to="/proyectos">Ver todos <ArrowRight /></RouterLink>
+        </div>
+        <ProjectCards v-if="store.projects.length" :rows="store.projects.slice(0, 3)" />
+        <button v-else class="secondary" @click="store.create('Proyecto')">
+          <Plus />Crear proyecto
+        </button>
+      </section>
+      <section v-else-if="id === 'notes'" class="full">
+        <div class="panel-head block-head">
+          <h2><NotebookPen />Notas recientes</h2>
+          <RouterLink class="link" to="/notas">Ver todas <ArrowRight /></RouterLink>
+        </div>
+        <div class="notes">
+          <button class="note panel" v-for="x in notes" :key="x.id" @click="store.edit(x)">
+            <strong>{{ x.title }}</strong><small>{{
+              x.details || store.index.get(x.project)?.title || 'Sin detalles'
+            }}</small>
+          </button>
+          <button class="new-note" @click="store.create('Nota')"><Plus />Agregar nota</button>
+        </div>
+      </section>
+    </template>
+    <p class="full" v-if="!visible.length">
+      Sin seguimientos ni reuniones pendientes. Usa Personalizar para mostrar más bloques.
+    </p>
   </div>
 </template>

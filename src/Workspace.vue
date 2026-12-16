@@ -7,12 +7,15 @@ import { useRoute, useRouter } from 'vue-router';
 import {
   Menu,
   Search,
+  Command,
   Plus,
   PanelLeftOpen,
   PanelLeftClose,
   Check,
   CloudCheck,
   CloudOff,
+  CloudAlert,
+  Monitor,
   X,
   Layers,
   LogOut,
@@ -30,9 +33,11 @@ import { makeTemplate, makeSprint } from './productivity';
 import FocusStatus from './components/FocusStatus.vue';
 import { useFocus } from './stores/focus';
 import QuickActions from './components/QuickActions.vue';
-import { sections, sectionFor } from './navigation';
+import LoadingView from './components/LoadingView.vue';
+import WorkspaceNav from './components/WorkspaceNav.vue';
+import CommandPalette from './components/CommandPalette.vue';
 import EntryEditor from './components/EntryEditor.vue';
-import type { Entry, Kind } from './model';
+import type { Kind } from './model';
 const store = useDaily(),
   prefs = usePreferences(),
   route = useRoute(),
@@ -40,50 +45,27 @@ const store = useDaily(),
 const focus = useFocus();
 const tour = useOrientation();
 const Tour = defineAsyncComponent(() => import('./help/Tour.vue'));
+const loading = ref(false);
+let delay: ReturnType<typeof setTimeout>;
+function finishLoading() {
+  clearTimeout(delay);
+  loading.value = false;
+}
+const stopBefore = router.beforeEach((to, from) => {
+  finishLoading();
+  if (to.path !== from.path) delay = setTimeout(() => (loading.value = true), 160);
+});
+const stopAfter = router.afterEach((to, _from, failure) => {
+  if (failure || to.fullPath === route.fullPath) finishLoading();
+});
+const stopError = router.onError(finishLoading);
 const topic = computed(() => pageTopics[route.matched[0]?.path] ?? 'ayuda');
 const quick = ref<InstanceType<typeof QuickActions>>();
 const drawer = ref<HTMLDialogElement>();
-const search = ref<HTMLInputElement>();
+const palette = ref<InstanceType<typeof CommandPalette>>();
 const query = ref('');
-const groups = [
-  {
-    label: 'Mi espacio',
-    links: sections.filter((s) =>
-      ['/', '/bandeja', '/enfoque', '/daily', '/calendario', '/proximos', '/favoritos'].includes(
-        s.path
-      )
-    ),
-  },
-  {
-    label: 'Gestión',
-    links: sections.filter(
-      (s) => s.kind || ['/informes', '/liderazgo', '/sprints'].includes(s.path)
-    ),
-  },
-  {
-    label: 'Organización',
-    links: sections.filter(
-      (s) =>
-        s.path === '/ayuda' ||
-        s.path === '/integraciones' ||
-        s.path === '/plantillas' ||
-        s.path === '/archivo' ||
-        s.path === '/papelera'
-    ),
-  },
-];
+const syncDetails = ref(false);
 const label = computed(() => route.meta.label);
-const pinned = computed(() =>
-  store.current
-    .filter((x) => x.favorite && ['Proyecto', 'Nota'].includes(x.kind))
-    .sort((a, b) => b.updated - a.updated)
-    .slice(0, 4)
-);
-function openPinned(x: Entry) {
-  drawer.value?.close();
-  if (x.kind === 'Proyecto') void router.push('/proyectos/' + x.id);
-  else store.edit(x);
-}
 const active = (path: string) =>
   path === '/' ? route.path === '/' : route.path === path || route.path.startsWith(path + '/');
 let previous = '/';
@@ -91,6 +73,7 @@ watch(
   () => route.fullPath,
   () => {
     drawer.value?.close();
+    syncDetails.value = false;
     query.value = String(route.query.q ?? '');
     if (route.path !== '/buscar') previous = route.fullPath;
   },
@@ -135,8 +118,7 @@ function shortcut(e: KeyboardEvent) {
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
-    search.value?.focus();
-    search.value?.select();
+    void palette.value?.show();
   }
   if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.repeat) {
     const keys: Record<string, Kind> = { t: 'Tarea', m: 'Reunión', n: 'Nota' };
@@ -166,6 +148,10 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('keydown', shortcut);
   window.removeEventListener('beforeunload', beforeUnload);
+  finishLoading();
+  stopBefore();
+  stopAfter();
+  stopError();
   tour.origin = '';
   store.editor = null;
 });
@@ -201,36 +187,7 @@ async function signOut() {
             <X />
           </button>
         </div>
-        <nav>
-          <div v-for="group in groups" :key="group.label" class="nav-group">
-            <div class="eyebrow">{{ group.label }}</div>
-            <RouterLink
-              v-for="link in group.links"
-              :key="link.path"
-              :to="link.path"
-              :class="{ selected: active(link.path) }"
-              :title="link.label"
-              :aria-label="link.label"
-              @click="drawer?.close()"
-            >
-              <component :is="link.icon" /><span>{{ link.label }}</span>
-              <b v-if="link.kind === 'Tarea' && store.pendingTasks">{{ store.pendingTasks }}</b>
-            </RouterLink>
-          </div>
-          <div v-if="pinned.length" class="nav-group">
-            <div class="eyebrow">Accesos rápidos</div>
-            <button
-              class="pinned"
-              v-for="x in pinned"
-              :key="x.id"
-              :title="x.title"
-              :aria-label="x.title"
-              @click="openPinned(x)"
-            >
-              <component :is="sectionFor(x.kind).icon" /><span>{{ x.title }}</span>
-            </button>
-          </div>
-        </nav>
+        <WorkspaceNav :compact="!mobile && prefs.settings.collapsed" @close="drawer?.close()" />
         <div class="account">
           <RouterLink
             to="/preferencias"
@@ -284,9 +241,8 @@ async function signOut() {
             center
           />
         </div>
-        <label data-walk="search" class="search"
-          ><Search /><input
-            ref="search"
+        <div data-walk="search" class="search">
+          <Search /><input
             v-model="query"
             type="search"
             aria-label="Buscar en mi espacio"
@@ -296,14 +252,40 @@ async function signOut() {
               query = '';
               find();
             "
-          /><kbd v-if="!query">Ctrl K</kbd></label
-        >
+          />
+          <button
+            class="palette-toggle"
+            type="button"
+            aria-label="Abrir paleta de comandos"
+            title="Paleta de comandos (Ctrl o ⌘ + K)"
+            aria-haspopup="dialog"
+            @click="palette?.show()"
+          >
+            <kbd>Ctrl K</kbd><Command />
+          </button>
+        </div>
         <FocusStatus />
-        <span class="sync" :title="store.sync" role="status"
-          ><LoaderCircle v-if="store.pending.size" class="spin" /><CloudOff
-            v-else-if="store.sync === 'Sin conexión'"
-          /><CloudCheck v-else /><span>{{ store.sync }}</span></span
-        >
+        <div class="sync-wrap" @focusout="syncDetails = false" @keydown.esc="syncDetails = false">
+          <button
+            class="sync"
+            :title="store.sync"
+            :aria-label="store.sync"
+            :aria-expanded="syncDetails"
+            :data-state="store.sync"
+            @click="syncDetails = !syncDetails"
+          >
+            <CloudCheck v-if="store.sync === 'Sincronizado'" />
+            <Monitor v-else-if="demo && store.sync === 'Demo local'" />
+            <LoaderCircle
+              class="spin"
+              v-else-if="['Guardando…', 'Conectando…'].includes(store.sync)"
+            />
+            <CloudOff v-else-if="store.sync === 'Sin conexión'" />
+            <CloudAlert v-else />
+            <span>{{ store.sync }}</span>
+          </button>
+          <span class="sync-detail" v-if="syncDetails" role="status">{{ store.sync }}</span>
+        </div>
         <button data-walk="new" class="primary" @click="add()"><Plus />Nuevo</button>
       </header>
       <div class="content">
@@ -353,10 +335,12 @@ async function signOut() {
             ><button @click="store.forgetDraft(x.id)">Descartar</button>
           </div>
         </div>
-        <RouterView />
+        <LoadingView v-if="loading || !route.matched.length" />
+        <div v-show="!loading" class="route-view"><RouterView /></div>
       </div>
     </main>
     <Tour v-if="tour.origin" />
+    <CommandPalette ref="palette" @create="add" @capture="quick?.show()" />
     <QuickActions ref="quick" @create="add" />
     <EntryEditor v-if="store.editor" />
     <div v-if="store.notice" class="toast" role="status"><Check />{{ store.notice }}</div>

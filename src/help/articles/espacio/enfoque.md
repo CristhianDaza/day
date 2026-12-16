@@ -8,6 +8,10 @@ Reserva un bloque para una tarea pendiente y registra el tiempo que le dedicas, 
 - **Libre** cuenta el tiempo desde cero hasta que decidas parar.
 - **Descanso** usa su propia duración y no suma tiempo a ninguna tarea.
 
+## Inicia un Pomodoro desde una lista
+
+En **Mi enfoque** de Hoy o en una lista de tareas, pulsa el botón de reproducción. En escritorio aparece al pasar el puntero o enfocar la fila con el teclado. Usa la última duración válida de Pomodoro de la sesión, inicialmente 25 minutos. Si ya hay un temporizador activo o la tarea está bloqueada, el acceso directo se oculta. Pulsa el reloj superior para ir a Enfoque y guardar tu tiempo.
+
 ## Guarda tu trabajo
 
 1. Selecciona una tarea pendiente o crea una. También puedes abrir Enfoque desde una tarea ya guardada.

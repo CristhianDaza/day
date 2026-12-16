@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils';
 import { createPinia, disposePinia, type Pinia } from 'pinia';
@@ -774,3 +775,203 @@ it('muestra el estado real de la tarea vinculada en el historial de 1:1', async 
   await flushPromises();
   expect(wrapper.text()).toContain('• Revisar pruebas');
 });
+
+it('recupera el texto de Mi Daily, el periodo y el proyecto al volver, hasta regenerar', async () => {
+  await router.push('/daily');
+  await flushPromises();
+  const project = store.projects[0];
+  await wrapper.get('[aria-label="Proyecto del resumen"]').setValue(project.id);
+  await wrapper.get('[aria-label="Periodo de avances"]').setValue('true');
+  await wrapper.get('.brief textarea').setValue('Plan editado');
+  await router.push('/tareas');
+  await router.push('/daily');
+  await flushPromises();
+  expect((wrapper.get('.brief textarea').element as HTMLTextAreaElement).value).toBe(
+    'Plan editado'
+  );
+  expect(
+    (wrapper.get('[aria-label="Periodo de avances"]').element as HTMLSelectElement).value
+  ).toBe('true');
+  expect(
+    (wrapper.get('[aria-label="Proyecto del resumen"]').element as HTMLSelectElement).value
+  ).toBe(project.id);
+  await button('Regenerar').trigger('click');
+  expect(sessionStorage.getItem('daily.test.draft.standup')).toBeNull();
+  expect(wrapper.get('[aria-label="Proyecto del resumen"]').attributes('disabled')).toBeUndefined();
+});
+it('permite ordenar y ocultar módulos y validar el horario, también después de volver a Hoy', async () => {
+  await button('Personalizar').trigger('click');
+  await flushPromises();
+  const form = wrapper.get('dialog[open] form');
+  const start = form.findAll('input[type=time]')[0];
+  await start.setValue('18:00');
+  expect(form.get('.primary').attributes('disabled')).toBeDefined();
+  await start.setValue('07:30');
+  await form.get('[aria-label="Subir Prioridades"]').trigger('click');
+  await form.findAll('.module-option input')[1].setValue(false);
+  await form.trigger('submit');
+  expect(wrapper.find('.stats').exists()).toBe(false);
+  expect(wrapper.get('.dashboard > :first-child').classes()).toContain('priorities');
+  await router.push('/tareas');
+  await router.push('/');
+  await flushPromises();
+  expect(wrapper.get('.capacity').text()).toContain('07:30');
+  expect(wrapper.find('.stats').exists()).toBe(false);
+  await button('Personalizar').trigger('click');
+  await flushPromises();
+  await button('Restablecer').trigger('click');
+  await wrapper.get('dialog[open] form').trigger('submit');
+  expect(wrapper.find('.stats').exists()).toBe(true);
+});
+it('muestra una línea de tiempo con reuniones, tiempo registrado y el reloj actual', async () => {
+  const task = store.summary.tasks[0];
+  task.logs = [{ id: 'time', at: Date.now(), mode: 'Manual', seconds: 600 }];
+  await button('Línea de tiempo').trigger('click');
+  const log = wrapper.get('.day-log');
+  expect(log.text()).toContain('Daily del equipo');
+  expect(log.text()).toContain('Manual · 10 min');
+  expect(log.text()).toContain('Ahora');
+  await log.get('button').trigger('click');
+  await flushPromises();
+  expect(wrapper.get('.entry-panel').attributes('open')).toBeDefined();
+});
+it('inicia un Pomodoro sin reemplazar la sesión ni sugerir tareas con dependencias', async () => {
+  const parent = entry('Tarea', 'Revisar', day());
+  items.value = [parent, { ...entry('Tarea', 'Publicar', day(-1)), dependency: parent.id }];
+  await nextTick();
+  expect(wrapper.get('.dashboard').text()).not.toContain('Publicar');
+  await wrapper.get('[aria-label="Iniciar Pomodoro para Revisar"]').trigger('click');
+  await flushPromises();
+  expect(wrapper.get('.focus-status').classes()).toContain('running');
+  expect(wrapper.find('.start-task').exists()).toBe(false);
+  await wrapper.get('.priorities a').trigger('click');
+  await vi.waitFor(() => expect(router.currentRoute.value.query.flujo).toBe('bloqueos'));
+  expect(wrapper.get('.records').text()).toContain('Publicar');
+  expect(wrapper.get('.records').text()).not.toContain('Revisar');
+});
+it('comparte las secciones fijadas y plegadas entre el menú móvil y el escritorio', async () => {
+  await wrapper.get('.drawer [aria-label="Fijar sección Tareas"]').trigger('click');
+  expect(wrapper.get('.desktop .nav-group a').attributes('href')).toBe('/tareas');
+  const management = wrapper.findAll('.desktop .eyebrow').find((x) => x.text() === 'Gestión')!;
+  await management.trigger('click');
+  expect(
+    wrapper
+      .findAll('.drawer .eyebrow')
+      .find((x) => x.text() === 'Gestión')!
+      .attributes('aria-expanded')
+  ).toBe('false');
+  await router.push('/tareas?vista=kanban');
+  await router.push('/proyectos');
+  await flushPromises();
+  expect(wrapper.get('.drawer .recent-page').attributes('href')).toBe('/tareas?vista=kanban');
+  await wrapper.get('.drawer .recent-page').trigger('click');
+  await vi.waitFor(() => expect(router.currentRoute.value.query.vista).toBe('kanban'));
+});
+it('abre la paleta por teclado y por botón, navega, busca sin acentos y ejecuta una acción', async () => {
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+  await flushPromises();
+  const search = wrapper.get('.palette input');
+  expect(document.activeElement).toBe(search.element);
+  await search.setValue('liderazgo');
+  await search.trigger('keydown', { key: 'Enter' });
+  await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/liderazgo'));
+  await wrapper.get('.palette-toggle').trigger('click');
+  await flushPromises();
+  const input = wrapper.get('.palette input');
+  await input.setValue('andres');
+  expect(wrapper.get('.commands').text()).toContain('Andrés Ruiz');
+  await input.setValue('crear reunion');
+  await input.trigger('keydown', { key: 'ArrowDown' });
+  expect(wrapper.get('[aria-selected="true"]').text()).toContain('Ver resultados');
+  await input.trigger('keydown', { key: 'ArrowUp' });
+  await input.trigger('keydown', { key: 'Enter' });
+  await flushPromises();
+  expect(store.editor?.kind).toBe('Reunión');
+});
+it('la nube verde solo aparece para el estado sincronizado y permite consultar el estado', async () => {
+  const sync = vi.spyOn(store, 'sync', 'get');
+  for (const status of [
+    'Sincronizado',
+    'Pendiente de sincronizar',
+    'Sin conexión',
+    'Guardando…',
+    'Conectando…',
+    'Error al guardar',
+    'Conflicto de sincronización',
+  ]) {
+    sync.mockReturnValue(status);
+    wrapper.vm.$forceUpdate();
+    store.failure = status;
+    await nextTick();
+    expect(wrapper.get('.sync').attributes('data-state')).toBe(status);
+    expect(wrapper.find('.sync [class*="cloud-check"]').exists()).toBe(status === 'Sincronizado');
+    await wrapper.get('.sync').trigger('click');
+    expect(wrapper.get('.sync-detail').text()).toBe(status);
+    await wrapper.get('.sync').trigger('click');
+  }
+  sync.mockRestore();
+});
+
+// jsdom doesn't apply width queries. Resolve only the app's pixel breakpoints,
+// then check the resulting display rules and interact with the mounted controls.
+function stylesAt(width: number) {
+  const style = document.createElement('style');
+  style.textContent = readFileSync('src/style.css', 'utf8').replace(
+    /@import '(.+?)';/g,
+    (_, file) => readFileSync('src/' + file, 'utf8')
+  );
+  document.head.append(style);
+  const rules = Array.from(style.sheet!.cssRules);
+  style.textContent = rules
+    .map((rule) => {
+      if (!(rule instanceof CSSMediaRule)) return rule.cssText;
+      const matches = rule.conditionText.split(',').some((part) => {
+        const limits = Array.from(part.matchAll(/(min|max)-width:\s*(\d+)px/g));
+        return (
+          limits.length > 0 &&
+          limits.every(([, kind, n]) => (kind === 'min' ? width >= Number(n) : width <= Number(n)))
+        );
+      });
+      return matches ? Array.from(rule.cssRules, (r) => r.cssText).join('\n') : '';
+    })
+    .join('\n');
+  return style;
+}
+
+it.each([320, 375, 430, 640, 768, 900, 1024, 1440])(
+  'aplica navegación, filtros y editor para %i px',
+  async (width) => {
+    const sheet = stylesAt(width);
+    const css = (selector: string) => getComputedStyle(wrapper.get(selector).element);
+    try {
+      expect(css('.dock').display).toBe(width <= 900 ? 'grid' : 'none');
+      expect(css('.sidebar.desktop').display === 'none').toBe(width <= 900);
+      expect(css('.toolbar > .primary').display === 'none').toBe(width <= 900);
+      expect(css('.dashboard').gridTemplateColumns.match(/minmax/g)).toHaveLength(
+        width <= 1120 ? 1 : 2
+      );
+      await router.push('/tareas?prioridad=Alta');
+      await flushPromises();
+      expect(css('.task-filters').display).toBe(width <= 640 ? 'none' : 'flex');
+      expect(css('.filter-switch').display).toBe(width <= 640 ? 'flex' : 'none');
+      if (width <= 640) {
+        const toggle = wrapper.get('.filter-switch');
+        expect(toggle.text()).toContain('1');
+        await toggle.trigger('click');
+        expect(css('.task-filters').display).toBe('flex');
+        await wrapper.get('[aria-label="Filtrar por prioridad"]').setValue('Media');
+        await vi.waitFor(() => expect(router.currentRoute.value.query.prioridad).toBe('Media'));
+        await toggle.trigger('click');
+        expect(css('.task-filters').display).toBe('none');
+      }
+      await wrapper.get('.record-body').trigger('click');
+      await flushPromises();
+      if (width >= 901) expect(css('.entry-panel').height).toBe(window.innerHeight + 'px');
+      if (width <= 640) expect(css('.entry-panel').width).toBe('100%');
+      await wrapper.get('.entry-panel [aria-label="Cerrar"]').trigger('click');
+      expect(store.editor).toBeNull();
+    } finally {
+      sheet.remove();
+    }
+  }
+);

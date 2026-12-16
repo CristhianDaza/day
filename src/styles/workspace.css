@@ -3,9 +3,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 26px clamp(22px, 3vw, 44px);
+  padding: 16px clamp(20px, 2vw, 36px);
   border-radius: 19px;
-  min-height: 164px;
+  min-height: 112px;
   background:
     linear-gradient(
       90deg,
@@ -20,8 +20,8 @@
   box-shadow: inset 0 0 0 1px #ffffff12;
 }
 .hero h1 {
-  margin: 6px 0 9px;
-  font-size: clamp(26px, 2.55vw, 37px);
+  margin: 2px 0 4px;
+  font-size: clamp(24px, 2.15vw, 31px);
   letter-spacing: -1.2px;
 }
 .hero > div:first-child {
@@ -37,8 +37,8 @@
   text-transform: uppercase;
 }
 .ring {
-  width: 104px;
-  height: 104px;
+  width: 78px;
+  height: 78px;
   border-radius: 50%;
   background: conic-gradient(#ddd7ff var(--progress), #fff3 0);
   padding: 8px;
@@ -49,7 +49,7 @@
   place-items: center;
   height: 100%;
   border-radius: 50%;
-  font-size: 24px;
+  font-size: 19px;
   letter-spacing: -0.8px;
   background: #35305a;
 }
@@ -62,13 +62,13 @@
 }
 .stats {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: var(--gap) 0;
+  margin: 0;
 }
 .stat {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 18px var(--inset);
+  padding: 13px var(--inset);
 }
 .stat strong {
   display: block;
@@ -110,19 +110,154 @@
 .dashboard {
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
 }
-.dashboard article {
+.dashboard > article {
   display: flex;
   flex-direction: column;
+}
+.dashboard > article.full > .budget,
+.dashboard > article.full > .budget-track {
+  max-width: 600px;
 }
 .dashboard .records {
   flex: 1;
 }
-.follow {
-  margin-top: var(--gap);
+.dashboard > .full {
+  grid-column: 1/-1;
+  min-width: 0;
 }
-.block-head {
-  margin-top: 18px;
+
+.dashboard .block-head {
+  min-height: 44px;
+  padding: 0 0 6px;
 }
+.today-tools,
+.priority-action,
+.all-clear,
+.budget {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.today-tools {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 4px 0 10px;
+}
+.today-tools .link {
+  min-height: 42px;
+}
+.priorities,
+.capacity {
+  padding-bottom: var(--inset);
+  font-size: 14px;
+}
+.next-event {
+  text-align: left;
+  justify-content: flex-start;
+  color: var(--accent);
+  background: var(--tint);
+  padding: 12px;
+  gap: 12px;
+}
+.next-event span {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.next-event small {
+  color: inherit;
+}
+.next-event strong {
+  color: var(--text);
+}
+.priority-action {
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.priority-action:first-of-type {
+  margin-top: 10px;
+}
+.priority-action b {
+  margin-left: auto;
+  color: var(--accent);
+}
+.priority-action svg {
+  color: var(--muted);
+  width: 17px;
+}
+.priority-action:hover {
+  color: var(--accent);
+}
+.all-clear {
+  margin-top: 14px;
+  color: var(--green);
+}
+.budget > div {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+.budget > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 14px;
+}
+.budget strong {
+  font-size: clamp(18px, 2vw, 24px);
+  font-variant-numeric: tabular-nums;
+}
+.budget-track {
+  height: 7px;
+  border-radius: 10px;
+  background: var(--line);
+  margin: 16px 0 12px;
+  overflow: hidden;
+}
+.budget-track span {
+  display: block;
+  background: var(--accent);
+  height: 100%;
+  border-radius: inherit;
+}
+.budget-track span.over {
+  background: var(--red);
+}
+.capacity details {
+  margin-top: 8px;
+}
+.capacity summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding: 8px 0;
+}
+.record .start-task {
+  color: var(--accent);
+}
+.record .start-task svg {
+  width: 17px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .record:not(:hover, :focus-within) .start-task.subtle {
+    opacity: 0;
+  }
+}
+@media (max-width: 480px) {
+  .record {
+    gap: 4px;
+  }
+  .record .meta {
+    gap: 5px;
+  }
+  .record .start-task {
+    width: 40px;
+  }
+  .today-tools {
+    gap: 4px;
+  }
+}
+
 .record {
   display: flex;
   gap: 8px;
@@ -418,8 +553,8 @@ progress::-moz-progress-bar {
 }
 @media (max-width: 640px) {
   .hero {
-    min-height: 144px;
-    padding: 18px;
+    min-height: 102px;
+    padding: 13px 16px;
     background-image:
       linear-gradient(90deg, #282349 0%, #2b2651df 41%, #2b265150 85%), url('../horizon.svg');
     background-position:
@@ -500,5 +635,22 @@ progress::-moz-progress-bar {
   .ring {
     width: 60px;
     height: 60px;
+  }
+}
+
+.agenda-switch {
+  margin: 6px 0 12px;
+}
+.agenda-switch button {
+  white-space: nowrap;
+  min-height: 40px;
+  padding-inline: 5px;
+}
+.dashboard .agenda-switch button {
+  flex: 1 0 auto;
+}
+@media (max-width: 360px) {
+  .agenda-switch button {
+    font-size: 12px;
   }
 }

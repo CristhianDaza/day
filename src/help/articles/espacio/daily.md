@@ -4,14 +4,14 @@ Prepara un texto para la reunión diaria a partir de tareas y reuniones. Puedes 
 
 ## Qué entra en cada apartado
 
-- **¿Qué hice ayer?** recoge cierres del día anterior, incluso si hoy es lunes. Los registros antiguos sin hora de cierre usan su fecha.
+- **Desde ayer** recoge los cierres del día anterior. Si eliges **Desde el último día laborable**, Daily busca el día anterior más reciente de lunes a viernes y muestra los cierres desde ese día hasta ayer. El lunes incluye viernes, sábado y domingo. No descuenta festivos. Los registros antiguos sin hora de cierre usan su fecha.
 - **¿Qué haré hoy?** incluye las tareas abiertas hasta hoy y las que están en progreso o revisión, aunque venzan después. También incluye reuniones abiertas de hoy que no estén pendientes de seguimiento.
 - **¿Qué me bloquea?** separa las tareas bloqueadas o con una dependencia sin completar y muestra el motivo si está disponible.
 
 ## Compartir el texto
 
-1. Elige el proyecto antes de editar el resumen. Revisa los títulos y los motivos de bloqueo.
+1. Elige el periodo y el proyecto antes de editar el resumen. Revisa los títulos y los motivos de bloqueo.
 2. Ajusta el texto y pulsa **Copiar resumen**. Si el navegador no lo permite, copia manualmente la selección.
-3. Pega el texto donde quieras compartirlo. La edición solo modifica el borrador temporal del resumen.
+3. Pega el texto donde quieras compartirlo. La edición guarda automáticamente el borrador, el periodo y el proyecto en esta pestaña. Puedes navegar o recargar y retomarlo el mismo día. Los filtros quedan bloqueados mientras editas. Copia el texto antes de cerrar la pestaña, cerrar sesión o cambiar de día. Si el almacenamiento falla, verás un aviso.
 
-**Regenerar** descarta la edición temporal, vuelve a calcular el resumen y habilita el selector de proyecto. Se excluyen notas, reuniones 1:1, sus tareas vinculadas y registros marcados para exclusión.
+**Regenerar** descarta la edición temporal, vuelve a calcular el resumen y habilita los selectores de periodo y proyecto. Se excluyen notas, reuniones 1:1, sus tareas vinculadas y registros marcados para exclusión.

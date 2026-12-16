@@ -11,7 +11,9 @@ Combina los filtros con tres vistas del mismo trabajo. Un cambio en una vista se
 ## Encontrar lo que necesitas
 
 1. Usa el selector general para ver todas, pendientes, para hoy, vencidas, completadas, completadas hoy o canceladas. **Para hoy** incluye las vencidas que siguen abiertas.
-2. Combina proyecto, persona, prioridad, etiqueta y estado del flujo. Por ejemplo, elige **Sin asignar** y prioridad **Alta** para repartir trabajo urgente.
+2. En el celular abre **Filtros**. La cifra muestra cuántos filtros adicionales están aplicados aunque cierres el panel. Combina proyecto, persona, prioridad, etiqueta y estado del flujo. Por ejemplo, elige **Sin asignar** y prioridad **Alta** para repartir trabajo urgente.
 3. Pulsa **Limpiar filtros** para volver al conjunto completo manteniendo la vista. Si una tarjeta desaparece tras moverla, comprueba el filtro de estado.
+
+Usa **Con bloqueo** para reunir tareas en estado Bloqueada y tareas que esperan una dependencia. El filtro **Bloqueada** muestra solo ese estado. Las dependencias conservan su columna de Kanban. En Lista, pulsa el botón de reproducción para iniciar un Pomodoro si la tarea está disponible.
 
 Al crear desde Tareas se aprovechan los filtros de proyecto, persona, prioridad, etiqueta y estado abierto. Revisa los valores antes de guardar. La cifra del menú cuenta todas las tareas abiertas, incluidas las futuras.
