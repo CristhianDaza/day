@@ -240,7 +240,7 @@
 .month b {
   border-radius: 12px;
   padding: 0 7px;
-  background: #6753cf;
+  background: var(--primary);
   font-size: 11px;
   color: white;
 }

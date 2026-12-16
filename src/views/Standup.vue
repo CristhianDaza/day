@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { Copy, RotateCcw, ClipboardCheck, CalendarClock, CircleAlert } from 'lucide-vue-next';
+import { useDashboard } from '../stores/dashboard';
 import { draftKey } from '../services/records';
 import { dailyReport, dateAfter, previousWorkday, reportText } from '../workflow';
 import { useDaily } from '../stores/daily';
 const store = useDaily();
+const dashboard = useDashboard();
 const project = ref('');
 const workday = ref(false);
 const since = computed(() =>
-  workday.value ? previousWorkday(store.today) : dateAfter(store.today, -1)
+  workday.value ? previousWorkday(store.today, dashboard.settings.days) : dateAfter(store.today, -1)
 );
 const groups = computed(() => dailyReport(store.items, store.today, project.value, since.value));
 const draft = ref<string | null>(null);

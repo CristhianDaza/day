@@ -1,21 +1,14 @@
 <script setup lang="ts">
 import HelpButton from '../help/HelpButton.vue';
 import { ref, nextTick } from 'vue';
-import {
-  House,
-  SquareCheckBig,
-  Plus,
-  CalendarDays,
-  Inbox,
-  X,
-  ArrowUp,
-  Files,
-} from 'lucide-vue-next';
+import { Plus, Inbox, X, ArrowUp, Files } from 'lucide-vue-next';
+import { useNavigation } from '../stores/navigation';
 import { useDaily } from '../stores/daily';
-import { sectionFor } from '../navigation';
+import { sectionFor, dockLink } from '../navigation';
 import { entry, kinds, type Kind } from '../model';
 const emit = defineEmits<{ create: [kind: Kind] }>();
 const store = useDaily();
+const navigation = useNavigation();
 const visible = ref(false);
 const sheet = ref<HTMLDialogElement>(),
   field = ref<HTMLInputElement>();
@@ -47,11 +40,14 @@ async function capture() {
 </script>
 <template>
   <nav class="dock" aria-label="Accesos móviles">
-    <RouterLink to="/"><House />Hoy</RouterLink>
-    <RouterLink to="/tareas"><SquareCheckBig />Tareas</RouterLink>
-    <button class="fab" data-walk="new" aria-label="Creación rápida" @click="show"><Plus /></button>
-    <RouterLink to="/calendario"><CalendarDays />Agenda</RouterLink>
-    <RouterLink to="/bandeja"><Inbox />Bandeja</RouterLink>
+    <template v-for="(link, i) in navigation.settings.dock.map(dockLink)" :key="link.path">
+      <button v-if="i === 2" class="fab" data-walk="new" aria-label="Creación rápida" @click="show">
+        <Plus />
+      </button>
+      <RouterLink :to="link.path" :aria-label="link.label" :title="link.label"
+        ><component :is="link.icon" /><span>{{ link.short }}</span></RouterLink
+      >
+    </template>
   </nav>
   <dialog
     v-if="visible"

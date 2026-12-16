@@ -6,8 +6,26 @@ Pulsa tu perfil al pie del menú para abrir Preferencias. Los ajustes visuales s
 
 - Escribe el **Nombre para mostrar** y pulsa **Guardar nombre**. Cambia el saludo y las iniciales de la cuenta.
 - En **Tema**, elige Oscuro, Claro o Sistema para seguir la apariencia del dispositivo.
-- En **Hoy**, abre **Personalizar** para cambiar tu jornada y ordenar u ocultar bloques. Puedes fijar páginas y plegar grupos directamente desde el menú.
+- Selecciona **Color de acento** para cambiar los botones, enlaces y selecciones. Hay cinco opciones. El color es independiente del tema y se aplica de inmediato.
 - Activa **Vista compacta** para reducir espacios y ver más registros.
+
+## Inicio y navegación
+
+Elige la **Página de inicio** que quieres ver al entrar por la dirección principal de Daily. Los enlaces directos y los accesos de la aplicación instalada a páginas concretas conservan su destino. Siempre puedes volver a Hoy desde el menú.
+
+En **Barra inferior del celular**, elige los cuatro accesos en orden de izquierda a derecha y revisa la vista previa. Si seleccionas un acceso repetido, ambos intercambian su posición. El botón central de creación rápida permanece fijo. **Restablecer barra móvil** recupera Hoy, Tareas, Agenda y Bandeja. Estos cambios se guardan al elegirlos.
+
+## Jornada y descansos
+
+1. Marca al menos un día laborable y define el inicio y fin de la jornada en hora local. El horario inicial es de lunes a viernes de 08:00 a 17:00.
+2. Pulsa **Añadir descanso** por cada pausa habitual. Indica desde qué hora y hasta cuándo. Los descansos deben quedar dentro de la jornada y no superponerse. Usa la X para quitar uno.
+3. Pulsa **Guardar jornada**. **Restablecer jornada** prepara los valores iniciales para que puedas revisarlos antes de guardar.
+
+También puedes cambiar este horario en **Hoy** desde **Personalizar**. El mismo horario se aplica a cada día marcado y se usa para calcular tu tiempo disponible. En Mi Daily, la opción Desde el último día laborable consulta los días que seleccionaste.
+
+## Vistas guardadas
+
+En Tareas, Reuniones y Calendario puedes reutilizar filtros con **Guardar vista**. Busca «vistas» en Ayuda y guías para ver ejemplos. Las preferencias y las vistas guardadas son locales a este navegador, incluso si inicias sesión en otro dispositivo.
 
 ## Notificaciones del sistema
 

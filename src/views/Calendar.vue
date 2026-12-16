@@ -14,6 +14,7 @@ import {
   iCalendar,
   type Period,
 } from '../planning';
+import SavedViews from '../components/SavedViews.vue';
 import RecordList from '../components/RecordList.vue';
 const store = useDaily();
 const selected = ref(store.today),
@@ -83,6 +84,10 @@ function drop(date: string) {
   } else void store.persist(shiftTask(item, date), 'Tarea reprogramada');
   selected.value = date;
 }
+function applyView(id: string, mode: Period) {
+  project.value = id;
+  period.value = mode;
+}
 function exportCalendar() {
   download('Daily-' + dates.value[0] + '.ics', iCalendar(exportable.value), 'text/calendar');
 }
@@ -100,6 +105,7 @@ function exportCalendar() {
       </button>
     </div>
   </div>
+  <SavedViews scope="calendario" :project="project" :period="period" @calendar="applyView" />
   <div class="view-line date-nav">
     <div class="quick">
       <button class="icon" aria-label="Periodo anterior" @click="step(-1)"><ChevronLeft /></button

@@ -1,3 +1,5 @@
+import { defaultSchedule, scheduleError } from '../src/schedule.ts';
+import { readViews } from '../src/savedViews.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { entry, isBlocked, setTaskState } from '../src/model.ts';
@@ -109,4 +111,80 @@ test('recupera el orden y horario ante ajustes antiguos, duplicados o inválidos
   assert.deepEqual(result.hidden, []);
   assert.equal(result.start, '08:00');
   assert.equal(readDashboard({ start: '07:15', end: '12:30' }).end, '12:30');
+});
+
+test('conserva horarios anteriores y recupera preferencias con descansos inválidos', () => {
+  const migrated = readDashboard({ start: '07:30', end: '13:00', hidden: ['agenda'] });
+  assert.deepEqual(migrated.days, [1, 2, 3, 4, 5]);
+  assert.deepEqual(migrated.hidden, ['agenda']);
+  assert.equal(migrated.start, '07:30');
+  const bad = readDashboard({
+    ...migrated,
+    days: [9, 9],
+    breaks: [{ start: '14:00', end: '16:00' }],
+  });
+  assert.deepEqual(bad, migrated);
+});
+test('los días libres conservan citas y las pausas no descuentan dos veces el mismo tiempo', () => {
+  const schedule = {
+    ...defaultSchedule(),
+    breaks: [
+      { start: '12:00', end: '13:00' },
+      { start: '15:00', end: '15:15' },
+    ],
+  };
+  const meetings = [meeting('12:30', 60)];
+  const result = dayPlan([], meetings, new Map(), at('08:00'), '08:00', '17:00', schedule);
+  assert.equal(result.available, 435);
+  assert.equal(result.slots.length, 3);
+  const off = dayPlan([], meetings, new Map(), at('08:00'), '08:00', '17:00', {
+    ...schedule,
+    days: [0],
+  });
+  assert.equal(off.available, 0);
+  assert.equal(off.next.time, '12:30');
+  assert.deepEqual(off.slots, []);
+  assert.deepEqual(off.breaks, []);
+});
+test('acepta descansos contiguos y rechaza solapamientos, horas fuera de la jornada y semanas vacías', () => {
+  const base = defaultSchedule();
+  assert.ok(scheduleError({ ...base, days: [] }));
+  const pause = { start: '12:00', end: '13:00' };
+  assert.equal(scheduleError({ ...base, breaks: [pause, { start: '13:00', end: '13:30' }] }), '');
+  for (const invalid of [
+    { start: '12:30', end: '13:30' },
+    { start: '13:30', end: '13:00' },
+    { start: '16:30', end: '17:30' },
+  ]) {
+    assert.ok(scheduleError({ ...base, breaks: [pause, invalid] }));
+  }
+});
+test('encuentra el último día configurado incluso si solo se trabaja un día a la semana', () => {
+  const since = previousWorkday(today, [1]);
+  assert.equal(since, '2026-12-07');
+  assert.equal(previousWorkday(today, [0]), '2026-12-13');
+  const rows = ['2026-12-06', since, '2026-12-12', today].map((date) => ({
+    ...entry('Tarea', date, date),
+    done: true,
+  }));
+  assert.deepEqual(dailyReport(rows, today, '', since)[0].lines, [since, '2026-12-12']);
+});
+test('limita los filtros guardados a su sección y descarta valores corruptos o duplicados', () => {
+  const views = readViews('tareas', [
+    null,
+    {
+      name: ' Prueba ',
+      filters: {
+        extra: 'x',
+        prioridad: 'Alta',
+        estado: 'anteriores',
+        vista: 'fallida',
+        persona: ['sin'],
+      },
+    },
+    { name: 'PRUEBA', filters: {} },
+    { name: '   ', filters: {} },
+  ]);
+  assert.deepEqual(views, [{ name: 'Prueba', filters: { prioridad: 'Alta', vista: 'lista' } }]);
+  assert.deepEqual(readViews('reuniones', views), [{ name: 'Prueba', filters: {} }]);
 });

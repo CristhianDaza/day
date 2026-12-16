@@ -106,9 +106,75 @@ fieldset .actions .primary {
   margin: 9px 0 20px;
 }
 .settings {
-  max-width: 580px;
-  padding: 24px;
-  gap: 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  align-items: start;
+}
+.settings-column {
+  display: grid;
+  gap: var(--gap);
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.settings-column > .panel {
+  padding: var(--inset);
+}
+.settings h2 {
+  margin-bottom: 4px;
+  flex-wrap: wrap;
+}
+.settings select {
+  max-width: 100%;
+}
+.accent-picker {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.accent-picker legend {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--muted);
+  padding: 0 0 8px;
+}
+.settings .accent-picker button {
+  justify-self: stretch;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 9px 0;
+  font-size: 12px;
+  border: 1px solid transparent;
+}
+.accent-picker button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.accent-picker span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  background: var(--primary);
+  color: white;
+}
+@media (max-width: 1120px) {
+  .settings {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 700px;
+  }
+}
+@media (max-width: 420px) {
+  .accent-picker {
+    gap: 2px;
+  }
+  .settings .accent-picker button {
+    font-size: 11px;
+  }
+  .settings .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .shortcuts p {
   display: flex;
@@ -129,7 +195,7 @@ fieldset .actions .primary {
   align-items: flex-end;
   flex-wrap: wrap;
 }
-.settings form label {
+.settings form:not(.schedule) label {
   flex: 1;
   min-width: min(210px, 100%);
 }

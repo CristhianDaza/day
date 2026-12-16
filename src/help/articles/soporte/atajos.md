@@ -18,4 +18,4 @@ Usa estos atajos desde el espacio de trabajo. Mientras hay un diálogo abierto l
 
 ## Sin teclado
 
-En el celular, toca el símbolo de comandos junto al buscador para abrir la paleta. El menú superior abre todas las secciones. La barra inferior ofrece Hoy, Tareas, Agenda, Bandeja y el botón central de creación rápida. En el Kanban puedes usar el selector de estado de cada tarjeta en lugar de arrastrarla.
+En el celular, toca el símbolo de comandos junto al buscador para abrir la paleta. El menú superior abre todas las secciones. La barra inferior ofrece cuatro accesos configurables en Preferencias y el botón central de creación rápida. En el Kanban puedes usar el selector de estado de cada tarjeta en lugar de arrastrarla.

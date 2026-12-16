@@ -6,7 +6,7 @@ Un respaldo conserva tus registros, notas privadas, historial, archivo y papeler
 
 1. Termina de guardar, recupera ediciones fallidas y resuelve conflictos. Espera a que la sincronización termine.
 2. En **Preferencias**, busca **Respaldos JSON** y pulsa **Descargar**. Comprueba la fecha del archivo.
-3. Conserva la copia en un dispositivo seguro. No incluye credenciales, sesiones, borradores pendientes ni ajustes del navegador.
+3. Conserva la copia en un dispositivo seguro. No incluye credenciales, sesiones, borradores pendientes ni ajustes del navegador como la jornada, los accesos móviles y las vistas guardadas.
 
 ## Importar con cuidado
 

@@ -12,6 +12,10 @@ En computador puedes arrastrar una actividad pendiente a otra fecha. La tarea ca
 
 El aviso de cruces considera también las reuniones de otros proyectos aunque hayas filtrado la vista. Las reuniones sin duración se calculan con 30 minutos. Las actividades canceladas quedan fuera. El calendario de Tareas muestra solo tareas y respeta sus filtros.
 
+## Recupera una vista
+
+Elige el proyecto y el periodo y pulsa **Guardar vista**. Al seleccionar su nombre recuperas los filtros sin cambiar la fecha consultada. Usa el lápiz para modificar o quitar el acceso.
+
 ## Llevarlo a otro calendario
 
 **Exportar .ics** descarga el periodo visible con el filtro de proyecto. Las tareas se exportan como eventos de día completo y las reuniones con horario. Incluye títulos y fechas, omite reuniones 1:1 y registros excluidos. Comprueba el archivo antes de compartirlo.

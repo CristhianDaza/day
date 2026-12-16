@@ -11,8 +11,9 @@
     <title>Daily · Mi espacio</title>
     <script>
       try {
-        document.documentElement.dataset.theme =
-          JSON.parse(localStorage.getItem('daily.preferences.v1') || '{}').theme || 'dark';
+        const preferences = JSON.parse(localStorage.getItem('daily.preferences.v1') || '{}');
+        document.documentElement.dataset.theme = preferences.theme || 'dark';
+        document.documentElement.dataset.accent = preferences.accent || 'violet';
       } catch {}
     </script>
     <style>

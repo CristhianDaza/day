@@ -14,9 +14,11 @@ async function visit(path: string) {
 }
 async function boot() {
   const { default: App } = await import('../src/App.vue');
-  const { routes } = await import('../src/router');
+  const { routes, configureStartPage } = await import('../src/router');
+  const { useNavigation } = await import('../src/stores/navigation');
   router = createRouter({ history: createMemoryHistory(), routes });
   pinia = createPinia();
+  configureStartPage(router, useNavigation(pinia).settings.home);
   await visit('/');
   wrapper = mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } });
   await flushPromises();
@@ -252,4 +254,51 @@ it('filtra, limpia y conserva la categoría al consultar guías relacionadas', a
   await flushPromises();
   expect(router.currentRoute.value.query.categoria).toBe('equipo');
   expect(wrapper.findAll('.guide-grid section')).toHaveLength(1);
+});
+
+it('recupera las preferencias anteriores y conserva las nuevas al reabrir la demo', async () => {
+  stop();
+  vi.resetModules();
+  localStorage.setItem(
+    'daily.preferences.v1',
+    JSON.stringify({ name: 'Ana', theme: 'system', compact: true, collapsed: false })
+  );
+  localStorage.setItem(
+    'daily.draft.demo.navigation.v1',
+    JSON.stringify({ stars: ['/notas'], closed: ['Gestión'] })
+  );
+  localStorage.setItem(
+    'daily.draft.demo.dashboard.v1',
+    JSON.stringify({ start: '07:30', end: '16:30', hidden: ['stats'] })
+  );
+  await boot();
+  expect(wrapper.get('.hero').text()).toContain('Ana');
+  expect(document.documentElement.dataset.accent).toBe('violet');
+  expect(wrapper.find('.stats').exists()).toBe(false);
+  expect(wrapper.get('.capacity').text()).toContain('07:30');
+  expect(wrapper.get('.desktop .nav-group a').attributes('href')).toBe('/notas');
+  await visit('/preferencias');
+  await wrapper.get('button[data-accent="amber"]').trigger('click');
+  await wrapper.get('[aria-label="Página de inicio"]').setValue('/tareas');
+  await wrapper.get('[aria-label="Acceso móvil 2"]').setValue('/notas');
+  await visit('/tareas?vista=kanban&prioridad=Alta');
+  await wrapper.get('.saved-views > button').trigger('click');
+  await flushPromises();
+  await wrapper.get('.saved-editor input').setValue('Pendientes de revisión');
+  await wrapper.get('.saved-editor form').trigger('submit');
+  await flushPromises();
+  stop();
+  vi.resetModules();
+  await boot();
+  expect(document.documentElement.dataset).toMatchObject({ theme: 'system', accent: 'amber' });
+  expect(document.documentElement.classList.contains('compact')).toBe(true);
+  expect(router.currentRoute.value.path).toBe('/tareas');
+  expect(wrapper.findAll('.dock a')[1].attributes('href')).toBe('/notas');
+  await wrapper.get('.saved-view button').trigger('click');
+  await vi.waitFor(() =>
+    expect(router.currentRoute.value.query).toMatchObject({ vista: 'kanban', prioridad: 'Alta' })
+  );
+  await visit('/');
+  expect(wrapper.get('.capacity').text()).toContain('07:30');
+  expect(records()).toHaveLength(0);
 });

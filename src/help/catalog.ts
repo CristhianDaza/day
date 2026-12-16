@@ -60,13 +60,18 @@ export const metadata: Record<string, Meta> = {
     'standup resumen ayer hoy bloqueo compartir borrador viernes lunes día laborable',
     'preparar-daily tareas reuniones privacidad'
   ),
+  vistas: topic(
+    'guardar vista filtros personalizados vistas guardadas editar eliminar reutilizar',
+    'tareas reuniones calendario preferencias',
+    '/tareas'
+  ),
   calendario: topic(
     'agenda fecha exportar ics ical cruce horarios mes semana dia',
-    'proximos reuniones google'
+    'proximos reuniones google vistas'
   ),
   tareas: topic(
     'tablero kanban filtros mover arrastrar lista estado prioridad bloqueos',
-    'planificacion repetir enfoque editor'
+    'planificacion repetir enfoque editor vistas'
   ),
   planificacion: topic(
     'crear tarea campos dependencia subtarea recordatorio etiquetas tiempo estimacion fecha vencimiento duplicar historial',
@@ -98,7 +103,7 @@ export const metadata: Record<string, Meta> = {
   ),
   reuniones: topic(
     'reunion agenda programar estado seguimiento repetir serie plantilla',
-    'acuerdos uno-a-uno calendario ia editor'
+    'acuerdos uno-a-uno calendario ia editor vistas'
   ),
   acuerdos: topic(
     'convertir acuerdo en tarea compromiso accion',
@@ -156,8 +161,8 @@ export const metadata: Record<string, Meta> = {
     'recuperar archivo respaldos'
   ),
   preferencias: topic(
-    'configuracion ajustes tema oscuro claro nombre compacto notificaciones avisos',
-    'instalar sincronizacion respaldos atajos'
+    'configuracion ajustes tema oscuro claro nombre compacto notificaciones avisos color acento sistema barra inferior movil jornada descansos dias laborables pagina de inicio',
+    'instalar sincronizacion respaldos atajos vistas hoy'
   ),
   sincronizacion: topic(
     'sin conexion offline cambios conflicto sincronizacion firestore copia local reintentar',

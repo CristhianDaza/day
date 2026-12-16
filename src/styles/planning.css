@@ -237,7 +237,7 @@ form .decision-check {
   min-height: 0;
   width: 17px;
   height: 17px;
-  accent-color: #7864ed;
+  accent-color: var(--primary);
   flex: none;
   cursor: pointer;
   margin: 0;

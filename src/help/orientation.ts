@@ -25,7 +25,7 @@ export const steps = [
     path: '/tareas',
     target: 'tasks',
     title: 'Organiza tu primera tarea',
-    body: 'Usa Agregar tarea o Nuevo. Dale una fecha y vincúlala con el proyecto. Aquí puedes elegir entre lista, tablero Kanban y calendario.',
+    body: 'Usa Agregar tarea o Nuevo. Dale una fecha y vincúlala con el proyecto. Elige lista, Kanban o calendario. Con Guardar vista puedes reutilizar tus filtros.',
   },
   {
     path: '/bandeja',
@@ -43,13 +43,13 @@ export const steps = [
     path: '/daily',
     target: 'daily',
     title: 'Prepara tu Daily',
-    body: 'Elige el proyecto y el periodo para revisar avances, plan de hoy y bloqueos. El lunes puedes incluir los cierres desde el viernes. Revisa el texto antes de copiarlo.',
+    body: 'Elige el proyecto y el periodo para revisar avances, plan de hoy y bloqueos. Puedes incluir los cierres desde el último día de tu jornada semanal. Revisa el texto antes de copiarlo.',
   },
   {
     path: '/preferencias',
     target: 'settings',
     title: 'Haz que Daily sea tuya',
-    body: 'Guarda tu nombre y elige un tema. Más abajo encontrarás instalación, avisos y respaldos. Puedes repetir el recorrido desde Ayuda y guías.',
+    body: 'Elige tema, color, jornada, página de inicio y accesos móviles. Aquí también están la instalación, los avisos y los respaldos. Puedes repetir el recorrido desde Ayuda y guías.',
   },
 ];
 export const checklist = [

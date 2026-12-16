@@ -1,5 +1,6 @@
 import { day, isBlocked, type Entry } from './model.ts';
 import { startTime, duration } from './planning.ts';
+import { defaultSchedule, readSchedule, type Schedule } from './schedule.ts';
 import { totalTime } from './productivity.ts';
 
 export const modules = {
@@ -19,8 +20,7 @@ export const moduleIds = Object.keys(modules) as ModuleId[];
 export const defaultDashboard = () => ({
   order: [...moduleIds],
   hidden: [] as ModuleId[],
-  start: '08:00',
-  end: '17:00',
+  ...defaultSchedule(),
 });
 export function readDashboard(value: unknown) {
   const fallback = defaultDashboard();
@@ -31,14 +31,10 @@ export function readDashboard(value: unknown) {
     ? [...new Set([...data.order.filter(valid), ...moduleIds])]
     : fallback.order;
   const hidden = Array.isArray(data.hidden) ? [...new Set(data.hidden.filter(valid))] : [];
-  const time = /^([01]\d|2[0-3]):[0-5]\d$/;
-  const validHours =
-    data.start && data.end && time.test(data.start) && time.test(data.end) && data.start < data.end;
   return {
     order,
     hidden: hidden.length === order.length ? [] : hidden,
-    start: validHours ? data.start! : fallback.start,
-    end: validHours ? data.end! : fallback.end,
+    ...readSchedule(data),
   };
 }
 export function dayPlan(
@@ -47,22 +43,32 @@ export function dayPlan(
   index: Map<string, Entry>,
   now: number,
   start: string,
-  end: string
+  end: string,
+  calendar?: Pick<Schedule, 'days' | 'breaks'>
 ) {
   const local = (time: string) => {
     const [hour, minute] = time.split(':').map(Number);
     return new Date(now).setHours(hour, minute, 0, 0);
   };
   const beginning = Math.max(local(start), Math.ceil(now / 60000) * 60000);
-  const closing = local(end);
+  const working = !calendar || calendar.days.includes(new Date(now).getDay());
+  const closing = working ? local(end) : beginning;
   const ordered = meetings.filter((x) => x.time).sort((a, b) => startTime(a) - startTime(b));
   const next = ordered.find((x) => startTime(x) >= now);
   let cursor = beginning;
   const slots: { start: number; end: number }[] = [];
-  // Count overlapping meetings only once, clipped to the remaining working day.
-  for (const meeting of ordered) {
-    const from = startTime(meeting);
-    const until = from + duration(meeting) * 60000;
+  const breaks = working
+    ? (calendar?.breaks ?? []).map((p) => ({ from: local(p.start), until: local(p.end) }))
+    : [];
+  const busy = ordered
+    .map((meeting) => ({
+      from: startTime(meeting),
+      until: startTime(meeting) + duration(meeting) * 60000,
+    }))
+    .concat(breaks)
+    .sort((a, b) => a.from - b.from);
+  // Merge overlapping breaks and meetings inside the remaining working day.
+  for (const { from, until } of busy) {
     if (from >= closing) break;
     if (from > cursor) slots.push({ start: cursor, end: from });
     cursor = Math.max(cursor, until);
@@ -80,6 +86,8 @@ export function dayPlan(
   );
   return {
     next,
+    working,
+    breaks,
     countdown: next ? Math.ceil((startTime(next) - now) / 60000) : 0,
     slots,
     available,

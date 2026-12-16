@@ -5,7 +5,10 @@ import { duration, startTime } from '../planning';
 import { durationText, workToday } from '../productivity';
 import { meetingState, type Entry } from '../model';
 
-const props = defineProps<{ slots: { start: number; end: number }[] }>();
+const props = defineProps<{
+  breaks: { from: number; until: number }[];
+  slots: { start: number; end: number }[];
+}>();
 const store = useDaily();
 const time = (value: number) => new Date(value).toTimeString().slice(0, 5);
 type Moment = { key: string; at: number; title: string; description: string; item?: Entry };
@@ -34,6 +37,14 @@ const moments = computed(() => {
       title: task.title,
       description: log.mode + ' · ' + durationText(log.seconds),
       item: task,
+    });
+  }
+  for (const pause of props.breaks) {
+    rows.push({
+      key: 'break-' + pause.from,
+      at: pause.from,
+      title: 'Descanso hasta las ' + time(pause.until),
+      description: '',
     });
   }
   for (const slot of props.slots) {

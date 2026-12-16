@@ -146,7 +146,7 @@ onUnmounted(() => {
   background: #090921aa;
 }
 .halo {
-  border: 3px solid #c3b5ff;
+  border: 3px solid var(--highlight);
   box-shadow: 0 0 0 100vmax #090921aa;
   border-radius: 15px;
 }

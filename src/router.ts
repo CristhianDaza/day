@@ -1,5 +1,5 @@
-import { createRouter, createWebHistory } from 'vue-router';
-import { sections } from './navigation';
+import { createRouter, createWebHistory, START_LOCATION, type Router } from 'vue-router';
+import { sections, isSection } from './navigation';
 const Dashboard = () => import('./views/Dashboard.vue');
 const Collection = () => import('./views/Collection.vue');
 const Project = () => import('./views/Project.vue');
@@ -38,6 +38,18 @@ export const routes = [
   { path: '/buscar', component: Collection, meta: { label: 'Búsqueda' } },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ];
+export function configureStartPage(target: Router, home: string) {
+  return target.beforeEach((to, from) => {
+    if (
+      from === START_LOCATION &&
+      to.fullPath === '/' &&
+      !to.redirectedFrom &&
+      home !== '/' &&
+      isSection(home)
+    )
+      return { path: home, replace: true };
+  });
+}
 export const router = createRouter({
   history: createWebHistory(),
   routes,

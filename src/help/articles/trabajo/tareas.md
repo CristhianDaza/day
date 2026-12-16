@@ -8,6 +8,10 @@ Combina los filtros con tres vistas del mismo trabajo. Un cambio en una vista se
 - **Kanban** agrupa por Por hacer, En progreso, En revisión, Bloqueada, Completada y Cancelada. Arrastra una tarjeta o usa su selector de estado, también en el celular. El botón de cada columna abierta crea en ese estado. Las tarjetas muestran las etiquetas, el progreso de subtareas, la estimación y si la dependencia está lista cuando hay datos.
 - **Calendario** muestra las tareas por vencimiento. Cambia de mes, vuelve a Hoy o selecciona un día y usa **Agregar tarea** para tomar esa fecha.
 
+## Vistas guardadas
+
+Usa **Guardar vista** para conservar tus filtros y la presentación elegida. Por ejemplo, guarda el tablero Kanban filtrado por prioridad Alta. Pulsa su nombre para recuperarlo y el lápiz para editarlo o eliminarlo.
+
 ## Encontrar lo que necesitas
 
 1. Usa el selector general para ver todas, pendientes, para hoy, vencidas, completadas, completadas hoy o canceladas. **Para hoy** incluye las vencidas que siguen abiertas.

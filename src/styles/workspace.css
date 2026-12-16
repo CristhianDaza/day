@@ -19,6 +19,13 @@
   color: white;
   box-shadow: inset 0 0 0 1px #ffffff12;
 }
+:root:not([data-accent='violet']) .hero {
+  background-color: color-mix(in srgb, var(--primary), black 40%);
+  background-blend-mode: luminosity;
+}
+:root:not([data-accent='violet']) .ring strong {
+  background: color-mix(in srgb, var(--primary), black 45%);
+}
 .hero h1 {
   margin: 2px 0 4px;
   font-size: clamp(24px, 2.15vw, 31px);
@@ -40,7 +47,10 @@
   width: 78px;
   height: 78px;
   border-radius: 50%;
-  background: conic-gradient(#ddd7ff var(--progress), #fff3 0);
+  background: conic-gradient(
+    color-mix(in srgb, var(--highlight), white 45%) var(--progress),
+    #fff3 0
+  );
   padding: 8px;
   flex: none;
 }
@@ -327,7 +337,7 @@
   border-color: var(--accent);
 }
 .done .toggle span {
-  background: #6956d5;
+  background: var(--primary);
   border-color: transparent;
   color: white;
 }

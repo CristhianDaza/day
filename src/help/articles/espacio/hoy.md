@@ -4,20 +4,20 @@ Abre Hoy para decidir por dónde empezar. Pulsa Preparar mi Daily para redactar 
 
 ## Organiza tu pantalla
 
-1. En **Personalizar**, define el inicio y el fin de tu jornada en hora local. El horario inicial va de 08:00 a 17:00. El fin debe ser posterior al inicio del mismo día.
+1. En **Personalizar**, marca tus días laborables y ajusta la jornada en hora local. El horario inicial es de lunes a viernes de 08:00 a 17:00. Usa **Añadir descanso** para reservar pausas. Estos cambios también se reflejan en Preferencias. El fin debe ser posterior al inicio del mismo día.
 2. Marca los bloques que quieres ver y usa las flechas para subirlos o bajarlos. Deja al menos uno visible. Los seguimientos y las reuniones por cerrar aparecen solo si hay pendientes.
-3. Pulsa **Aplicar** para guardar la selección en este navegador. **Restablecer** recupera el horario, el orden y los bloques iniciales cuando pulses **Aplicar**. Cerrar sin aplicar conserva la configuración anterior.
+3. Pulsa **Aplicar** para guardar la selección en este navegador. Para volver a los valores iniciales de jornada, descansos y bloques, pulsa **Restablecer** y luego **Aplicar**. Cerrar sin aplicar conserva la configuración anterior.
 4. Puedes ocultar **Primeros pasos** con la X y consultar el recorrido en **Ayuda y guías**.
 
 ## Decide qué atender
 
 - **Prioridades** muestra la cuenta regresiva hasta la próxima reunión abierta de hoy. Pulsa su título para abrirla. Revisa los enlaces a bloqueos de hoy, vencidas, seguimientos y reuniones por cerrar. Una misma tarea puede estar vencida y bloqueada.
 - **Mi enfoque** propone hasta tres tareas disponibles para hoy. Prioriza las vencidas y después la prioridad y la fecha. Excluye las bloqueadas y las que esperan otra tarea. Usa el botón de reproducción para iniciar un Pomodoro y abre el reloj superior para pausarlo o registrar el tiempo.
-- **Agenda de hoy** permite completar reuniones abiertas. Cambia a **Línea de tiempo** para ver también las reuniones finalizadas, los tiempos registrados, la hora actual y los espacios libres de la jornada. Selecciona un registro para abrirlo. Los minutos manuales se muestran a la hora de registro.
+- **Agenda de hoy** permite completar reuniones abiertas. Cambia a **Línea de tiempo** para ver también las reuniones finalizadas, los tiempos registrados, los descansos, la hora actual y los espacios libres de la jornada. Selecciona un registro para abrirlo. Los minutos manuales se muestran a la hora de registro.
 
 ## Cómo se calcula el tiempo disponible
 
-Daily cuenta desde el inicio de la jornada o desde ahora, lo que ocurra más tarde. Resta las reuniones abiertas de hoy con hora, recorta los tramos fuera del horario y cuenta los cruces una sola vez. Una reunión sin duración ocupa 30 minutos. Abre **Ver tiempos libres** para consultar los intervalos.
+Daily cuenta desde el inicio de la jornada o desde ahora, lo que ocurra más tarde. Resta los descansos y las reuniones abiertas de hoy con hora, recorta los tramos fuera del horario y cuenta los cruces una sola vez. Una reunión sin duración ocupa 30 minutos. Los días que no trabajas se muestran cero minutos disponibles y puedes seguir consultando tareas y reuniones. Abre **Ver tiempos libres** para consultar los intervalos.
 
 El trabajo estimado suma lo que falta de todas las tareas disponibles para hoy, incluidas las vencidas. Se resta el tiempo ya registrado en cada una, sin bajar de cero. Los bloqueos y las tareas sin estimación no consumen ese margen. Antes de asumir más trabajo revisa cuántas faltan por estimar. Es una referencia de tu lista completa, incluso si hay tareas asignadas a otras personas.
 

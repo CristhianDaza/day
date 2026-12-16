@@ -17,7 +17,7 @@ Daily es un espacio personal para organizar tareas, reuniones, proyectos y perso
 
 Pulsa el título de cada grupo para plegarlo. Usa la estrella de una sección para fijarla arriba o abre **Recientes** para regresar a una página. Con **Ctrl + K** puedes buscar, navegar y crear registros.
 
-En computador puedes contraer el menú con el botón superior izquierdo. En el celular, abre el menú para ver todas las páginas o usa la barra inferior para ir a Hoy, Tareas, Agenda y Bandeja. El botón central abre la creación rápida.
+En computador puedes contraer el menú con el botón superior izquierdo. En el celular, abre el menú para ver todas las páginas o usa la barra inferior. Puedes cambiar sus cuatro accesos y la página de inicio en Preferencias. El botón central abre la creación rápida.
 
 ## ¿Quién ve mis registros?
 

@@ -1,23 +1,21 @@
 <script setup lang="ts">
 import { ref, nextTick } from 'vue';
 import { ArrowUp, ArrowDown, X, SlidersHorizontal } from 'lucide-vue-next';
+import WorkHours from './WorkHours.vue';
+import { copySchedule, defaultSchedule, scheduleError } from '../schedule';
 import { modules, defaultDashboard, type ModuleId } from '../today';
 
-const settings = defineModel<{ order: ModuleId[]; hidden: ModuleId[]; start: string; end: string }>(
-  { required: true }
-);
+const settings = defineModel<ReturnType<typeof defaultDashboard>>({ required: true });
 const dialog = ref<HTMLDialogElement>();
 const order = ref<ModuleId[]>([]);
 const hidden = ref<ModuleId[]>([]);
-const start = ref(''),
-  end = ref('');
+const hours = ref(defaultSchedule());
 const configuring = ref(false);
 async function show() {
   configuring.value = true;
   order.value = [...settings.value.order];
   hidden.value = [...settings.value.hidden];
-  start.value = settings.value.start;
-  end.value = settings.value.end;
+  hours.value = copySchedule(settings.value);
   await nextTick();
   dialog.value?.showModal();
 }
@@ -25,20 +23,18 @@ function reset() {
   const defaults = defaultDashboard();
   order.value = defaults.order;
   hidden.value = [];
-  start.value = defaults.start;
-  end.value = defaults.end;
+  hours.value = copySchedule(defaults);
 }
 function move(index: number, step: number) {
   const [id] = order.value.splice(index, 1);
   order.value.splice(index + step, 0, id);
 }
 function save() {
-  if (start.value >= end.value || hidden.value.length === order.value.length) return;
+  if (scheduleError(hours.value) || hidden.value.length === order.value.length) return;
   settings.value = {
     order: [...order.value],
     hidden: [...hidden.value],
-    start: start.value,
-    end: end.value,
+    ...copySchedule(hours.value),
   };
   dialog.value?.close();
 }
@@ -61,11 +57,7 @@ function save() {
         </button>
       </div>
       <form @submit.prevent="save">
-        <div class="pair">
-          <label>Inicio de jornada<input type="time" v-model="start" required /></label>
-          <label>Fin de jornada<input type="time" v-model="end" required /></label>
-        </div>
-        <small v-if="start >= end" role="alert">La hora de fin debe ser posterior al inicio.</small>
+        <WorkHours v-model="hours" />
         <div>
           <p>Elige los bloques y su orden en este navegador.</p>
           <div v-for="(id, i) in order" :key="id" class="module-option">
@@ -103,7 +95,10 @@ function save() {
         >
         <div class="actions">
           <button type="button" class="link" @click="reset">Restablecer</button>
-          <button class="primary" :disabled="start >= end || hidden.length === order.length">
+          <button
+            class="primary"
+            :disabled="!!scheduleError(hours) || hidden.length === order.length"
+          >
             Aplicar
           </button>
         </div>

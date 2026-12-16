@@ -57,3 +57,28 @@ export const filters = {
   anteriores: 'Por cerrar',
   canceladas: 'Canceladas',
 };
+
+export const defaultDock = ['/', '/tareas', '/calendario', '/bandeja'];
+export const isSection = (path: unknown): path is string =>
+  sections.some((section) => section.path === path);
+export function readDock(value: unknown): string[] {
+  if (
+    !Array.isArray(value) ||
+    value.length !== 4 ||
+    new Set(value).size !== 4 ||
+    !value.every(isSection)
+  )
+    return [...defaultDock];
+  return value;
+}
+const shortNames: Record<string, string> = {
+  '/calendario': 'Agenda',
+  '/proximos': 'Próximos',
+  '/preferencias': 'Ajustes',
+  '/ayuda': 'Ayuda',
+  '/integraciones': 'Conexiones',
+};
+export function dockLink(path: string) {
+  const section = sections.find((s) => s.path === path)!;
+  return { ...section, short: shortNames[path] ?? section.label };
+}

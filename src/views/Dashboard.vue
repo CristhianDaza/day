@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import DayTimeline from '../components/DayTimeline.vue';
 import TodaySettings from '../components/TodaySettings.vue';
-import { useLocalSettings } from '../composables/useLocalSettings';
-import { dayPlan, defaultDashboard, readDashboard } from '../today';
+import { storeToRefs } from 'pinia';
+import { useDashboard } from '../stores/dashboard';
+import { dayPlan } from '../today';
 import { durationText } from '../productivity';
 import { duration } from '../planning';
 import Welcome from '../help/Welcome.vue';
@@ -68,7 +69,7 @@ const stats = computed(() => [
     url: '/tareas?estado=finalizadas',
   },
 ]);
-const { settings, error } = useLocalSettings('dashboard.v1', defaultDashboard, readDashboard);
+const { settings, error } = storeToRefs(useDashboard());
 const plan = computed(() =>
   dayPlan(
     store.summary.tasks,
@@ -76,7 +77,8 @@ const plan = computed(() =>
     store.index,
     store.now,
     settings.value.start,
-    settings.value.end
+    settings.value.end,
+    settings.value
   )
 );
 const minutes = (n: number) => (n === 0 ? '0 min' : durationText(n * 60));
@@ -232,7 +234,7 @@ const notes = computed(() =>
             <strong>{{ minutes(plan.estimated) }}</strong><small>Trabajo estimado</small>
           </div>
         </div>
-        <div class="budget-track">
+        <div v-if="plan.working" class="budget-track">
           <span
             :class="{ over: plan.estimated > plan.available }"
             :style="{
@@ -240,7 +242,8 @@ const notes = computed(() =>
             }"
           />
         </div>
-        <p v-if="plan.estimated > plan.available" class="late">
+        <p v-if="!plan.working">Día no laborable. Tu agenda sigue disponible.</p>
+        <p v-else-if="plan.estimated > plan.available" class="late">
           Faltan {{ minutes(plan.estimated - plan.available) }} para cubrir lo estimado.
         </p>
         <p v-else-if="!plan.available">No quedan espacios libres en la jornada.</p>
@@ -275,7 +278,7 @@ const notes = computed(() =>
           <button :aria-pressed="!timeline" @click="timeline = false">Reuniones</button>
           <button :aria-pressed="timeline" @click="timeline = true">Línea de tiempo</button>
         </div>
-        <DayTimeline v-if="timeline" :slots="plan.slots" />
+        <DayTimeline v-if="timeline" :slots="plan.slots" :breaks="plan.breaks" />
         <RecordList
           v-else
           :rows="store.summary.meetings"

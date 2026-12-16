@@ -10,4 +10,4 @@ Antes de la reunión diaria, convierte el estado de las tareas en un mensaje bre
 
 ## Antes de compartir
 
-El lunes, usa **Desde el último día laborable** para incluir el viernes y el fin de semana. Si vuelves a un borrador, comprueba que siga vigente. **Regenerar** descarta tus ediciones y toma los datos actuales. Pega el resultado en el canal que elijas después de revisar datos privados.
+Si trabajas de lunes a viernes, el lunes usa **Desde el último día laborable** para incluir el viernes y el fin de semana. Si vuelves a un borrador, comprueba que siga vigente. **Regenerar** descarta tus ediciones y toma los datos actuales. Pega el resultado en el canal que elijas después de revisar datos privados.

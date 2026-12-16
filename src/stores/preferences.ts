@@ -2,10 +2,36 @@ import { computed, ref, watch } from 'vue';
 import { defineStore } from 'pinia';
 
 const key = 'daily.preferences.v1';
-const defaults = { name: 'Cris Daza', theme: 'dark', compact: false, collapsed: false };
-function load() {
+export const accents = {
+  violet: 'Violeta',
+  blue: 'Azul',
+  teal: 'Jade',
+  rose: 'Rosa',
+  amber: 'Ámbar',
+};
+type Accent = keyof typeof accents;
+const defaults = {
+  name: 'Cris Daza',
+  theme: 'dark',
+  accent: 'violet' as Accent,
+  compact: false,
+  collapsed: false,
+};
+function load(): typeof defaults {
   try {
-    return { ...defaults, ...JSON.parse(localStorage.getItem(key) ?? '{}') } as typeof defaults;
+    const value = JSON.parse(localStorage.getItem(key) ?? '{}');
+    return {
+      name: typeof value?.name === 'string' ? value.name : defaults.name,
+      theme: ['light', 'dark', 'system'].includes(value?.theme)
+        ? String(value.theme)
+        : defaults.theme,
+      accent:
+        typeof value?.accent === 'string' && Object.hasOwn(accents, value.accent)
+          ? (value.accent as Accent)
+          : defaults.accent,
+      compact: value?.compact === true,
+      collapsed: value?.collapsed === true,
+    };
   } catch {
     return { ...defaults };
   }
@@ -26,6 +52,7 @@ export const usePreferences = defineStore('preferences', () => {
     settings,
     (value) => {
       document.documentElement.dataset.theme = value.theme;
+      document.documentElement.dataset.accent = value.accent;
       document.documentElement.classList.toggle('compact', value.compact);
       try {
         localStorage.setItem(key, JSON.stringify(value));

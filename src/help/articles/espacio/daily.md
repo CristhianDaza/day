@@ -4,7 +4,7 @@ Prepara un texto para la reunión diaria a partir de tareas y reuniones. Puedes 
 
 ## Qué entra en cada apartado
 
-- **Desde ayer** recoge los cierres del día anterior. Si eliges **Desde el último día laborable**, Daily busca el día anterior más reciente de lunes a viernes y muestra los cierres desde ese día hasta ayer. El lunes incluye viernes, sábado y domingo. No descuenta festivos. Los registros antiguos sin hora de cierre usan su fecha.
+- **Desde ayer** recoge los cierres del día anterior. Si eliges **Desde el último día laborable**, Daily busca el día laborable anterior según los días marcados en **Preferencias** y muestra los cierres desde ese día hasta ayer. Con la jornada de lunes a viernes, el lunes incluye viernes, sábado y domingo. No descuenta festivos. Los registros antiguos sin hora de cierre usan su fecha.
 - **¿Qué haré hoy?** incluye las tareas abiertas hasta hoy y las que están en progreso o revisión, aunque venzan después. También incluye reuniones abiertas de hoy que no estén pendientes de seguimiento.
 - **¿Qué me bloquea?** separa las tareas bloqueadas o con una dependencia sin completar y muestra el motivo si está disponible.
 

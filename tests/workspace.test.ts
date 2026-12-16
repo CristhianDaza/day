@@ -8,7 +8,7 @@ import { nextTick } from 'vue';
 import { entry, seed, day } from '../src/model';
 import { useDaily } from '../src/stores/daily';
 import { items, save } from '../src/services/records';
-import { routes } from '../src/router';
+import { configureStartPage, routes } from '../src/router';
 import App from '../src/App.vue';
 
 vi.mock('../src/services/records', async () => {
@@ -950,6 +950,11 @@ it.each([320, 375, 430, 640, 768, 900, 1024, 1440])(
       expect(css('.dashboard').gridTemplateColumns.match(/minmax/g)).toHaveLength(
         width <= 1120 ? 1 : 2
       );
+      await router.push('/preferencias');
+      await flushPromises();
+      expect(css('.settings').gridTemplateColumns.startsWith('repeat(2')).toBe(width > 1120);
+      expect(wrapper.findAll('.accent-picker button')).toHaveLength(5);
+      expect(wrapper.findAll('.dock-preview div')).toHaveLength(5);
       await router.push('/tareas?prioridad=Alta');
       await flushPromises();
       expect(css('.task-filters').display).toBe(width <= 640 ? 'none' : 'flex');
@@ -975,3 +980,137 @@ it.each([320, 375, 430, 640, 768, 900, 1024, 1440])(
     }
   }
 );
+
+it('guarda color, tema del sistema, destino inicial y reordena accesos sin duplicar el botón central', async () => {
+  await router.push('/preferencias');
+  await flushPromises();
+  await wrapper.get('.settings select').setValue('system');
+  await wrapper.get('.accent-picker button[data-accent="teal"]').trigger('click');
+  expect(document.documentElement.dataset).toMatchObject({ accent: 'teal', theme: 'system' });
+  expect(JSON.parse(localStorage.getItem('daily.preferences.v1')!)).toMatchObject({
+    accent: 'teal',
+    theme: 'system',
+  });
+  await wrapper.get('[aria-label="Página de inicio"]').setValue('/notas');
+  await wrapper.get('[aria-label="Acceso móvil 1"]').setValue('/calendario');
+  await wrapper.get('[aria-label="Acceso móvil 4"]').setValue('/liderazgo');
+  const dock = () => wrapper.findAll('.dock a').map((a) => a.attributes('href'));
+  expect(dock()).toEqual(['/calendario', '/tareas', '/', '/liderazgo']);
+  expect(wrapper.get('.dock .fab').element).toBe(wrapper.get('.dock').element.children[2]);
+  expect(JSON.parse(localStorage.getItem('daily.test.draft.navigation.v1')!)).toMatchObject({
+    home: '/notas',
+    dock: dock(),
+  });
+  await button('Restablecer barra móvil').trigger('click');
+  expect(dock()).toEqual(['/', '/tareas', '/calendario', '/bandeja']);
+  await wrapper.get('.dock .fab').trigger('click');
+  await flushPromises();
+  expect(wrapper.find('.quick-sheet[open]').exists()).toBe(true);
+});
+it.each([
+  ['/', '/tareas', '/tareas'],
+  ['/notas', '/tareas', '/notas'],
+  ['/?q=algo', '/tareas', '/?q=algo'],
+  ['/', '//example.invalid', '/'],
+])('inicio %s con preferencia %s permite volver a Hoy', async (path, home, expected) => {
+  const local = createRouter({ history: createMemoryHistory(), routes });
+  configureStartPage(local, home);
+  await local.push(path);
+  expect(local.currentRoute.value.fullPath).toBe(expected);
+  await local.push('/proyectos');
+  await local.push('/');
+  expect(local.currentRoute.value.fullPath).toBe('/');
+});
+it('usa una jornada común en Preferencias y Hoy, y descarta cambios al cerrar sin aplicar', async () => {
+  await router.push('/preferencias');
+  await flushPromises();
+  const form = wrapper.get('form.schedule');
+  const now = new Date(store.now);
+  const ids = [1, 2, 3, 4, 5, 6, 0];
+  for (const [i, dayButton] of form.findAll('.week button').entries()) {
+    if ((dayButton.attributes('aria-pressed') === 'true') !== (ids[i] === now.getDay()))
+      await dayButton.trigger('click');
+  }
+  await button('Añadir descanso').trigger('click');
+  expect(form.get('.primary').attributes('disabled')).toBeDefined();
+  await form.get('[aria-label="Inicio del descanso 1"]').setValue('12:00');
+  await form.get('[aria-label="Fin del descanso 1"]').setValue('13:00');
+  await form.trigger('submit');
+  expect(JSON.parse(localStorage.getItem('daily.test.draft.dashboard.v1')!)).toMatchObject({
+    days: [now.getDay()],
+    breaks: [{ start: '12:00', end: '13:00' }],
+  });
+  await router.push('/');
+  await flushPromises();
+  await button('Línea de tiempo').trigger('click');
+  expect(wrapper.get('.day-log').text()).toContain('Descanso hasta las 13:00');
+  await button('Personalizar').trigger('click');
+  await flushPromises();
+  await wrapper.get('[aria-label="Quitar descanso 1"]').trigger('click');
+  await wrapper.get('[aria-label="Cerrar personalización"]').trigger('click');
+  expect(wrapper.get('.day-log').text()).toContain('Descanso hasta las 13:00');
+});
+async function saveView(name: string) {
+  await wrapper.get('.saved-views > button').trigger('click');
+  await flushPromises();
+  await wrapper.get('.saved-editor input').setValue(name);
+  await wrapper.get('.saved-editor form').trigger('submit');
+  await flushPromises();
+}
+it('guarda una vista filtrada, la recupera, actualiza y elimina sin modificar las tareas', async () => {
+  await router.push('/tareas?vista=kanban&prioridad=Alta&estado=pendientes&extra=ignorar');
+  await flushPromises();
+  await saveView('Urgentes');
+  await router.push('/notas');
+  await router.push('/tareas');
+  await flushPromises();
+  await wrapper.get('.saved-view button').trigger('click');
+  await vi.waitFor(() =>
+    expect(router.currentRoute.value.query).toEqual({
+      vista: 'kanban',
+      prioridad: 'Alta',
+      estado: 'pendientes',
+    })
+  );
+  await router.push('/tareas?flujo=bloqueos');
+  await wrapper.get('.saved-view .icon').trigger('click');
+  await flushPromises();
+  await wrapper.get('.saved-editor input').setValue('Bloqueos');
+  await wrapper.get('.saved-editor input[type=checkbox]').setValue(true);
+  await wrapper.get('.saved-editor form').trigger('submit');
+  await flushPromises();
+  expect(wrapper.get('.saved-view').text()).toContain('Bloqueos');
+  expect(wrapper.get('.saved-view button').attributes('aria-pressed')).toBe('true');
+  await wrapper.get('.saved-view .icon').trigger('click');
+  await flushPromises();
+  await wrapper.get('.saved-editor .danger').trigger('click');
+  await wrapper.get('.saved-editor form').trigger('submit');
+  expect(wrapper.find('.saved-view').exists()).toBe(false);
+  expect(save).not.toHaveBeenCalled();
+});
+it('separa vistas de reuniones y calendario y bloquea nombres duplicados', async () => {
+  await router.push('/reuniones?estado=anteriores');
+  await flushPromises();
+  await saveView('Revisión');
+  await router.push('/calendario');
+  await flushPromises();
+  expect(wrapper.find('.saved-view').exists()).toBe(false);
+  await wrapper.get('[aria-label="Proyecto del calendario"]').setValue(store.projects[0].id);
+  await button('Mes').trigger('click');
+  await saveView('Revisión');
+  await button('Semana').trigger('click');
+  await wrapper.get('[aria-label="Proyecto del calendario"]').setValue('');
+  await wrapper.get('.saved-view button').trigger('click');
+  expect(
+    (wrapper.get('[aria-label="Proyecto del calendario"]').element as HTMLSelectElement).value
+  ).toBe(store.projects[0].id);
+  expect(button('Mes').attributes('aria-pressed')).toBe('true');
+  await router.push('/reuniones');
+  await flushPromises();
+  await wrapper.get('.saved-view button').trigger('click');
+  await vi.waitFor(() => expect(router.currentRoute.value.query.estado).toBe('anteriores'));
+  await wrapper.get('.saved-views > button').trigger('click');
+  await flushPromises();
+  await wrapper.get('.saved-editor input').setValue(' revision ');
+  expect(wrapper.get('.saved-editor .primary').attributes('disabled')).toBeDefined();
+});

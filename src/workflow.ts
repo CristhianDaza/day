@@ -157,9 +157,12 @@ export function projectStats(
     progress: planned.length ? Math.round((100 * complete) / planned.length) : 0,
   };
 }
-export function previousWorkday(today: string) {
-  const weekday = new Date(today + 'T12:00').getDay();
-  return dateAfter(today, weekday === 1 ? -3 : weekday === 0 ? -2 : -1);
+export function previousWorkday(today: string, days: readonly number[] = [1, 2, 3, 4, 5]) {
+  for (let offset = 1; offset <= 7; offset++) {
+    const date = dateAfter(today, -offset);
+    if (days.includes(new Date(date + 'T12:00').getDay())) return date;
+  }
+  return dateAfter(today, -1);
 }
 export function dailyReport(
   items: Entry[],
@@ -170,9 +173,8 @@ export function dailyReport(
   const all = new Map(items.map((x) => [x.id, x]));
   const yesterday = dateAfter(today, -1);
   const days = [yesterday];
-  if (since === previousWorkday(today)) {
-    while (days[0] > since) days.unshift(dateAfter(days[0], -1));
-  }
+  // A weekly schedule can place the previous working day up to seven days back.
+  while (days.length < 7 && days[0] > since) days.unshift(dateAfter(days[0], -1));
   const visible = items
     .filter(
       (x) =>

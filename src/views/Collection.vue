@@ -5,6 +5,7 @@ import { Plus } from 'lucide-vue-next';
 import { scheduled, byDate, search, pending, type Kind } from '../model';
 import { useDaily } from '../stores/daily';
 import { filters } from '../navigation';
+import SavedViews from '../components/SavedViews.vue';
 import RecordList from '../components/RecordList.vue';
 import TaskDesk from '../components/TaskDesk.vue';
 import PeopleCards from '../components/PeopleCards.vue';
@@ -99,6 +100,8 @@ const empty = computed(() => {
       <option v-for="[id, label] in options" :key="id" :value="id">{{ label }}</option>
     </select>
   </div>
+  <SavedViews v-if="kind === 'Tarea'" key="tareas" scope="tareas" />
+  <SavedViews v-if="kind === 'Reunión'" key="reuniones" scope="reuniones" />
   <p v-if="route.path === '/buscar'">Resultados para «{{ route.query.q }}»</p>
   <div class="template-picker" v-if="kind === 'Reunión'">
     <small>Nueva reunión</small>

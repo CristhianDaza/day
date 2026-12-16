@@ -46,7 +46,7 @@
   height: 36px;
   padding: 7px;
   border-radius: 11px;
-  background: linear-gradient(135deg, #a795ff, #684ed8 75%);
+  background: linear-gradient(135deg, var(--highlight), var(--primary) 75%);
   color: white;
   stroke-width: 2;
 }
