@@ -1,0 +1,233 @@
+.plan-next,
+.plan-warning {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--tint);
+  color: var(--accent);
+  font-size: 14px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+.plan-next span,
+.plan-line > span {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.plan-next small {
+  color: inherit;
+}
+.plan-next:hover {
+  background: var(--hover);
+}
+.plan-warning {
+  background: var(--amber);
+  color: var(--yellow);
+}
+.plan-date input {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 10px;
+  padding: 9px 12px;
+  max-width: 100%;
+}
+.day-planner .panel {
+  padding-bottom: var(--inset);
+  font-size: 14px;
+}
+.day-planner .panel-head h2 {
+  flex-wrap: wrap;
+}
+.plan-overview .panel-head h2 {
+  text-transform: capitalize;
+}
+.plan-meter {
+  background: var(--mint);
+  height: 9px;
+  overflow: hidden;
+  border-radius: 6px;
+  margin: 6px 0 10px;
+}
+.plan-meter span {
+  display: block;
+  background: var(--primary);
+  height: 100%;
+}
+.plan-totals,
+.plan-controls,
+.plan-controls label,
+.plan-line,
+.plan-slots,
+.plan-busy {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+}
+.plan-totals {
+  color: var(--muted);
+  font-size: 13px;
+}
+.plan-totals strong {
+  font-size: 16px;
+  color: var(--accent);
+}
+.plan-totals span:nth-child(2) strong {
+  color: var(--green);
+}
+.plan-totals span:last-child {
+  margin-left: auto;
+}
+.plan-controls {
+  margin-top: 12px;
+}
+.plan-controls label {
+  cursor: pointer;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+.plan-controls input {
+  flex: none;
+  margin: 0;
+}
+.plan-controls button {
+  margin-left: auto;
+}
+.plan-overview p {
+  margin-top: 12px;
+  font-size: 13px;
+}
+.plan-grid,
+.plan-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  align-items: start;
+}
+.plan-grid {
+  margin-top: var(--gap);
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+}
+.plan-line {
+  justify-content: space-between;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.plan-line > span {
+  flex: 1 1 130px;
+}
+.plan-line .link,
+.day-planner .link {
+  min-height: 40px;
+}
+.plan-block {
+  padding: 12px 14px;
+  background: var(--field);
+  border-radius: 12px;
+  border-left: 4px solid var(--accent);
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.plan-block:has(.late) {
+  border-color: var(--red);
+}
+.plan-block .plan-line {
+  padding: 0;
+  border: none;
+  flex-wrap: nowrap;
+}
+.plan-inputs {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 140px) minmax(0, 96px) 1fr;
+  align-items: center;
+}
+.plan-inputs input {
+  background: var(--panel);
+  padding: 8px;
+  max-width: 100%;
+  min-width: 0;
+}
+.plan-inputs small {
+  align-self: end;
+  line-height: 43px;
+}
+.plan-note {
+  display: block;
+  margin-top: 14px;
+}
+.plan-slots {
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.plan-slots span {
+  background: var(--mint);
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 9px;
+  border-radius: 8px;
+}
+.plan-busy {
+  gap: 4px 12px;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+.plan-busy span {
+  flex: 1 1 100px;
+}
+.plan-busy small,
+.plan-slots span,
+.plan-inputs small,
+.saved-block small {
+  font-variant-numeric: tabular-nums;
+}
+.plan-short {
+  color: var(--yellow);
+}
+@media (max-width: 1120px) {
+  .plan-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .day-planner .heading {
+    margin-bottom: 14px;
+  }
+  .day-planner :is(.link, button, input:not([type='checkbox'])) {
+    min-height: 44px;
+  }
+  .plan-inputs {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  }
+  .plan-inputs small {
+    grid-column: 1/-1;
+    line-height: 1.5;
+  }
+  .plan-totals span:last-child {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
+  .plan-controls button,
+  .plan-date {
+    width: 100%;
+  }
+  .plan-date input {
+    flex: 1 1 150px;
+    font-size: 16px;
+  }
+  .plan-grid .actions button {
+    flex: 1 1 auto;
+  }
+  .plan-inputs input {
+    font-size: 16px;
+  }
+  .plan-block {
+    padding: 10px;
+  }
+}

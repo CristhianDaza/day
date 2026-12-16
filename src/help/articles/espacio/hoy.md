@@ -15,9 +15,15 @@ Abre Hoy para decidir por dónde empezar. Pulsa Preparar mi Daily para redactar 
 - **Mi enfoque** propone hasta tres tareas disponibles para hoy. Prioriza las vencidas y después la prioridad y la fecha. Excluye las bloqueadas y las que esperan otra tarea. Usa el botón de reproducción para iniciar un Pomodoro y abre el reloj superior para pausarlo o registrar el tiempo.
 - **Agenda de hoy** permite completar reuniones abiertas. Cambia a **Línea de tiempo** para ver también las reuniones finalizadas, los tiempos registrados, los descansos, la hora actual y los espacios libres de la jornada. Selecciona un registro para abrirlo. Los minutos manuales se muestran a la hora de registro.
 
+## Reserva tiempo para trabajar
+
+Abre **Planificar mi día** para proponer bloques entre reuniones. Tras aceptar un plan para hoy, usa **Ver mi plan** para modificarlo. El panel de tiempo disponible muestra el próximo bloque y **Línea de tiempo** permite abrir la tarea. Si una reserva deja de ser válida, revisa el aviso y ajusta el plan.
+
 ## Cómo se calcula el tiempo disponible
 
 Daily cuenta desde el inicio de la jornada o desde ahora, lo que ocurra más tarde. Resta los descansos y las reuniones abiertas de hoy con hora, recorta los tramos fuera del horario y cuenta los cruces una sola vez. Una reunión sin duración ocupa 30 minutos. Los días que no trabajas se muestran cero minutos disponibles y puedes seguir consultando tareas y reuniones. Abre **Ver tiempos libres** para consultar los intervalos.
+
+Los bloques válidos descuentan sus minutos futuros de los espacios libres. Con un plan activo, **Por reservar** muestra la estimación restante tras descontar los minutos reservados para cada tarea.
 
 El trabajo estimado suma lo que falta de todas las tareas disponibles para hoy, incluidas las vencidas. Se resta el tiempo ya registrado en cada una, sin bajar de cero. Los bloqueos y las tareas sin estimación no consumen ese margen. Antes de asumir más trabajo revisa cuántas faltan por estimar. Es una referencia de tu lista completa, incluso si hay tareas asignadas a otras personas.
 

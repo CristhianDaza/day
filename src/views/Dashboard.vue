@@ -3,6 +3,8 @@ import DayTimeline from '../components/DayTimeline.vue';
 import TodaySettings from '../components/TodaySettings.vue';
 import { storeToRefs } from 'pinia';
 import { useDashboard } from '../stores/dashboard';
+import { useDayPlans } from '../stores/dayPlans';
+import { meetingsFor } from '../dayPlanner';
 import { dayPlan } from '../today';
 import { durationText } from '../productivity';
 import { duration } from '../planning';
@@ -70,15 +72,20 @@ const stats = computed(() => [
   },
 ]);
 const { settings, error } = storeToRefs(useDashboard());
+const plans = useDayPlans();
+const reviewed = computed(() => plans.review(store.today));
+const blocks = computed(() => reviewed.value.filter((b) => !b.issue));
+const nextBlock = computed(() => blocks.value.find((b) => b.until > store.now));
 const plan = computed(() =>
   dayPlan(
     store.summary.tasks,
-    store.summary.meetings,
+    meetingsFor(store.current, store.today),
     store.index,
     store.now,
     settings.value.start,
     settings.value.end,
-    settings.value
+    settings.value,
+    blocks.value
   )
 );
 const minutes = (n: number) => (n === 0 ? '0 min' : durationText(n * 60));
@@ -150,10 +157,21 @@ const notes = computed(() =>
   </section>
 
   <div class="today-tools">
+    <RouterLink
+      class="link"
+      :to="reviewed.length ? { path: '/planificar', query: { fecha: store.today } } : '/planificar'"
+      ><CalendarClock />{{ reviewed.length ? 'Ver mi plan' : 'Planificar mi día' }}</RouterLink
+    >
     <RouterLink class="link" to="/daily">Preparar mi Daily <ArrowRight /></RouterLink>
     <TodaySettings v-model="settings" />
   </div>
   <p v-if="error" role="alert">No se pudo guardar la organización de Hoy en este navegador.</p>
+  <RouterLink
+    v-if="reviewed.some((b) => b.issue && !b.completed)"
+    class="plan-warning"
+    :to="{ path: '/planificar', query: { fecha: store.today } }"
+    >Revisa tu plan de hoy. Hay bloques que ya no encajan en la agenda. <ArrowRight
+  /></RouterLink>
   <Welcome />
   <div class="dashboard">
     <template v-for="id in visible" :key="id">
@@ -231,9 +249,23 @@ const notes = computed(() =>
             <strong>{{ minutes(plan.available) }}</strong><small>Libres hoy</small>
           </div>
           <div>
-            <strong>{{ minutes(plan.estimated) }}</strong><small>Trabajo estimado</small>
+            <strong>{{ minutes(plan.estimated) }}</strong><small>{{
+              nextBlock ? 'Por reservar' : 'Trabajo estimado'
+            }}</small>
           </div>
         </div>
+        <RouterLink
+          v-if="nextBlock"
+          class="plan-next"
+          :to="{ path: '/planificar', query: { fecha: store.today } }"
+        >
+          <span
+            ><small
+              >{{ nextBlock.from <= store.now ? 'En curso' : 'Próximo bloque' }} ·
+              {{ nextBlock.start }} – {{ time(nextBlock.until) }}</small
+            ><strong>{{ nextBlock.task?.title }}</strong></span
+          ><ArrowRight />
+        </RouterLink>
         <div v-if="plan.working" class="budget-track">
           <span
             :class="{ over: plan.estimated > plan.available }"
@@ -278,7 +310,7 @@ const notes = computed(() =>
           <button :aria-pressed="!timeline" @click="timeline = false">Reuniones</button>
           <button :aria-pressed="timeline" @click="timeline = true">Línea de tiempo</button>
         </div>
-        <DayTimeline v-if="timeline" :slots="plan.slots" :breaks="plan.breaks" />
+        <DayTimeline v-if="timeline" :blocks="blocks" :slots="plan.slots" :breaks="plan.breaks" />
         <RecordList
           v-else
           :rows="store.summary.meetings"

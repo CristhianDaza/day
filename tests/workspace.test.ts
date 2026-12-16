@@ -950,6 +950,17 @@ it.each([320, 375, 430, 640, 768, 900, 1024, 1440])(
       expect(css('.dashboard').gridTemplateColumns.match(/minmax/g)).toHaveLength(
         width <= 1120 ? 1 : 2
       );
+      const tomorrow = day(1, store.now);
+      const nextMonday = day(1 + ((8 - new Date(tomorrow + 'T12:00').getDay()) % 7), store.now);
+      await router.push('/planificar?fecha=' + nextMonday);
+      await flushPromises();
+      expect(css('.plan-grid').gridTemplateColumns.match(/minmax/g)).toHaveLength(
+        width <= 1120 ? 1 : 2
+      );
+      await button('Generar propuesta').trigger('click');
+      expect(css('.plan-inputs').gridTemplateColumns.endsWith('1fr')).toBe(width > 640);
+      if (width <= 640) expect(css('.plan-inputs input').minHeight).toBe('44px');
+      await button('Descartar').trigger('click');
       await router.push('/preferencias');
       await flushPromises();
       expect(css('.settings').gridTemplateColumns.startsWith('repeat(2')).toBe(width > 1120);
@@ -1113,4 +1124,115 @@ it('separa vistas de reuniones y calendario y bloquea nombres duplicados', async
   await flushPromises();
   await wrapper.get('.saved-editor input').setValue(' revision ');
   expect(wrapper.get('.saved-editor .primary').attributes('disabled')).toBeDefined();
+});
+
+async function openPlanner() {
+  store.now = new Date(2026, 11, 15, 7, 55).getTime();
+  items.value = [
+    { ...entry('Tarea', 'Plan de entrega', store.today), estimate: 50 },
+    { ...entry('Reunión', 'Equipo', store.today), time: '09:00' },
+  ];
+  await router.push('/planificar');
+  await flushPromises();
+}
+it('permite ajustar, aceptar y descartar sin modificar los registros de trabajo', async () => {
+  await openPlanner();
+  await button('Generar propuesta').trigger('click');
+  const start = wrapper.get('.plan-inputs input[type=time]');
+  await start.setValue('08:40');
+  expect(wrapper.get('.plan-block').text()).toContain('reunión');
+  expect(button('Aceptar plan').attributes('disabled')).toBeDefined();
+  await wrapper.get('.plan-inputs input[type=number]').setValue('20');
+  expect(button('Aceptar plan').attributes('disabled')).toBeUndefined();
+  await wrapper.get('[aria-label="Quitar bloque 1"]').trigger('click');
+  expect(wrapper.find('.plan-block').exists()).toBe(false);
+  await wrapper.get('.plan-side button').trigger('click');
+  await wrapper.get('.plan-inputs input[type=number]').setValue('20');
+  await wrapper.get('.day-planner form').trigger('submit');
+  expect(wrapper.get('.saved-block').text()).toContain('08:00 – 08:20');
+  const key = 'daily.test.draft.plans.v1';
+  const stored = localStorage.getItem(key);
+  expect(JSON.parse(stored!)[store.today]).toEqual([
+    { taskId: items.value[0].id, start: '08:00', minutes: 20 },
+  ]);
+  await button('Editar plan').trigger('click');
+  await wrapper.get('.plan-inputs input[type=number]').setValue('35');
+  await button('Descartar').trigger('click');
+  expect(localStorage.getItem(key)).toBe(stored);
+  expect(save).not.toHaveBeenCalled();
+  await router.push('/');
+  await flushPromises();
+  expect(wrapper.get('.capacity').text()).toContain('30 min');
+  await button('Línea de tiempo').trigger('click');
+  expect(wrapper.get('.day-log').text()).toContain('Bloque planificado hasta las 08:20');
+  await router.push('/calendario');
+  await flushPromises();
+  await wrapper.get('.plan-next').trigger('click');
+  await vi.waitFor(() => expect(router.currentRoute.value.query.fecha).toBe(store.today));
+  await flushPromises();
+  await wrapper.get('.saved-block a').trigger('click');
+  await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/enfoque'));
+  await flushPromises();
+  expect((wrapper.get('[aria-label="Tarea de enfoque"]').element as HTMLSelectElement).value).toBe(
+    items.value[0].id
+  );
+});
+it('avisa si cambia una reunión y confirma el borrado de un solo día', async () => {
+  await openPlanner();
+  await button('Generar propuesta').trigger('click');
+  await wrapper.get('.day-planner form').trigger('submit');
+  items.value[1].time = '08:05';
+  await nextTick();
+  expect(wrapper.get('.saved-block .late').text()).toContain('reunión');
+  await button('Eliminar plan').trigger('click');
+  await button('Cancelar').trigger('click');
+  expect(wrapper.find('.saved-block').exists()).toBe(true);
+  await button('Eliminar plan').trigger('click');
+  await button('Sí, eliminar').trigger('click');
+  expect(wrapper.find('.saved-block').exists()).toBe(false);
+  expect(save).not.toHaveBeenCalled();
+});
+it('conserva el borrador si falla el almacenamiento local y detecta inicios pasados', async () => {
+  await openPlanner();
+  await button('Generar propuesta').trigger('click');
+  const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    throw new Error('quota');
+  });
+  try {
+    await wrapper.get('.day-planner form').trigger('submit');
+    expect(wrapper.get('.day-planner [role=alert]').text()).toContain('almacenamiento');
+    expect(wrapper.find('.plan-block').exists()).toBe(true);
+  } finally {
+    write.mockRestore();
+  }
+  store.now += 6 * 60000;
+  await nextTick();
+  expect(button('Aceptar plan').attributes('disabled')).toBeDefined();
+  expect(wrapper.get('.plan-block').text()).toContain('inicio ya pasó');
+});
+
+it('conserva un bloque en curso al editar y libera su tiempo al terminar la tarea', async () => {
+  await openPlanner();
+  items.value.push({ ...entry('Tarea', 'Pendiente de Ana', store.today, '', 'ana'), estimate: 30 });
+  await nextTick();
+  expect(wrapper.get('.plan-side').text()).not.toContain('Pendiente de Ana');
+  await wrapper.get('.plan-controls input').setValue(true);
+  await button('Generar propuesta').trigger('click');
+  expect(wrapper.findAll('.plan-block')).toHaveLength(3);
+  await wrapper.get('.day-planner form').trigger('submit');
+  store.now += 15 * 60000;
+  await nextTick();
+  await button('Editar plan').trigger('click');
+  expect(wrapper.findAll('.plan-block')).toHaveLength(3);
+  expect(button('Aceptar plan').attributes('disabled')).toBeUndefined();
+  await wrapper.get('.day-planner form').trigger('submit');
+  items.value[0].done = true;
+  await nextTick();
+  expect(wrapper.get('.saved-block').text()).toContain('Tarea completada');
+  expect(wrapper.find('.plan-warning').exists()).toBe(false);
+  expect(wrapper.get('.plan-slots').text()).toContain('08:10 – 08:50');
+  await router.push('/');
+  await flushPromises();
+  expect(wrapper.find('.plan-warning').exists()).toBe(false);
+  expect(wrapper.get('.plan-next').text()).toContain('Pendiente de Ana');
 });

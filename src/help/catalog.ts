@@ -37,7 +37,7 @@ export const metadata: Record<string, Meta> = {
   ),
   hoy: topic(
     'inicio dashboard panel progreso agenda pendientes prioridades personalizar jornada tiempo libre capacidad línea de tiempo',
-    'primer-dia tareas reuniones daily'
+    'plan-diario primer-dia tareas reuniones daily'
   ),
   bandeja: topic(
     'captura rapida idea inbox convertir en tarea pasar a notas',
@@ -52,9 +52,13 @@ export const metadata: Record<string, Meta> = {
     'buscador encontrar busqueda filtrar registros paleta de comandos ctrl k navegar',
     'favoritos atajos archivo papelera'
   ),
+  'plan-diario': topic(
+    'planificar mi día planificación inteligente propuesta bloques horario tareas descansos tiempo capacidad',
+    'hoy calendario planificacion enfoque preferencias'
+  ),
   enfoque: topic(
     'temporizador cronometro pomodoro tiempo registrar minutos descanso libre concentracion',
-    'planificacion informes preferencias'
+    'plan-diario planificacion informes preferencias'
   ),
   daily: topic(
     'standup resumen ayer hoy bloqueo compartir borrador viernes lunes día laborable',
@@ -67,7 +71,7 @@ export const metadata: Record<string, Meta> = {
   ),
   calendario: topic(
     'agenda fecha exportar ics ical cruce horarios mes semana dia',
-    'proximos reuniones google vistas'
+    'plan-diario proximos reuniones google vistas'
   ),
   tareas: topic(
     'tablero kanban filtros mover arrastrar lista estado prioridad bloqueos',

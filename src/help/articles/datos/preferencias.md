@@ -17,6 +17,8 @@ En **Barra inferior del celular**, elige los cuatro accesos en orden de izquierd
 
 ## Jornada y descansos
 
+**Planificar** usa estos horarios para proponer bloques de trabajo. Si cambias la jornada, revisa los planes guardados que hayan quedado fuera del nuevo horario.
+
 1. Marca al menos un día laborable y define el inicio y fin de la jornada en hora local. El horario inicial es de lunes a viernes de 08:00 a 17:00.
 2. Pulsa **Añadir descanso** por cada pausa habitual. Indica desde qué hora y hasta cuándo. Los descansos deben quedar dentro de la jornada y no superponerse. Usa la X para quitar uno.
 3. Pulsa **Guardar jornada**. **Restablecer jornada** prepara los valores iniciales para que puedas revisarlos antes de guardar.

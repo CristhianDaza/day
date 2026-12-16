@@ -12,6 +12,10 @@ En computador puedes arrastrar una actividad pendiente a otra fecha. La tarea ca
 
 El aviso de cruces considera también las reuniones de otros proyectos aunque hayas filtrado la vista. Las reuniones sin duración se calculan con 30 minutos. Las actividades canceladas quedan fuera. El calendario de Tareas muestra solo tareas y respeta sus filtros.
 
+## Planificar desde el calendario
+
+En el detalle de hoy o de un día futuro pulsa **Planificar**. La propuesta tiene en cuenta todos los proyectos. Al volver, los bloques aceptados aparecen junto a las actividades del día y respetan el filtro de proyecto. Pulsa un bloque para revisar el plan. Estas reservas locales no se incluyen en la exportación.
+
 ## Recupera una vista
 
 Elige el proyecto y el periodo y pulsa **Guardar vista**. Al seleccionar su nombre recuperas los filtros sin cambiar la fecha consultada. Usa el lápiz para modificar o quitar el acceso.

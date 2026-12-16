@@ -10,6 +10,7 @@ import {
   ClipboardList,
   ChartNoAxesCombined,
   BookOpenCheck,
+  CalendarCheck,
   CalendarDays,
   SquareCheckBig,
   FolderKanban,
@@ -25,6 +26,7 @@ import type { Kind } from './model';
 export const sections = [
   { path: '/', label: 'Hoy', icon: House },
   { path: '/bandeja', label: 'Bandeja', icon: Inbox },
+  { path: '/planificar', label: 'Planificar', icon: CalendarCheck },
   { path: '/enfoque', label: 'Enfoque', icon: Timer },
   { path: '/daily', label: 'Mi Daily', icon: ClipboardList },
   { path: '/calendario', label: 'Calendario', icon: CalendarDays },

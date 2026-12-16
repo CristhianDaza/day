@@ -6,6 +6,7 @@ import { durationText, workToday } from '../productivity';
 import { meetingState, type Entry } from '../model';
 
 const props = defineProps<{
+  blocks: { from: number; until: number; task?: Entry }[];
   breaks: { from: number; until: number }[];
   slots: { start: number; end: number }[];
 }>();
@@ -38,6 +39,16 @@ const moments = computed(() => {
       description: log.mode + ' · ' + durationText(log.seconds),
       item: task,
     });
+  }
+  for (const block of props.blocks) {
+    if (block.task)
+      rows.push({
+        key: 'plan-' + block.from,
+        at: block.from,
+        title: block.task.title,
+        description: 'Bloque planificado hasta las ' + time(block.until),
+        item: block.task,
+      });
   }
   for (const pause of props.breaks) {
     rows.push({

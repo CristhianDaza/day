@@ -37,6 +37,30 @@ export function readDashboard(value: unknown) {
     ...readSchedule(data),
   };
 }
+export type Slot = { start: number; end: number };
+const minute = 60000;
+export function freeSlots(
+  slots: Slot[],
+  earliest: number,
+  occupied: { from: number; until: number }[]
+) {
+  const ordered = [...occupied].sort((a, b) => a.from - b.from);
+  const result: Slot[] = [];
+  for (const slot of slots) {
+    let start = Math.max(slot.start, Math.ceil(earliest / minute) * minute);
+    for (const block of ordered) {
+      if (block.from >= slot.end) break;
+      if (block.from > start) result.push({ start, end: block.from });
+      start = Math.max(start, block.until);
+    }
+    if (start < slot.end) result.push({ start, end: slot.end });
+  }
+  return result;
+}
+
+export const availableMinutes = (slots: Slot[]) =>
+  slots.reduce((sum, s) => sum + (s.end - s.start) / minute, 0);
+
 export function dayPlan(
   tasks: Entry[],
   meetings: Entry[],
@@ -44,7 +68,8 @@ export function dayPlan(
   now: number,
   start: string,
   end: string,
-  calendar?: Pick<Schedule, 'days' | 'breaks'>
+  calendar?: Pick<Schedule, 'days' | 'breaks'>,
+  reservations: { from: number; until: number; taskId: string }[] = []
 ) {
   const local = (time: string) => {
     const [hour, minute] = time.split(':').map(Number);
@@ -55,8 +80,6 @@ export function dayPlan(
   const closing = working ? local(end) : beginning;
   const ordered = meetings.filter((x) => x.time).sort((a, b) => startTime(a) - startTime(b));
   const next = ordered.find((x) => startTime(x) >= now);
-  let cursor = beginning;
-  const slots: { start: number; end: number }[] = [];
   const breaks = working
     ? (calendar?.breaks ?? []).map((p) => ({ from: local(p.start), until: local(p.end) }))
     : [];
@@ -65,16 +88,9 @@ export function dayPlan(
       from: startTime(meeting),
       until: startTime(meeting) + duration(meeting) * 60000,
     }))
-    .concat(breaks)
-    .sort((a, b) => a.from - b.from);
-  // Merge overlapping breaks and meetings inside the remaining working day.
-  for (const { from, until } of busy) {
-    if (from >= closing) break;
-    if (from > cursor) slots.push({ start: cursor, end: from });
-    cursor = Math.max(cursor, until);
-  }
-  if (cursor < closing) slots.push({ start: cursor, end: closing });
-  const available = Math.floor(slots.reduce((sum, slot) => sum + slot.end - slot.start, 0) / 60000);
+    .concat(breaks, reservations);
+  const slots = freeSlots([{ start: beginning, end: closing }], now, busy);
+  const available = Math.floor(availableMinutes(slots));
   const ready = tasks.filter((task) => !isBlocked(task, index));
   const rank = (priority: string) => ['Alta', 'Media', 'Baja'].indexOf(priority);
   const today = day(0, now);
@@ -84,7 +100,13 @@ export function dayPlan(
       rank(a.priority) - rank(b.priority) ||
       a.date.localeCompare(b.date)
   );
+  const reserved = new Map<string, number>();
+  for (const { taskId, from, until } of reservations) {
+    const seconds = Math.max(0, Math.min(closing, until) - Math.max(beginning, from)) / 1000;
+    reserved.set(taskId, (reserved.get(taskId) ?? 0) + seconds);
+  }
   return {
+    ready,
     next,
     working,
     breaks,
@@ -96,7 +118,9 @@ export function dayPlan(
     unknown: ready.filter((x) => !x.estimate).length,
     estimated: Math.ceil(
       ready.reduce(
-        (total, x) => total + Math.max(0, Number(x.estimate || 0) * 60 - totalTime(x)),
+        (total, x) =>
+          total +
+          Math.max(0, Number(x.estimate || 0) * 60 - totalTime(x) - (reserved.get(x.id) ?? 0)),
         0
       ) / 60
     ),

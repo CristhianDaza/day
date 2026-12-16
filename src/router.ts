@@ -19,6 +19,7 @@ const pages: Partial<Record<string, import('vue').Component>> = {
   '/integraciones': () => import('./views/Integrations.vue'),
   '/sprints': Sprints,
   '/liderazgo': Leadership,
+  '/planificar': () => import('./views/DayPlanner.vue'),
   '/enfoque': Focus,
   '/bandeja': Inbox,
   '/plantillas': Templates,

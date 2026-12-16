@@ -18,9 +18,16 @@ const groups = [
   {
     label: 'Mi espacio',
     links: sections.filter((s) =>
-      ['/', '/bandeja', '/enfoque', '/daily', '/calendario', '/proximos', '/favoritos'].includes(
-        s.path
-      )
+      [
+        '/',
+        '/bandeja',
+        '/planificar',
+        '/enfoque',
+        '/daily',
+        '/calendario',
+        '/proximos',
+        '/favoritos',
+      ].includes(s.path)
     ),
   },
   {

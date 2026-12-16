@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { ChevronLeft, ChevronRight, Plus, Download, CalendarClock } from 'lucide-vue-next';
+import { useDayPlans } from '../stores/dayPlans';
+import { clock } from '../dayPlanner';
 import { useDaily } from '../stores/daily';
 import { entry, pending, type Entry } from '../model';
 import { dateAfter, shiftTask } from '../workflow';
@@ -32,6 +34,10 @@ const events = computed(() =>
 );
 const exportable = computed(() => publicEvents(events.value, store.index));
 const selectedEvents = computed(() => events.value.filter((x) => x.date === selected.value));
+const plans = useDayPlans();
+const planned = computed(() =>
+  plans.review(selected.value).filter((b) => !project.value || b.task?.project === project.value)
+);
 const conflicts = computed(() => {
   const result = new Set<string>();
   const meetings = all.value.filter((x) => x.kind === 'Reunión' && pending(x));
@@ -176,6 +182,12 @@ function exportCalendar() {
         <CalendarClock />{{ format(selected, { weekday: 'long', day: 'numeric', month: 'long' }) }}
       </h2>
       <div class="quick">
+        <RouterLink
+          class="link"
+          v-if="selected >= store.today"
+          :to="{ path: '/planificar', query: { fecha: selected } }"
+          ><CalendarClock />Planificar</RouterLink
+        >
         <button class="link" @click="add('Tarea')"><Plus />Tarea</button
         ><button class="link" @click="add('Reunión')"><Plus />Reunión</button>
       </div>
@@ -189,7 +201,27 @@ function exportCalendar() {
           .join(', ')
       }}
     </p>
-    <RecordList :rows="selectedEvents" empty="Sin actividades para este día." />
+    <RouterLink
+      v-for="block in planned"
+      :key="block.start"
+      class="plan-next"
+      :to="{ path: '/planificar', query: { fecha: selected } }"
+    >
+      <span
+        ><small
+          >{{
+            block.completed ? 'Tarea completada' : block.issue ? 'Revisar bloque' : 'Planificado'
+          }}
+          · {{ block.start }} – {{ clock(block.until) }}</small
+        ><strong>{{ block.task?.title || 'Tarea no disponible' }}</strong></span
+      >
+      <ChevronRight
+    /></RouterLink>
+    <RecordList
+      v-if="selectedEvents.length || !planned.length"
+      :rows="selectedEvents"
+      empty="Sin actividades para este día."
+    />
   </article>
   <p class="fine">
     Las reuniones sin duración se cuentan como 30 minutos. La exportación incluye títulos y horarios

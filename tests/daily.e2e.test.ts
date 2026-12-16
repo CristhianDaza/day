@@ -302,3 +302,34 @@ it('recupera las preferencias anteriores y conserva las nuevas al reabrir la dem
   expect(wrapper.get('.capacity').text()).toContain('07:30');
   expect(records()).toHaveLength(0);
 });
+
+it('conserva los bloques aceptados al reabrir y evita repetir minutos en otra jornada', async () => {
+  const { day } = await import('../src/model');
+  const { nextWorkday } = await import('../src/dayPlanner');
+  const { defaultSchedule } = await import('../src/schedule');
+  const first = nextWorkday(day(), defaultSchedule());
+  const second = nextWorkday(first, defaultSchedule());
+  const task = { ...entry('Tarea', 'Revisión del prototipo', first), estimate: 90 };
+  stop();
+  localStorage.setItem('daily.demo.v1', JSON.stringify([task]));
+  vi.resetModules();
+  await boot();
+  await visit('/planificar?fecha=' + first);
+  await wrapper.get('.plan-controls .primary').trigger('click');
+  await wrapper.get('.plan-inputs [type=number]').setValue('60');
+  await wrapper.get('.day-planner form').trigger('submit');
+  expect(wrapper.get('.saved-block').text()).toContain('08:00 – 09:00');
+  stop();
+  vi.resetModules();
+  await boot();
+  await visit('/planificar?fecha=' + first);
+  expect(wrapper.get('.saved-block').text()).toContain(task.title);
+  await wrapper.get('.plan-date [type=date]').setValue(second);
+  await wrapper.get('.plan-controls .primary').trigger('click');
+  expect((wrapper.get('.plan-inputs [type=number]').element as HTMLInputElement).value).toBe('30');
+  await wrapper.get('.day-planner form').trigger('submit');
+  expect(wrapper.get('.saved-block').text()).toContain('08:00 – 08:30');
+  await wrapper.get('.plan-date [type=date]').setValue(first);
+  expect(wrapper.get('.saved-block').text()).toContain('08:00 – 09:00');
+  expect(records()).toEqual([task]);
+});

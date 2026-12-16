@@ -92,6 +92,7 @@ it.each([
   ['vistas guardadas', 'vistas'],
   ['color de acento', 'preferencias'],
   ['días laborables', 'preferencias'],
+  ['planificación inteligente', 'plan-diario'],
   ['cronómetro', 'enfoque'],
   ['backup', 'respaldos'],
   ['ADR', 'decisiones'],

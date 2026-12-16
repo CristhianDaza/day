@@ -2,6 +2,8 @@
 
 Reserva un bloque para una tarea pendiente y registra el tiempo que le dedicas, incluso si navegas por otras páginas de Daily.
 
+Desde un bloque aceptado en **Planificar**, pulsa **Enfoque** para abrir la tarea en modo Pomodoro si no hay otra sesión activa. Elige la duración y comienza cuando estés listo.
+
 ## Elige una modalidad
 
 - **Pomodoro** cuenta hacia atrás durante el número de minutos elegido.
