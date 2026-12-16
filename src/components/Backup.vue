@@ -118,9 +118,11 @@ const warnings = computed(() => {
     for (const block of blocks) check(block.taskId, 'Tarea');
   for (const week of Object.values(data.reviews ?? {}))
     for (const id of week.priorities) check(id, 'Tarea');
-  for (const view of [...(data.tareas ?? []), ...(data.calendario ?? [])]) {
-    check(view.filters.proyecto, 'Proyecto');
-    if (view.filters.persona !== 'sin') check(view.filters.persona, 'Persona');
+  for (const scope of ['tareas', 'calendario', 'buscar'] as const) {
+    for (const { filters } of data[scope] ?? []) {
+      check(filters.proyecto, 'Proyecto');
+      if (scope !== 'tareas' || filters.persona !== 'sin') check(filters.persona, 'Persona');
+    }
   }
   for (const rule of data.rules?.rules ?? []) {
     check(rule.project, 'Proyecto');

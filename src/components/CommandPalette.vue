@@ -1,12 +1,26 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { ArrowRight, Plus, Search, X, Inbox, type LucideIcon } from 'lucide-vue-next';
+import { useSearches } from '../stores/searches';
+import { availableSearch, category, searchLabel, type SearchFilters } from '../search';
+import SearchMatch from './SearchMatch.vue';
+import {
+  Bookmark,
+  History,
+  SlidersHorizontal,
+  ArrowRight,
+  Plus,
+  Search,
+  X,
+  Inbox,
+  type LucideIcon,
+} from 'lucide-vue-next';
 import { kinds, normalize, search, type Kind } from '../model';
 import { sectionFor, sections } from '../navigation';
 import { useDaily } from '../stores/daily';
 
 const emit = defineEmits<{ create: [kind: Kind]; capture: [] }>();
+const searches = useSearches();
 const router = useRouter(),
   store = useDaily();
 const dialog = ref<HTMLDialogElement>(),
@@ -15,7 +29,17 @@ const query = ref(''),
   selected = ref(0);
 const open = ref(false);
 type Command = { label: string; type: string; icon: LucideIcon; run: () => void };
+function runSearch(filters: SearchFilters) {
+  searches.remember(filters);
+  void router.push({ path: '/buscar', query: { ...filters } });
+}
 const actions: Command[] = [
+  {
+    label: 'Búsqueda avanzada',
+    type: 'Filtros',
+    icon: SlidersHorizontal,
+    run: () => runSearch({}),
+  },
   { label: 'Capturar idea', type: 'Bandeja', icon: Inbox, run: () => emit('capture') },
   ...kinds.map((kind) => ({
     label: 'Crear ' + kind.toLowerCase(),
@@ -33,14 +57,34 @@ const pages: Command[] = sections.map((s) => ({
 const options = computed<Command[]>(() => {
   if (!open.value) return [];
   const q = normalize(query.value);
-  if (!q) return [...actions, ...pages];
+  const saved: Command[] = searches.settings
+    .filter((v) => availableSearch(v.filters, store.index))
+    .map((v) => ({
+      label: v.name,
+      type: 'Guardada',
+      icon: Bookmark,
+      run: () => runSearch(v.filters),
+    }));
+  if (!q) {
+    const recent: Command[] = searches.recent
+      .filter((f) => availableSearch(f, store.index))
+      .slice(0, 3)
+      .map((f) => ({
+        label: searchLabel(f, store.index),
+        type: 'Reciente',
+        icon: History,
+        run: () => runSearch(f),
+      }));
+    return [actions[0], ...saved.slice(0, 4), ...recent, ...actions.slice(1), ...pages];
+  }
   const matches = (item: Command) => normalize(item.label).includes(q);
   const records = search(store.current, store.index, q);
   const results: Command[] = records.slice(0, 6).map((x) => ({
     label: x.title,
-    type: x.kind,
+    type: category(x),
     icon: sectionFor(x.kind).icon,
     run: () => {
+      searches.remember({ q: query.value });
       if (x.kind === 'Persona' || x.kind === 'Proyecto')
         void router.push(sectionFor(x.kind).path + '/' + x.id);
       else store.edit(x);
@@ -50,9 +94,15 @@ const options = computed<Command[]>(() => {
     label: 'Ver resultados de búsqueda',
     type: String(records.length),
     icon: ArrowRight,
-    run: () => router.push({ path: '/buscar', query: { q: query.value } }),
+    run: () => runSearch({ q: query.value.trim() }),
   };
-  return [...pages.filter(matches), ...actions.filter(matches), ...results, all];
+  return [
+    ...pages.filter(matches),
+    ...actions.filter(matches),
+    ...saved.filter(matches),
+    ...results,
+    all,
+  ];
 });
 watch(query, () => {
   selected.value = 0;
@@ -117,7 +167,10 @@ defineExpose({ show });
           tabindex="-1"
           @click="choose(item)"
         >
-          <component :is="item.icon" /><span>{{ item.label }}</span
+          <component :is="item.icon" /><span
+            ><SearchMatch v-if="query" :text="item.label" :query="query" /><template v-else>{{
+              item.label
+            }}</template></span
           ><small>{{ item.type }}</small>
         </button>
       </div>
@@ -169,6 +222,10 @@ defineExpose({ show });
 .commands span {
   flex: 1;
   overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .commands small {
   font-weight: 400;

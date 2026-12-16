@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useSearches } from './stores/searches';
+import { searchFilters } from './search';
 import HelpButton from './help/HelpButton.vue';
 import { pageTopics } from './help/topics';
 import { useOrientation } from './help/orientation';
@@ -128,15 +130,27 @@ watch(
   },
   { immediate: true }
 );
-function find() {
+const searches = useSearches();
+let pendingSearch = 0;
+function exitSearch() {
+  query.value = '';
+  if (route.path === '/buscar' || pendingSearch) void router.replace(previous);
+}
+function find(confirm = false) {
   const q = query.value;
-  if (!q.trim()) {
-    if (route.path === '/buscar') void router.replace(previous);
-    return;
+  const searching = route.path === '/buscar';
+  const filters = searching ? searchFilters(route.query) : {};
+  delete filters.q;
+  if (!q.trim() && !confirm && !Object.keys(filters).length) return exitSearch();
+  const target = { path: '/buscar', query: { ...filters, q: q.trim() ? q : undefined } };
+  if (confirm) searches.remember(target.query);
+  if (searching) void router.replace(target);
+  else {
+    pendingSearch++;
+    void router.push(target).finally(() => {
+      pendingSearch--;
+    });
   }
-  const target = { path: '/buscar', query: { q } };
-  if (route.path === '/buscar') void router.replace(target);
-  else void router.push(target);
 }
 const createTask = useTaskCreation();
 const projectScope = useProjectScope();
@@ -207,6 +221,7 @@ onUnmounted(() => {
 async function signOut() {
   try {
     await logout();
+    searches.forget();
   } catch {
     store.failure = 'No se pudo cerrar la sesión. Intenta de nuevo.';
   }
@@ -307,11 +322,11 @@ async function signOut() {
             type="search"
             aria-label="Buscar en mi espacio"
             placeholder="Buscar en mi espacio"
-            @input="find"
-            @keydown.esc.prevent="
-              query = '';
-              find();
-            "
+            enterkeyhint="search"
+            autocomplete="off"
+            @input="find()"
+            @keydown.enter.prevent="!$event.isComposing && find(true)"
+            @keydown.esc.prevent="exitSearch"
           />
           <button
             class="palette-toggle"

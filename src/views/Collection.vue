@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Plus } from 'lucide-vue-next';
-import { scheduled, byDate, search, pending, type Kind } from '../model';
+import { scheduled, byDate, pending, type Kind } from '../model';
 import { useDaily } from '../stores/daily';
 import { filters } from '../navigation';
 import SavedViews from '../components/SavedViews.vue';
@@ -35,8 +35,6 @@ const rows = computed(() => {
       return store.current
         .filter((x) => x.kind === 'Nota' && x.decision)
         .sort((a, b) => b.updated - a.updated);
-    case '/buscar':
-      return search(store.current, store.index, String(route.query.q ?? ''));
     case '/proximos':
       return store.current
         .filter((x) => scheduled(x.kind) && pending(x) && x.date > store.today)
@@ -80,8 +78,6 @@ const empty = computed(() => {
       return 'Marca una estrella para tener aquí tus registros más usados.';
     case '/proximos':
       return 'No hay tareas ni reuniones programadas después de hoy.';
-    case '/buscar':
-      return 'No encontramos coincidencias. Prueba con otro nombre o proyecto.';
     case '/papelera':
       return 'La papelera está vacía.';
     case '/archivo':
@@ -102,7 +98,6 @@ const empty = computed(() => {
   </div>
   <SavedViews v-if="kind === 'Tarea'" key="tareas" scope="tareas" />
   <SavedViews v-if="kind === 'Reunión'" key="reuniones" scope="reuniones" />
-  <p v-if="route.path === '/buscar'">Resultados para «{{ route.query.q }}»</p>
   <div class="template-picker" v-if="kind === 'Reunión'">
     <small>Nueva reunión</small>
     <button

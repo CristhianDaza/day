@@ -24,6 +24,7 @@ const suffix: Record<Section, string> = {
   tareas: 'views.tareas.v1',
   reuniones: 'views.reuniones.v1',
   calendario: 'views.calendario.v1',
+  buscar: 'views.buscar.v1',
   rules: 'automations.v1',
 };
 type StorageAccess = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;

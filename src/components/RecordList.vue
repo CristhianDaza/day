@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SearchMatch from './SearchMatch.vue';
+import { matchContext } from '../search';
 import { computed, ref, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import { useFocus } from '../stores/focus';
@@ -9,11 +11,13 @@ import { sectionFor } from '../navigation';
 import { useDaily } from '../stores/daily';
 const props = defineProps<{
   rows: Entry[];
+  query?: string;
   timeline?: boolean;
   simple?: boolean;
   quickFocus?: boolean;
   empty?: string;
 }>();
+const emit = defineEmits<{ opened: [] }>();
 const focus = useFocus();
 const store = useDaily(),
   router = useRouter();
@@ -22,6 +26,7 @@ const removing = ref<Entry>(),
 const time = computed(() => new Date(store.now).toTimeString().slice(0, 5));
 const next = computed(() => props.rows.find((x) => x.time >= time.value));
 function open(x: Entry) {
+  emit('opened');
   if (x.kind === 'Proyecto') void router.push('/proyectos/' + x.id);
   else if (x.kind === 'Persona') void router.push('/equipo/' + x.id);
   else store.edit(x);
@@ -101,13 +106,21 @@ async function purge() {
       <span v-else class="type-icon"><component :is="sectionFor(x.kind).icon" /></span>
       <button class="record-body" :disabled="!!x.deletedAt || x.archived" @click="open(x)">
         <span class="record-text"
-          ><strong>{{ x.title }}</strong
+          ><strong
+            ><SearchMatch v-if="query" :query="query" :text="x.title" /><template v-else>{{
+              x.title
+            }}</template></strong
           ><small
             >{{
               x.kind === 'Reunión' && (!timeline || meetingState(x) !== 'Programada')
                 ? meetingState(x) + ' · '
                 : ''
-            }}{{ subtitle(x) }}</small
+            }}<SearchMatch
+              v-if="query"
+              :text="matchContext(x, store.index, query) || subtitle(x)"
+              :query="query"
+              excerpt
+            /><template v-else>{{ subtitle(x) }}</template></small
           ></span
         >
         <span v-if="!timeline && (x.date || x.kind === 'Tarea')" class="meta">

@@ -624,6 +624,7 @@ it('restaura ajustes de una copia integral sin tocar registros y refleja los cam
     reviews: { [start]: { priorities: [task.id], step: 2 } },
     history: { [start]: captureWeek([task], start, Date.now(), [task.id]) },
     tareas: [{ name: 'Mi vista', filters: { estado: 'hoy', vista: 'lista' } }],
+    buscar: [{ name: 'Mi consulta', filters: { tipo: 'Nota', q: 'ideas' } }],
   };
   await visit('/preferencias');
   await reviewBackup(exportJSON([task], settings));
@@ -653,6 +654,9 @@ it('restaura ajustes de una copia integral sin tocar registros y refleja los cam
   const { useAutomations } = await import('../src/stores/automations');
   expect(useAutomations(pinia).enabled).toHaveLength(0);
   expect(useAutomations(pinia).rules[0].name).toBe('Probar pausa');
+  await visit('/buscar');
+  expect(wrapper.get('.saved-view').text()).toBe('Mi consulta');
+  expect(wrapper.find('.search-history').exists()).toBe(false);
   await visit('/revision-semanal');
   expect(wrapper.get('.review-steps [aria-current]').text()).toContain('Equipo');
   await visit('/tendencias');
@@ -740,4 +744,54 @@ it('descarga y vuelve a validar los tres formatos desde Preferencias sin transfe
     else expect(validateSettings(data.preferences).navigation?.home).toBe('/notas');
     download.mockClear();
   }
+});
+
+it('guarda una búsqueda, la reabre desde la paleta, la modifica y la elimina sin alterar registros', async () => {
+  const before = records();
+  await visit('/buscar?q=equipo&tipo=Tarea');
+  await wrapper.get('.saved-views > button').trigger('click');
+  await flushPromises();
+  await wrapper.get('.saved-editor input').setValue('Pendientes del equipo');
+  await wrapper.get('.saved-editor form').trigger('submit');
+  await flushPromises();
+  expect(wrapper.get('.saved-view button').attributes('aria-pressed')).toBe('true');
+  const { exportSettings } = await import('../src/settingsStorage');
+  const copy = exportSettings(localStorage, 'daily.draft.demo', '2026-12-16');
+  expect(copy.buscar).toEqual([
+    { name: 'Pendientes del equipo', filters: { q: 'equipo', tipo: 'Tarea' } },
+  ]);
+  expect(JSON.stringify(copy)).not.toContain('daily.search');
+  stop();
+  vi.resetModules();
+  await boot();
+  await wrapper.get('.palette-toggle').trigger('click');
+  await flushPromises();
+  const input = wrapper.get('.palette input');
+  expect(wrapper.get('.commands').text()).toContain('Búsqueda avanzada');
+  expect(wrapper.get('.commands').text()).toContain('Reciente');
+  await input.setValue('pendientes del equipo');
+  expect(wrapper.get('.commands [aria-selected=true] mark').text()).toBe('Pendientes del equipo');
+  await input.trigger('keydown', { key: 'Enter' });
+  await vi.waitFor(() =>
+    expect(router.currentRoute.value.query).toEqual({ q: 'equipo', tipo: 'Tarea' })
+  );
+  await flushPromises();
+  expect(wrapper.get('.record').text()).toContain('Compartir acuerdos del equipo');
+  await wrapper.get('[type=search]').setValue('flújo');
+  await flushPromises();
+  await wrapper.get('.saved-view .icon').trigger('click');
+  await flushPromises();
+  await wrapper.get('.saved-editor input[type=checkbox]').setValue(true);
+  await wrapper.get('.saved-editor form').trigger('submit');
+  await flushPromises();
+  expect(exportSettings(localStorage, 'daily.draft.demo', '2026-12-16').buscar?.[0].filters.q).toBe(
+    'flújo'
+  );
+  await wrapper.get('.saved-view .icon').trigger('click');
+  await flushPromises();
+  await wrapper.get('.saved-editor .danger').trigger('click');
+  await wrapper.get('.saved-editor form').trigger('submit');
+  await flushPromises();
+  expect(wrapper.find('.saved-view').exists()).toBe(false);
+  expect(records()).toEqual(before);
 });

@@ -188,8 +188,9 @@ it('navega en el menú móvil, busca y recupera el listado anterior', async () =
   expect(router.currentRoute.value.path).toBe('/equipo');
   const search = wrapper.get('[type=search]');
   await search.setValue('andres');
-  await flushPromises();
-  expect(wrapper.findAll('.record')).toHaveLength(2);
+  await vi.waitFor(() => expect(wrapper.findAll('.record')).toHaveLength(2));
+  expect(wrapper.findAll('.search-group')).toHaveLength(2);
+  expect(wrapper.get('.search-group mark').text()).toBe('Andrés');
   await search.setValue('');
   await flushPromises();
   expect(router.currentRoute.value.path).toBe('/equipo');
@@ -958,6 +959,18 @@ it.each([320, 375, 430, 640, 768, 900, 1024, 1440])(
       expect(css('.today-tools').display).toBe(width <= 640 ? 'grid' : 'flex');
       if (width <= 900) expect(css('.drawer .workspace-mode button').minHeight).toBe('44px');
       await wrapper.get(sidebar + ' .workspace-mode button:last-child').trigger('click');
+      await router.push('/buscar?tipo=Tarea');
+      await flushPromises();
+      const cols = width <= 540 ? 1 : width <= 900 ? 2 : 3;
+      expect(
+        css('.search-fields').gridTemplateColumns.startsWith(
+          cols === 1 ? 'minmax' : 'repeat(' + cols
+        )
+      ).toBe(true);
+      expect(css('.search-fields select').minHeight).toBe('44px');
+      if (width <= 900) expect(css('.search-fields input').fontSize).toBe('16px');
+      await wrapper.get('.search-expand').trigger('click');
+      expect(css('.search-fields').display).toBe('none');
       await router.push('/tendencias');
       await flushPromises();
       expect(css('.trend-grid').gridTemplateColumns.match(/minmax/g)).toHaveLength(
@@ -2171,4 +2184,115 @@ it('abre los grupos con errores y conserva los datos de tarea y reunión en modo
   options.open = false;
   await submit();
   expect(items.value[0].agreements?.[0].title).toBe('Compartir acta');
+});
+
+it('filtra en vivo, conserva el rango al escribir y vuelve al listado original con Escape', async () => {
+  await router.push('/tareas?estado=hoy');
+  const input = wrapper.get('[type=search]');
+  await input.trigger('keydown', { key: 'Enter' });
+  await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/buscar'));
+  await flushPromises();
+  const set = async (label: string, value: string) => {
+    await wrapper.get('[aria-label="' + label + '"]').setValue(value);
+    await flushPromises();
+  };
+  const task = store.current.find((x) => x.kind === 'Tarea' && x.title.includes('reintentos'))!;
+  await set('Tipo de registro', 'Tarea');
+  await set('Proyecto de búsqueda', task.project);
+  await set('Persona de búsqueda', task.person);
+  await set('Buscar desde', day());
+  await set('Buscar hasta', day(-1));
+  expect(wrapper.get('.search-page [role=alert]').text()).toContain('fecha inicial');
+  expect(wrapper.get('.saved-views > button').attributes('disabled')).toBeDefined();
+  await set('Buscar hasta', day());
+  await input.setValue('andres');
+  await flushPromises();
+  expect(router.currentRoute.value.query).toMatchObject({
+    q: 'andres',
+    tipo: 'Tarea',
+    desde: day(),
+    hasta: day(),
+    persona: task.person,
+    proyecto: task.project,
+  });
+  expect(wrapper.findAll('.record')).toHaveLength(1);
+  expect(wrapper.get('.record mark').text()).toBe('Andrés');
+  expect(wrapper.find('.search-history').exists()).toBe(false);
+  await input.trigger('keydown', { key: 'Enter' });
+  expect(wrapper.findAll('.history-line')).toHaveLength(1);
+  await input.setValue('');
+  await flushPromises();
+  expect(wrapper.findAll('.record')).toHaveLength(1);
+  expect(router.currentRoute.value.query.q).toBeUndefined();
+  await input.trigger('keydown', { key: 'Escape' });
+  await flushPromises();
+  expect(router.currentRoute.value.fullPath).toBe('/tareas?estado=hoy');
+});
+it('recuerda ocho búsquedas confirmadas, permite repetirlas y borrar sin guardar pulsaciones', async () => {
+  await router.push('/buscar');
+  await flushPromises();
+  const input = wrapper.get('[type=search]');
+  for (let i = 0; i < 10; i++) {
+    await input.setValue('acción ' + i);
+    await flushPromises();
+    await input.trigger('keydown', { key: 'Enter' });
+  }
+  await input.setValue('ACCION 8');
+  await flushPromises();
+  await input.trigger('keydown', { key: 'Enter' });
+  expect(wrapper.findAll('.history-line')).toHaveLength(8);
+  expect(wrapper.get('.history-line').text()).toBe('ACCION 8');
+  expect(wrapper.get('.search-history').text()).not.toContain('acción 1');
+  await wrapper.findAll('.history-line')[1].get('button').trigger('click');
+  await flushPromises();
+  expect(router.currentRoute.value.query.q).toBe('acción 9');
+  await wrapper.get('.history-line .icon').trigger('click');
+  expect(wrapper.findAll('.history-line')).toHaveLength(7);
+  await button('Borrar historial').trigger('click');
+  expect(wrapper.find('.search-history').exists()).toBe(false);
+  expect(Object.keys(sessionStorage).some((key) => key.startsWith('daily.search.'))).toBe(false);
+});
+it('muestra fragmentos como texto seguro, permite ampliar un grupo y conserva acciones del registro', async () => {
+  const title = 'Guía <em> de uso';
+  items.value = Array.from({ length: 17 }, () =>
+    entry('Nota', title, '', '', '', 'x '.repeat(450) + 'Resumen <img src=x>')
+  );
+  await router.push('/buscar?q=resumen');
+  await flushPromises();
+  expect(wrapper.findAll('.record')).toHaveLength(15);
+  expect(wrapper.get('.record small mark').text()).toBe('Resumen');
+  expect(wrapper.find('.record img').exists()).toBe(false);
+  expect(wrapper.find('.record em').exists()).toBe(false);
+  await wrapper.get('.search-group .add').trigger('click');
+  expect(wrapper.findAll('.record')).toHaveLength(17);
+  await wrapper.get('.record-body').trigger('click');
+  await flushPromises();
+  expect(store.editor?.item?.title).toBe(title);
+  expect(wrapper.get('.history-line').text()).toBe('resumen');
+});
+
+it('confirma filtros sin texto, alterna la fecha de edición y descarta un vínculo no disponible', async () => {
+  const project = store.projects.find((p) => p.title === 'Portal de clientes')!;
+  const note = store.current.find((x) => x.kind === 'Nota' && x.project === project.id)!;
+  await router.push({
+    path: '/buscar',
+    query: { tipo: 'Nota', proyecto: project.id, desde: day(0, note.updated) },
+  });
+  await flushPromises();
+  expect(wrapper.find('.record').exists()).toBe(false);
+  await wrapper.get('[aria-label="Fecha de búsqueda"]').setValue('edicion');
+  await flushPromises();
+  expect(wrapper.get('.record').text()).toContain(note.title);
+  await wrapper.get('.search-fields .primary').trigger('click');
+  expect(wrapper.get('.search-expand').attributes('aria-expanded')).toBe('false');
+  expect(wrapper.get('.history-line').text()).toContain('Edición');
+  project.archived = true;
+  await flushPromises();
+  expect(wrapper.get('.search-page [role=alert]').text()).toContain('no está disponible');
+  expect(wrapper.get('.history-line button').attributes('disabled')).toBeDefined();
+  expect(wrapper.get('.saved-views > button').attributes('disabled')).toBeDefined();
+  await wrapper.get('.filter-footer .link').trigger('click');
+  await flushPromises();
+  expect(router.currentRoute.value.query).toEqual({});
+  expect(wrapper.find('.search-page [role=alert]').exists()).toBe(false);
 });

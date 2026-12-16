@@ -14,6 +14,8 @@ Una vista recuerda los filtros que usas en una sección. Al abrirla verás los r
 - **Reuniones** conserva el estado, por ejemplo Por cerrar.
 - **Calendario** conserva el proyecto y el periodo Día, Semana o Mes. Al aplicar la vista se mantiene la fecha que estás consultando.
 
+En **Búsqueda** también puedes guardar el texto y los filtros con **Guardar búsqueda**. Consulta la guía de búsqueda avanzada para ver cómo usar esas consultas desde la paleta.
+
 ## Cambiar o eliminar una vista
 
 Usa el lápiz junto al nombre para cambiarlo. Para actualizar los filtros, configura primero la pantalla, abre el lápiz y marca **Reemplazar con los filtros actuales**. Pulsa **Guardar cambios**. Si la vista hace referencia a una persona o proyecto que ya no está disponible, puedes corregirla de esta forma.

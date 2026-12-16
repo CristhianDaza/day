@@ -1,8 +1,9 @@
 import { normalize, taskStates } from './model.ts';
-export type ViewScope = 'tareas' | 'reuniones' | 'calendario';
+import { canSaveSearch, searchFilters } from './search.ts';
+export type ViewScope = 'tareas' | 'reuniones' | 'calendario' | 'buscar';
 export type SavedView = { name: string; filters: Record<string, string> };
 const common = ['pendientes', 'hoy', 'completadas', 'canceladas'];
-const options: Record<ViewScope, Record<string, readonly string[] | null>> = {
+const options: Record<Exclude<ViewScope, 'buscar'>, Record<string, readonly string[] | null>> = {
   tareas: {
     estado: [...common, 'vencidas', 'finalizadas'],
     vista: ['lista', 'kanban', 'calendario'],
@@ -17,6 +18,7 @@ const options: Record<ViewScope, Record<string, readonly string[] | null>> = {
 };
 
 export function viewFilters(scope: ViewScope, values: unknown) {
+  if (scope === 'buscar') return searchFilters(values);
   const result: Record<string, string> = {};
   if (!values || typeof values !== 'object') return result;
   for (const [key, allowed] of Object.entries(options[scope])) {
@@ -37,8 +39,10 @@ export function readViews(scope: ViewScope, input: unknown): SavedView[] {
       continue;
     const name = item.name.trim();
     if (!normalize(name) || name.length > 50 || names.has(normalize(name))) continue;
+    const filters = viewFilters(scope, item.filters);
+    if (scope === 'buscar' && !canSaveSearch(filters)) continue;
     names.add(normalize(name));
-    result.push({ name, filters: viewFilters(scope, item.filters) });
+    result.push({ name, filters });
   }
   return result;
 }

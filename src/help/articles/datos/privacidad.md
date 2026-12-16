@@ -9,6 +9,10 @@ Daily es un espacio personal. Revisa el contenido cada vez que copies, descargue
 - **Calendario** omite registros privados o excluidos al exportar .ics y al comparar con Google. Aun así, un título puede contener datos sensibles.
 - **Resumen con IA** requiere autorización para enviar el texto revisado. Retira datos sensibles antes de autorizarlo.
 
+## Protege tus consultas
+
+La dirección de Búsqueda contiene el texto y los filtros. Las búsquedas con nombre se incluyen en copias integrales y de ajustes. **Borrar historial** en Búsqueda elimina las consultas recientes de esta pestaña. Elimina por separado las búsquedas guardadas y revisa el historial del navegador si compartes el dispositivo.
+
 ## Protege el dispositivo
 
 Los campos privados y las tareas excluidas siguen en tu espacio y pueden verse al abrir registros. Los respaldos integrales y de registros incluyen esos datos. Las copias de ajustes también pueden contener información personal, nombres de vistas y texto de reglas. Protege los archivos sin cifrar. La copia sin conexión también puede conservarlos en el navegador. Evita activar la persistencia en un equipo compartido.

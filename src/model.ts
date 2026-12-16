@@ -232,32 +232,32 @@ export function normalize(text: string) {
     .replace(/[\u0300-\u036f]/g, '')
     .trim();
 }
+export function searchFields(x: Entry, index: ReadonlyMap<string, Entry>) {
+  return [
+    x.title,
+    x.details,
+    x.tracking,
+    x.mitigation,
+    x.sprint?.goal,
+    x.sprint?.actions,
+    ...Object.values(x.decision ?? {}),
+    x.references?.map((id) => index.get(id)?.title).join(' '),
+    x.tags?.join(' '),
+    x.role,
+    x.technologies,
+    x.steps?.map((s) => s.title).join(' '),
+    index.get(x.project)?.title,
+    index.get(x.person)?.title,
+
+    x.agreements?.map((s) => s.title).join(' '),
+    x.blocker,
+  ].filter((field): field is string => !!field);
+}
 export function search(items: Entry[], index: Map<string, Entry>, text: string) {
   const q = normalize(text);
   if (!q) return [];
   return items
-    .filter(
-      (x) =>
-        active(x) &&
-        normalize(
-          [
-            x.title,
-            x.details,
-            x.tracking,
-            x.mitigation,
-            x.sprint?.goal,
-            x.sprint?.actions,
-            ...Object.values(x.decision ?? {}),
-            x.references?.map((id) => index.get(id)?.title).join(' '),
-            x.tags?.join(' '),
-            x.role,
-            x.technologies,
-            x.steps?.map((s) => s.title).join(' '),
-            index.get(x.project)?.title,
-            index.get(x.person)?.title,
-          ].join(' ')
-        ).includes(q)
-    )
+    .filter((x) => active(x) && normalize(searchFields(x, index).join(' ')).includes(q))
     .sort(byDate);
 }
 export function summarize(items: Entry[], today: string) {

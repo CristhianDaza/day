@@ -40,7 +40,7 @@ export const routes = [
   })),
   { path: '/equipo/:id', component: Person, meta: { label: 'Integrante' } },
   { path: '/proyectos/:id', component: Project, meta: { label: 'Proyecto' } },
-  { path: '/buscar', component: Collection, meta: { label: 'Búsqueda' } },
+  { path: '/buscar', component: () => import('./views/Search.vue'), meta: { label: 'Búsqueda' } },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ];
 export function configureStartPage(target: Router, home: string) {

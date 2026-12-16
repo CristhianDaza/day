@@ -1,3 +1,4 @@
+import { useSearches } from '../stores/searches';
 import { usePreferences } from '../stores/preferences';
 import { useDashboard } from '../stores/dashboard';
 import { useNavigation } from '../stores/navigation';
@@ -10,7 +11,8 @@ import { useAutomations } from '../stores/automations';
 import type { SettingsBackup } from '../settingsBackup';
 
 export function useSettingsRestore() {
-  const prefs = usePreferences(),
+  const searches = useSearches(),
+    prefs = usePreferences(),
     dashboard = useDashboard(),
     nav = useNavigation(),
     plans = useDayPlans(),
@@ -21,6 +23,7 @@ export function useSettingsRestore() {
     rules = useAutomations();
   // Saved views are read on mount by the corresponding collection or calendar.
   function refresh(changes: SettingsBackup) {
+    if (changes.buscar) searches.settings = changes.buscar;
     if (changes.appearance) prefs.settings = changes.appearance;
     if (changes.dashboard) dashboard.settings = changes.dashboard;
     if (changes.navigation) nav.settings = changes.navigation;

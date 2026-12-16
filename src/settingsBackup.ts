@@ -23,6 +23,7 @@ export const labels = {
   tareas: 'Vistas de tareas',
   reuniones: 'Vistas de reuniones',
   calendario: 'Vistas de calendario',
+  buscar: 'Búsquedas guardadas',
   rules: 'Automatizaciones e historial',
 };
 export type Section = keyof typeof labels;
@@ -46,6 +47,7 @@ export type SettingsBackup = Partial<{
   tareas: SavedView[];
   reuniones: SavedView[];
   calendario: SavedView[];
+  buscar: SavedView[];
   rules: Rules;
 }>;
 
@@ -248,6 +250,7 @@ function rows(id: Section, data: SettingsBackup, today: string): Row[] {
   switch (id) {
     case 'tareas':
     case 'reuniones':
+    case 'buscar':
     case 'calendario':
       return data[id]!.map((view) => ({
         key: normalize(view.name),
@@ -338,6 +341,7 @@ export function settingsPlan(
             break;
           case 'tareas':
           case 'reuniones':
+          case 'buscar':
           case 'calendario':
             changes[id] = merged.map((r) => r.value as SavedView);
             break;

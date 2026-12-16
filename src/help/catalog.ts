@@ -58,8 +58,9 @@ export const metadata: Record<string, Meta> = {
     'buscar proyectos notas'
   ),
   buscar: topic(
-    'buscador encontrar busqueda filtrar registros paleta de comandos ctrl k navegar',
-    'favoritos atajos archivo papelera'
+    'buscador encontrar busqueda avanzada filtrar registros paleta de comandos ctrl k navegar filtros fechas historial de busquedas recientes busquedas guardadas resaltar coincidencias',
+    'favoritos atajos archivo papelera vistas respaldos privacidad',
+    '/buscar'
   ),
   'plan-diario': topic(
     'planificar mi día planificación inteligente propuesta bloques horario tareas descansos tiempo capacidad',

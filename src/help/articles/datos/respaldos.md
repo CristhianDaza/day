@@ -9,9 +9,9 @@ Desde Preferencias puedes guardar tus registros, trasladar los ajustes de Daily 
 
 - **Integral** incluye registros y ajustes locales en un mismo archivo. Los registros pueden contener notas privadas, historial, disponibilidad, ausencias, archivo y papelera.
 - **Solo registros** conserva el formato anterior. Incluye los recordatorios de las tareas. Puedes seguir restaurando archivos de la versión anterior.
-- **Solo ajustes e historial local** incluye perfil y apariencia, navegación con el modo de trabajo y el orden de accesos rápidos, jornada, organización de Hoy, avisos y lecturas, planes, prioridades, cierres, vistas y automatizaciones. Puede contener nombres, filtros y texto de reglas.
+- **Solo ajustes e historial local** incluye perfil y apariencia, navegación con el modo de trabajo y el orden de accesos rápidos, jornada, organización de Hoy, avisos y lecturas, planes, prioridades, cierres, vistas, búsquedas guardadas y automatizaciones. Puede contener nombres, filtros y texto de reglas.
 
-Ninguna opción traslada credenciales, sesiones, permisos de notificaciones, la configuración de acceso sin conexión, borradores ni cambios pendientes de sincronización.
+Ninguna opción traslada credenciales, sesiones, permisos de notificaciones, la configuración de acceso sin conexión, borradores, búsquedas recientes de la pestaña ni cambios pendientes de sincronización.
 
 ## Revisa antes de restaurar
 
@@ -24,7 +24,7 @@ Ninguna opción traslada credenciales, sesiones, permisos de notificaciones, la 
 
 - **Conservar lo local** omite la sección. **Añadir lo nuevo** mantiene las coincidencias. **Usar versión del archivo** o **Añadir y reemplazar** autoriza sustituir los datos diferentes de esa sección. El perfil, la navegación, la jornada con Hoy y la configuración de avisos con sus aplazamientos se comparan como conjuntos.
 - Los planes coinciden por día y los cierres y revisiones por semana. Solo se recuperan los planes desde hoy y el progreso de la semana actual y la anterior. El historial de cierres conserva también las semanas antiguas.
-- Las vistas coinciden por nombre dentro de cada pantalla, sin distinguir tildes ni mayúsculas. Las reglas se identifican por su código interno. Los elementos locales sin coincidencia se mantienen. Las lecturas se combinan.
+- Las vistas y las búsquedas guardadas coinciden por nombre dentro de cada pantalla, sin distinguir tildes ni mayúsculas. Las reglas se identifican por su código interno. Los elementos locales sin coincidencia se mantienen. Las lecturas se combinan.
 - Las reglas nuevas o reemplazadas quedan **en pausa**. Se conservan las acciones ya aplicadas y hasta 40 eventos recientes. Revisa cada regla en **Automatizaciones** antes de activarla en un solo dispositivo.
 
 ## Si cambias de dispositivo
