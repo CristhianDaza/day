@@ -609,6 +609,8 @@ it('restaura ajustes de una copia integral sin tocar registros y refleja los cam
     appearance: { ...defaultAppearance, theme: 'light', name: 'Otro perfil', compact: true },
     navigation: {
       ...defaultNavigation(),
+      essential: true,
+      stars: ['/tendencias', '/notas'],
       home: '/tareas',
       dock: ['/notas', '/tareas', '/equipo', '/calendario'],
     },
@@ -637,6 +639,7 @@ it('restaura ajustes de una copia integral sin tocar registros y refleja los cam
   expect(wrapper.get('.backup [role=status]').text()).toContain('Secciones restauradas');
   expect(records()).toEqual(before);
   expect(document.documentElement.dataset.theme).toBe('light');
+  expect(wrapper.get('.desktop .workspace-mode button').attributes('aria-pressed')).toBe('true');
   expect((wrapper.get('[data-walk=settings] input').element as HTMLInputElement).value).toBe(
     'Otro perfil'
   );
@@ -659,6 +662,13 @@ it('restaura ajustes de una copia integral sin tocar registros y refleja los cam
   await boot();
   expect(router.currentRoute.value.path).toBe('/tareas');
   expect(wrapper.text()).toContain('Mi vista');
+  expect(wrapper.get('.drawer .workspace-mode button').attributes('aria-pressed')).toBe('true');
+  expect(
+    wrapper
+      .findAll('.desktop .nav-item a')
+      .slice(0, 2)
+      .map((a) => a.attributes('href'))
+  ).toEqual(['/tendencias', '/notas']);
   expect(records()).toEqual(before);
 });
 it('detecta cambios locales posteriores a la vista previa antes de escribir registros', async () => {

@@ -204,6 +204,14 @@ function changeMeetingState(event: Event) {
     (event.target as HTMLSelectElement).value as MeetingState
   );
 }
+function revealInvalid(event: Event) {
+  if (!(event.target instanceof HTMLElement)) return;
+  let group = event.target.closest('details');
+  while (group) {
+    group.open = true;
+    group = group.parentElement?.closest('details') ?? null;
+  }
+}
 function beforeUnload(event: BeforeUnloadEvent) {
   if (dirty.value) {
     saveDraft();
@@ -361,6 +369,7 @@ async function submit() {
       <form
         v-show="!question"
         ref="form"
+        @invalid.capture="revealInvalid"
         @submit.prevent="submit"
         @keydown.ctrl.enter.prevent="submit"
       >

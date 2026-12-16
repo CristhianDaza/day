@@ -6,7 +6,7 @@ Registra la sesión, organiza los puntos a tratar y convierte los acuerdos en ta
 
 1. En **Reuniones**, pulsa **Nueva reunión** o elige una guía prediseñada. Completa título, fecha y hora. Añade proyecto y persona cuando corresponda.
 2. Define la duración de 1 a 1440 minutos. Si queda vacía se calculan 30 minutos. Revisa el aviso de coincidencias con otras reuniones abiertas.
-3. Selecciona una plantilla y pulsa **Añadir guía** para agregar preguntas a los detalles. Hay guías de Daily, Planning, Retrospectiva, Refinamiento, 1:1 y Reunión técnica.
+3. En modo **Esencial**, abre **Plantilla y acuerdos**. Selecciona una plantilla y pulsa **Añadir guía** para agregar preguntas a los detalles. Hay guías de Daily, Planning, Retrospectiva, Refinamiento, 1:1 y Reunión técnica.
 4. Añade apuntes y acuerdos. Guarda antes de compartir cualquier resumen.
 
 ## Serie de reuniones

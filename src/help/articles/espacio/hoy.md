@@ -2,6 +2,14 @@
 
 Abre Hoy para decidir por dónde empezar. Pulsa Preparar mi Daily para redactar el resumen o Personalizar para elegir qué quieres tener a la vista.
 
+## Modo esencial
+
+Selecciona **Esencial** en el menú para concentrarte en Prioridades, Mi enfoque y Agenda de hoy. Se respeta el orden de los bloques que activaste. Si tienes un bloque de trabajo pendiente, también se muestra Tiempo disponible cuando lo tengas habilitado. Si ocultaste Prioridades, los seguimientos y reuniones por cerrar habilitados se mantienen cuando hay pendientes.
+
+Pulsa **Más bloques** para desplegar el resto de tu selección y **Ver menos** para volver al resumen. Si solo elegiste bloques secundarios, los verás directamente. **Avanzado** vuelve a mostrar tu distribución completa. Cambiar de modo conserva tu selección y tu jornada.
+
+En el celular puedes abrir hasta cuatro secciones fijadas desde Hoy. Para ordenarlas, abre **Preferencias** y busca **Accesos rápidos**.
+
 ## Organiza tu pantalla
 
 1. En **Personalizar**, marca tus días laborables y ajusta la jornada en hora local. El horario inicial es de lunes a viernes de 08:00 a 17:00. Usa **Añadir descanso** para reservar pausas. Estos cambios también se reflejan en Preferencias. El fin debe ser posterior al inicio del mismo día.

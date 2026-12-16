@@ -9,7 +9,7 @@ Desde Preferencias puedes guardar tus registros, trasladar los ajustes de Daily 
 
 - **Integral** incluye registros y ajustes locales en un mismo archivo. Los registros pueden contener notas privadas, historial, disponibilidad, ausencias, archivo y papelera.
 - **Solo registros** conserva el formato anterior. Incluye los recordatorios de las tareas. Puedes seguir restaurando archivos de la versión anterior.
-- **Solo ajustes e historial local** incluye perfil y apariencia, navegación, jornada, organización de Hoy, avisos y lecturas, planes, prioridades, cierres, vistas y automatizaciones. Puede contener nombres, filtros y texto de reglas.
+- **Solo ajustes e historial local** incluye perfil y apariencia, navegación con el modo de trabajo y el orden de accesos rápidos, jornada, organización de Hoy, avisos y lecturas, planes, prioridades, cierres, vistas y automatizaciones. Puede contener nombres, filtros y texto de reglas.
 
 Ninguna opción traslada credenciales, sesiones, permisos de notificaciones, la configuración de acceso sin conexión, borradores ni cambios pendientes de sincronización.
 

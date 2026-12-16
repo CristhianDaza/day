@@ -1,6 +1,6 @@
 # Tendencias e historial de cierres
 
-En Gestión, abre Tendencias para comparar el trabajo de distintos períodos y consultar las cifras que guardaste al finalizar cada revisión semanal.
+En Análisis, abre Tendencias para comparar el trabajo de distintos períodos y consultar las cifras que guardaste al finalizar cada revisión semanal.
 
 ## Explora la gráfica
 

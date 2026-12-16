@@ -1,6 +1,6 @@
 # Revisión semanal guiada
 
-En Gestión, abre Revisión semanal. Puedes retomar el cierre anterior o preparar la próxima semana sin perder los asuntos que siguen abiertos hoy.
+En Planificación, abre Revisión semanal. Puedes retomar el cierre anterior o preparar la próxima semana sin perder los asuntos que siguen abiertos hoy.
 
 ## Compara el balance
 

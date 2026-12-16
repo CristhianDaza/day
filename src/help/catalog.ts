@@ -54,7 +54,7 @@ export const metadata: Record<string, Meta> = {
   ),
   proximos: topic('futuro proximos dias mañana pendientes', 'calendario planificacion reuniones'),
   favoritos: topic(
-    'estrella fijar destacados accesos rapidos menu secciones recientes',
+    'estrella fijar destacados ordenar accesos rapidos menu secciones recientes',
     'buscar proyectos notas'
   ),
   buscar: topic(
@@ -191,7 +191,7 @@ export const metadata: Record<string, Meta> = {
     'recuperar archivo respaldos'
   ),
   preferencias: topic(
-    'configuracion ajustes tema oscuro claro nombre compacto notificaciones avisos color acento sistema barra inferior movil jornada descansos dias laborables pagina de inicio',
+    'configuracion ajustes modo esencial avanzado areas de trabajo tema oscuro claro nombre compacto notificaciones avisos color acento sistema barra inferior movil jornada descansos dias laborables pagina de inicio',
     'avisos notificaciones instalar sincronizacion respaldos atajos vistas hoy'
   ),
   sincronizacion: topic(

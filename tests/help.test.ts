@@ -89,6 +89,8 @@ it.each([
   ['¿Cómo creo una tarea recurrente?', 'repetir'],
   ['¿Qué información se incluye en los informes?', 'informes'],
   ['CONFIGURACIÓN', 'preferencias'],
+  ['modo esencial', 'preferencias'],
+  ['ordenar accesos rápidos', 'favoritos'],
   ['vistas guardadas', 'vistas'],
   ['color de acento', 'preferencias'],
   ['días laborables', 'preferencias'],

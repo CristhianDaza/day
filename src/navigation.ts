@@ -69,6 +69,44 @@ export const filters = {
 };
 
 export const defaultDock = ['/', '/tareas', '/calendario', '/bandeja'];
+export const defaultNavigation = () => ({
+  stars: [] as string[],
+  closed: [] as string[],
+  home: '/',
+  dock: [...defaultDock],
+  essential: false,
+});
+
+const areas = {
+  'Mi espacio': ['/', '/bandeja', '/notificaciones', '/favoritos', '/daily', '/enfoque'],
+  Planificación: ['/planificar', '/calendario', '/proximos', '/revision-semanal'],
+  Gestión: ['/tareas', '/proyectos', '/sprints', '/notas', '/decisiones'],
+  Colaboración: ['/equipo', '/reuniones', '/liderazgo'],
+  Análisis: ['/informes', '/tendencias'],
+  Organización: [
+    '/plantillas',
+    '/automatizaciones',
+    '/integraciones',
+    '/archivo',
+    '/papelera',
+    '/ayuda',
+  ],
+};
+export const navigationAreas = Object.entries(areas).map(([label, paths]) => ({
+  label,
+  links: paths.map((path) => sections.find((s) => s.path === path)!),
+}));
+export const essentials = [
+  '/',
+  '/bandeja',
+  '/tareas',
+  '/calendario',
+  '/proyectos',
+  '/reuniones',
+  '/notas',
+  '/ayuda',
+];
+
 export const isSection = (path: unknown): path is string =>
   sections.some((section) => section.path === path);
 export function readDock(value: unknown): string[] {

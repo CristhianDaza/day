@@ -10,7 +10,8 @@ import { durationText } from '../productivity';
 import { duration } from '../planning';
 import { useWeeklyReview } from '../stores/weeklyReview';
 import Welcome from '../help/Welcome.vue';
-import { computed, ref } from 'vue';
+import { useNavigation } from '../stores/navigation';
+import { computed, ref, watch } from 'vue';
 import {
   ArrowRight,
   Plus,
@@ -26,6 +27,7 @@ import {
   TriangleAlert,
   Users,
   ChevronRight,
+  ChevronDown,
 } from 'lucide-vue-next';
 import RecordList from '../components/RecordList.vue';
 import ProjectCards from '../components/ProjectCards.vue';
@@ -107,13 +109,44 @@ const followUps = computed(() =>
     .filter((p) => p.followUp && p.followUp <= store.today)
     .sort((a, b) => a.followUp.localeCompare(b.followUp))
 );
-const visible = computed(() =>
+const navigation = useNavigation();
+const mobileLinks = computed(() =>
+  navigation.shortcuts
+    .filter(
+      (link) => !['/', '/planificar', '/daily', ...navigation.settings.dock].includes(link.path)
+    )
+    .slice(0, 4)
+);
+const showMore = ref(false);
+watch(
+  () => navigation.settings.essential,
+  () => {
+    showMore.value = false;
+  }
+);
+const configured = computed(() =>
   settings.value.order.filter((id) => {
     if (settings.value.hidden.includes(id)) return false;
     if (id === 'team') return followUps.value.length > 0;
     if (id === 'reviews') return store.summary.followUps.length > 0;
     return true;
   })
+);
+const essentials = computed(() => {
+  const ids = configured.value;
+  const core = ids.filter(
+    (id) =>
+      ['priorities', 'focus', 'agenda'].includes(id) ||
+      (id === 'capacity' && nextBlock.value) ||
+      (!ids.includes('priorities') && ['team', 'reviews'].includes(id))
+  );
+  return core.length ? core : ids;
+});
+const extraCount = computed(() =>
+  navigation.settings.essential ? configured.value.length - essentials.value.length : 0
+);
+const visible = computed(() =>
+  extraCount.value && !showMore.value ? essentials.value : configured.value
 );
 // A single card before a full-width block should fill its row.
 const wideCards = computed(() => {
@@ -161,12 +194,31 @@ const notes = computed(() =>
 
   <div class="today-tools">
     <RouterLink
-      class="link"
+      class="link plan-day"
       :to="reviewed.length ? { path: '/planificar', query: { fecha: store.today } } : '/planificar'"
       ><CalendarClock />{{ reviewed.length ? 'Ver mi plan' : 'Planificar mi día' }}</RouterLink
     >
     <RouterLink class="link" to="/daily">Preparar mi Daily <ArrowRight /></RouterLink>
+    <button
+      v-if="extraCount"
+      class="link more-today"
+      :aria-expanded="showMore"
+      aria-controls="today-board"
+      @click="showMore = !showMore"
+    >
+      <ChevronDown />{{ showMore ? 'Ver menos' : 'Más bloques (' + extraCount + ')' }}
+    </button>
     <TodaySettings v-model="settings" />
+  </div>
+  <div
+    class="mobile-shortcuts"
+    v-if="mobileLinks.length"
+    role="group"
+    aria-label="Accesos rápidos de Hoy"
+  >
+    <RouterLink v-for="link in mobileLinks" :key="link.path" :to="link.path" class="secondary">
+      <component :is="link.icon" />{{ link.label }}
+    </RouterLink>
   </div>
   <p v-if="error" role="alert">No se pudo guardar la organización de Hoy en este navegador.</p>
   <RouterLink
@@ -176,7 +228,7 @@ const notes = computed(() =>
     >Revisa tu plan de hoy. Hay bloques que ya no encajan en la agenda. <ArrowRight
   /></RouterLink>
   <Welcome />
-  <div class="dashboard">
+  <div class="dashboard" id="today-board">
     <template v-for="id in visible" :key="id">
       <div class="stats full" v-if="id === 'stats'">
         <RouterLink v-for="stat in stats" :key="stat.label" :to="stat.url" class="panel stat">

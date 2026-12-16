@@ -145,3 +145,23 @@ test('detecta ediciones entre vista previa y confirmación y revierte una escrit
   assert.equal(local.getItem(prefix + '.navigation.v1'), null);
   assert.equal(local.getItem(key), '{}');
 });
+
+test('admite menús anteriores y conserva el orden de los accesos sin aceptar modos inválidos', () => {
+  const { essential, ...legacy } = full.navigation;
+  const migrated = validateSettings({ navigation: legacy });
+  assert.deepEqual(
+    validateSettings({ navigation: { stars: ['/notas'], closed: ['Gestión'] } }).navigation,
+    { ...defaultNavigation(), stars: ['/notas'], closed: ['Gestión'] }
+  );
+  assert.equal(migrated.navigation.essential, false);
+  assert.equal(Object.hasOwn(legacy, 'essential'), false);
+  const local = storage();
+  local.setItem(prefix + '.navigation.v1', JSON.stringify(legacy));
+  assert.deepEqual(exportSettings(local, prefix, today).navigation, full.navigation);
+  const custom = { navigation: { ...legacy, essential: true, stars: ['/sprints', '/notas'] } };
+  commitSettings(local, snapshot(local, prefix).raw, custom);
+  assert.deepEqual(exportSettings(local, prefix, today).navigation, custom.navigation);
+  for (const bad of [{ essential: 'false' }, { extra: true }, { stars: ['/notas', '/notas'] }]) {
+    assert.throws(() => validateSettings({ navigation: { ...legacy, ...bad } }));
+  }
+});

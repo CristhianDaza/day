@@ -4,7 +4,7 @@ Organiza tareas en bloques de trabajo entre reuniones y descansos. Daily crea un
 
 ## Prepara una propuesta
 
-1. Abre **Planificar** en Mi espacio o pulsa **Planificar mi día** desde Hoy. Si ya terminó la jornada o no trabajas ese día, se abre el próximo día laborable. También puedes entrar desde una fecha en Calendario.
+1. Abre **Planificar** en Planificación o pulsa **Planificar mi día** desde Hoy. Si ya terminó la jornada o no trabajas ese día, se abre el próximo día laborable. También puedes entrar desde una fecha en Calendario.
 2. Elige hoy o una fecha futura. Revisa los espacios libres y ajusta tu horario desde **Preferencias** si hace falta.
 3. Marca **Incluir tareas asignadas a personas** si quieres reservar tiempo para ellas. Pulsa **Generar propuesta**. Esta acción todavía no guarda el plan.
 

@@ -231,10 +231,21 @@ async function signOut() {
     >
       <div class="side-inner">
         <div class="brand">
-          <Layers /><span>Daily</span
-          ><button v-if="mobile" aria-label="Cerrar menú" class="icon" @click="drawer?.close()">
-            <X />
-          </button>
+          <Layers /><span>Daily</span>
+          <template v-if="mobile">
+            <button
+              class="icon"
+              aria-label="Buscar páginas y acciones"
+              aria-haspopup="dialog"
+              @click="
+                drawer?.close();
+                palette?.show();
+              "
+            >
+              <Search />
+            </button>
+            <button aria-label="Cerrar menú" class="icon" @click="drawer?.close()"><X /></button>
+          </template>
         </div>
         <WorkspaceNav :compact="!mobile && prefs.settings.collapsed" @close="drawer?.close()" />
         <div class="account">

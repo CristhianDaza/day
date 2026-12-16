@@ -3,7 +3,7 @@ import { actions, validRule, type Rule, type RuleEvent } from './automations.ts'
 import { validId } from './backup.ts';
 import { readPlans, validDate, type Plans } from './dayPlanner.ts';
 import { normalize } from './model.ts';
-import { defaultDock, isSection } from './navigation.ts';
+import { defaultNavigation, isSection } from './navigation.ts';
 import { defaultNotices, readNoticeSettings } from './noticePreferences.ts';
 import { monday } from './planning.ts';
 import { readViews, type SavedView } from './savedViews.ts';
@@ -27,12 +27,7 @@ export const labels = {
 };
 export type Section = keyof typeof labels;
 export const sections = Object.keys(labels) as Section[];
-export const defaultNavigation = () => ({
-  stars: [] as string[],
-  closed: [] as string[],
-  home: '/',
-  dock: [...defaultDock],
-});
+export { defaultNavigation };
 export const defaultNoticeData = () => ({
   settings: defaultNotices(),
   delays: {} as Record<string, number>,
@@ -143,6 +138,7 @@ function validSection(id: Section, data: SettingsBackup) {
       const x = data.navigation!;
       return (
         exact(x, Object.keys(defaultNavigation())) &&
+        typeof x.essential === 'boolean' &&
         isSection(x.home) &&
         uniqueStrings(x.stars, isSection) &&
         uniqueStrings(x.dock, isSection) &&
@@ -221,9 +217,18 @@ function validSection(id: Section, data: SettingsBackup) {
   }
 }
 
-export function validateSettings(input: unknown): SettingsBackup {
-  if (!object(input) || Object.keys(input).some((k) => !Object.hasOwn(labels, k)))
+export function validateSettings(raw: unknown): SettingsBackup {
+  if (!object(raw) || Object.keys(raw).some((k) => !Object.hasOwn(labels, k)))
     throw Error('Sección de preferencias desconocida.');
+  let input = raw;
+  // Older devices may still have just the sidebar, or the sidebar and the mobile dock.
+  const nav = raw.navigation;
+  if (
+    object(nav) &&
+    (exact(nav, ['stars', 'closed']) || exact(nav, ['stars', 'closed', 'home', 'dock']))
+  ) {
+    input = { ...raw, navigation: { ...defaultNavigation(), ...nav } };
+  }
   for (const id of sections) {
     if (!Object.hasOwn(input, id)) continue;
     try {

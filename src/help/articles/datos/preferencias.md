@@ -11,6 +11,10 @@ Pulsa tu perfil al pie del menú para abrir Preferencias. Los ajustes visuales s
 
 ## Inicio y navegación
 
+En **Inicio y navegación** elige **Esencial** para ver un menú corto, un resumen de Hoy y formularios con opciones desplegables. Para consultar las demás áreas pulsa **Ver todas las secciones**. Cambia a **Avanzado** para ver todas las áreas, Recientes y la distribución completa de Hoy. Puedes cambiar de modo también desde el menú desplegado.
+
+En **Accesos rápidos** elige una sección y usa las flechas para cambiar su posición. La X devuelve la página a su grupo. El modo y el orden se guardan en este navegador y forman parte del respaldo de navegación.
+
 Elige la **Página de inicio** que quieres ver al entrar por la dirección principal de Daily. Los enlaces directos y los accesos de la aplicación instalada a páginas concretas conservan su destino. Siempre puedes volver a Hoy desde el menú.
 
 En **Barra inferior del celular**, elige los cuatro accesos en orden de izquierda a derecha y revisa la vista previa. Si seleccionas un acceso repetido, ambos intercambian su posición. El botón central de creación rápida permanece fijo. **Restablecer barra móvil** recupera Hoy, Tareas, Agenda y Bandeja. Estos cambios se guardan al elegirlos.

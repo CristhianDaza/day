@@ -2,6 +2,8 @@
 
 Usa la fecha como vencimiento. Para añadir más información, abre las secciones desplegables del formulario.
 
+En modo **Esencial**, abre **Subtareas, planificación y seguimiento** para encontrar los pasos, las dependencias, los riesgos, el tiempo registrado y el historial. Si ya guardaste subtareas o una dependencia, el grupo se abre al editar.
+
 ## Datos básicos y seguimiento
 
 1. Elige **Tarea**, escribe el título y define fecha y prioridad Alta, Media o Baja. Vincula el proyecto y la persona responsable si corresponde.

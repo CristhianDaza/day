@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { ChevronDown, Star } from 'lucide-vue-next';
-import { sections, sectionFor } from '../navigation';
+import { ChevronDown, Star, LayoutGrid } from 'lucide-vue-next';
+import WorkspaceMode from './WorkspaceMode.vue';
+import { essentials, navigationAreas, sections, sectionFor } from '../navigation';
 import { useDaily } from '../stores/daily';
 import { useOrientation } from '../help/orientation';
 import { storeToRefs } from 'pinia';
@@ -13,52 +14,17 @@ const emit = defineEmits<{ close: [] }>();
 const store = useDaily(),
   route = useRoute(),
   tour = useOrientation();
-const { settings, error } = storeToRefs(useNavigation());
-const groups = [
-  {
-    label: 'Mi espacio',
-    links: sections.filter((s) =>
-      [
-        '/',
-        '/bandeja',
-        '/notificaciones',
-        '/planificar',
-        '/enfoque',
-        '/daily',
-        '/calendario',
-        '/proximos',
-        '/favoritos',
-      ].includes(s.path)
-    ),
-  },
-  {
-    label: 'Gestión',
-    links: sections.filter(
-      (s) =>
-        s.kind ||
-        ['/informes', '/tendencias', '/revision-semanal', '/liderazgo', '/sprints'].includes(s.path)
-    ),
-  },
-  {
-    label: 'Organización',
-    links: sections.filter((s) =>
-      [
-        '/ayuda',
-        '/automatizaciones',
-        '/integraciones',
-        '/plantillas',
-        '/archivo',
-        '/papelera',
-      ].includes(s.path)
-    ),
-  },
-];
+const navigation = useNavigation();
+const { settings, error, shortcuts } = storeToRefs(navigation);
+const expanded = ref(false);
+watch([() => route.path, () => settings.value.essential], () => {
+  expanded.value = false;
+});
 const pinned = computed(() =>
   store.current
     .filter((x) => x.favorite && ['Proyecto', 'Nota'].includes(x.kind))
     .sort((a, b) => b.updated - a.updated)
 );
-const stars = computed(() => sections.filter((s) => settings.value.stars.includes(s.path)));
 const showAll = ref(false);
 const history = ref<{ path: string; url: string; id: string }[]>([]);
 watch(
@@ -74,7 +40,7 @@ watch(
 );
 const recent = computed(() =>
   history.value
-    .filter((x) => x.path !== route.path)
+    .filter((x) => x.path !== route.path && !settings.value.stars.includes(x.url))
     .slice(0, 5)
     .flatMap((item) => {
       const record = item.id ? store.index.get(item.id) : null;
@@ -92,81 +58,46 @@ function toggle(list: string[], key: string) {
 }
 const active = (path: string) =>
   route.path === path || (path !== '/' && route.path.startsWith(path + '/'));
+const groups = computed(() => {
+  const { essential, home, stars } = settings.value;
+  const available = (path: string) => !stars.includes(path);
+  const areas =
+    essential && !expanded.value
+      ? [
+          {
+            label: 'Día a día',
+            links: sections.filter(
+              (s) =>
+                s.path !== '/preferencias' &&
+                (essentials.includes(s.path) || home === s.path || active(s.path))
+            ),
+          },
+        ]
+      : navigationAreas;
+  const result = areas
+    .map((area) => ({ ...area, links: area.links.filter((s) => available(s.path)) }))
+    .filter((area) => area.links.length);
+  if (shortcuts.value.length || pinned.value.length)
+    result.unshift({ label: 'Accesos rápidos', links: shortcuts.value });
+  return result;
+});
 </script>
 <template>
   <nav aria-label="Secciones">
     <small v-if="error" role="alert">No se pudo guardar el menú.</small>
-    <div class="nav-group" v-if="stars.length || pinned.length">
-      <button
-        class="eyebrow"
-        :aria-expanded="!settings.closed.includes('Accesos rápidos')"
-        @click="toggle(settings.closed, 'Accesos rápidos')"
-      >
-        Accesos rápidos<ChevronDown />
-      </button>
-      <div v-show="compact || !settings.closed.includes('Accesos rápidos')">
-        <RouterLink
-          v-for="link in stars"
-          :key="link.path"
-          :to="link.path"
-          :class="{ selected: active(link.path) }"
-          :title="link.label"
-          :aria-label="link.label"
-          @click="emit('close')"
-          ><component :is="link.icon" /><span>{{ link.label }}</span></RouterLink
-        >
-        <template v-for="x in showAll || compact ? pinned : pinned.slice(0, 4)" :key="x.id">
-          <RouterLink
-            v-if="x.kind === 'Proyecto'"
-            class="pinned"
-            :to="'/proyectos/' + x.id"
-            :title="x.title"
-            :aria-label="x.title"
-            @click="emit('close')"
-            ><component :is="sectionFor(x.kind).icon" /><span>{{ x.title }}</span></RouterLink
-          >
-          <button
-            v-else
-            class="pinned"
-            :title="x.title"
-            :aria-label="x.title"
-            @click="
-              emit('close');
-              store.edit(x);
-            "
-          >
-            <component :is="sectionFor(x.kind).icon" /><span>{{ x.title }}</span>
-          </button>
-        </template>
-        <button
-          class="link more-pins"
-          v-if="pinned.length > 4 && !compact"
-          @click="showAll = !showAll"
-        >
-          {{ showAll ? 'Mostrar menos' : 'Ver todos (' + pinned.length + ')' }}
-        </button>
-      </div>
-    </div>
-    <div class="nav-group" v-if="recent.length && !compact">
-      <button
-        class="eyebrow"
-        :aria-expanded="!settings.closed.includes('Recientes')"
-        @click="toggle(settings.closed, 'Recientes')"
-      >
-        Recientes<ChevronDown />
-      </button>
-      <div v-show="!settings.closed.includes('Recientes')">
-        <RouterLink
-          class="recent-page"
-          v-for="item in recent"
-          :key="item.url"
-          :to="item.url"
-          :title="item.label"
-          @click="emit('close')"
-          ><component :is="item.icon" /><span>{{ item.label }}</span></RouterLink
-        >
-      </div>
-    </div>
+    <WorkspaceMode v-if="!compact" />
+    <button
+      v-if="settings.essential"
+      class="browse-sections"
+      :aria-expanded="expanded"
+      :aria-label="expanded ? 'Volver a esenciales' : 'Ver todas las secciones'"
+      :title="expanded ? 'Volver a esenciales' : 'Ver todas las secciones'"
+      @click="expanded = !expanded"
+    >
+      <LayoutGrid /><span v-if="!compact">{{
+        expanded ? 'Volver a esenciales' : 'Ver todas las secciones'
+      }}</span>
+    </button>
     <div v-for="group in groups" :key="group.label" class="nav-group">
       <button
         class="eyebrow"
@@ -189,16 +120,71 @@ const active = (path: string) =>
           </RouterLink>
           <button
             class="icon pin-page"
-            :aria-label="'Fijar sección ' + link.label"
+            :aria-label="
+              (settings.stars.includes(link.path) ? 'Desfijar sección ' : 'Fijar sección ') +
+              link.label
+            "
             :title="
               settings.stars.includes(link.path) ? 'Quitar de accesos rápidos' : 'Fijar sección'
             "
             :aria-pressed="settings.stars.includes(link.path)"
-            @click="toggle(settings.stars, link.path)"
+            @click="navigation.toggleStar(link.path)"
           >
             <Star />
           </button>
         </div>
+        <template v-if="group.label === 'Accesos rápidos'">
+          <template v-for="x in showAll || compact ? pinned : pinned.slice(0, 4)" :key="x.id">
+            <RouterLink
+              v-if="x.kind === 'Proyecto'"
+              class="pinned"
+              :to="'/proyectos/' + x.id"
+              :title="x.title"
+              :aria-label="x.title"
+              @click="emit('close')"
+              ><component :is="sectionFor(x.kind).icon" /><span>{{ x.title }}</span></RouterLink
+            >
+            <button
+              v-else
+              class="pinned"
+              :title="x.title"
+              :aria-label="x.title"
+              @click="
+                emit('close');
+                store.edit(x);
+              "
+            >
+              <component :is="sectionFor(x.kind).icon" /><span>{{ x.title }}</span>
+            </button>
+          </template>
+          <button
+            class="link more-pins"
+            v-if="pinned.length > 4 && !compact"
+            @click="showAll = !showAll"
+          >
+            {{ showAll ? 'Mostrar menos' : 'Ver todos (' + pinned.length + ')' }}
+          </button>
+        </template>
+      </div>
+    </div>
+    <div class="nav-group" v-if="recent.length && !compact && !settings.essential">
+      <button
+        class="eyebrow"
+        :aria-expanded="!settings.closed.includes('Recientes')"
+        @click="toggle(settings.closed, 'Recientes')"
+      >
+        Recientes<ChevronDown />
+      </button>
+      <div v-show="!settings.closed.includes('Recientes')">
+        <RouterLink
+          class="recent-page"
+          v-for="item in recent"
+          :key="item.url"
+          :to="item.url"
+          :title="item.label"
+          @click="emit('close')"
+          ><component :is="item.icon" /><span>{{ item.label }}</span></RouterLink
+        >
       </div>
     </div>
   </nav>

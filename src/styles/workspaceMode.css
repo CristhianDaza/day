@@ -1,0 +1,141 @@
+.brand button + button {
+  margin-left: 0;
+}
+.workspace-mode {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.workspace-mode button {
+  padding-inline: 4px;
+  justify-self: stretch;
+}
+.sidebar .workspace-mode {
+  margin: 4px 0 12px;
+}
+.sidebar .workspace-mode button {
+  font-size: 12px;
+}
+.browse-sections {
+  width: 100%;
+  color: var(--accent);
+  font-size: 12px;
+  padding-inline: 0;
+  min-height: 44px;
+}
+.browse-sections svg {
+  width: 16px;
+}
+.shortcut-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) repeat(3, auto);
+  align-items: center;
+  font-size: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.shortcut-row > svg {
+  color: var(--accent);
+  margin-right: 8px;
+}
+.shortcut-row span {
+  overflow-wrap: anywhere;
+}
+.today-tools {
+  justify-content: flex-start;
+  gap: 6px 18px;
+  margin: 12px 0 16px;
+}
+.today-tools .plan-day {
+  padding-inline: 14px;
+  background: var(--tint);
+}
+.today-tools .plan-day:hover {
+  background: var(--hover);
+}
+.today-tools > button.link:last-of-type {
+  margin-left: auto;
+}
+.more-today[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.mobile-shortcuts {
+  display: none;
+}
+.editor-options {
+  min-width: 0;
+  border-block: 1px solid var(--line);
+}
+.editor-options > summary {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+  padding: 13px 0;
+  cursor: pointer;
+}
+.editor-options > .fields {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 0 14px;
+}
+@media (max-width: 900px) {
+  .workspace-mode button,
+  .shortcut-row .icon,
+  .drawer .brand button,
+  .today-tools > .link {
+    min-height: 44px;
+  }
+  .shortcut-row .icon,
+  .drawer .brand button {
+    width: 44px;
+  }
+  .drawer .brand {
+    height: 64px;
+    gap: 6px;
+    padding-inline: 4px;
+  }
+  .mobile-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+    gap: 8px;
+    margin: 0 0 16px;
+  }
+  .mobile-shortcuts a {
+    justify-content: flex-start;
+    min-height: 44px;
+    padding-inline: 9px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .mobile-shortcuts svg {
+    color: var(--accent);
+    width: 16px;
+  }
+}
+@media (max-width: 640px) {
+  .today-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 8px;
+    margin-block: 8px;
+  }
+  .today-tools > .link {
+    padding-inline: 4px;
+    white-space: normal;
+    text-align: center;
+  }
+  .today-tools > button.link:last-of-type {
+    margin-left: 0;
+  }
+  .today-tools > .link:nth-child(3):last-of-type:not(.more-today) {
+    grid-column: 1 / -1;
+  }
+  .entry-panel fieldset {
+    gap: 12px;
+  }
+  .entry-panel .extra summary {
+    padding: 12px 10px;
+    margin: -10px;
+    min-height: 44px;
+  }
+  .entry-panel .extra[open] summary {
+    margin-bottom: 0;
+  }
+}

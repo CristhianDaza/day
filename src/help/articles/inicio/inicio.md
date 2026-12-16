@@ -11,13 +11,18 @@ Daily es un espacio personal para organizar tareas, reuniones, proyectos y perso
 
 ## Encuentra tu camino
 
-- **Mi espacio** reúne la agenda y las herramientas de uso diario.
-- **Gestión** agrupa el trabajo, las personas y el seguimiento.
-- **Organización** contiene plantillas, integraciones, archivo, papelera y ayuda.
+Elige el modo en la parte superior del menú. **Esencial** deja a la vista tus accesos, el trabajo diario, la página de inicio y la sección actual. Usa **Ver todas las secciones** para entrar en otra área sin cambiar de modo. **Avanzado** es la vista inicial y organiza el menú en seis áreas.
 
-Pulsa el título de cada grupo para plegarlo. Usa la estrella de una sección para fijarla arriba o abre **Recientes** para regresar a una página. Con **Ctrl + K** puedes buscar, navegar y crear registros.
+- **Mi espacio** reúne Hoy, Bandeja, Notificaciones, Favoritos, Mi Daily y Enfoque.
+- **Planificación** contiene Planificar, Calendario, Próximos días y Revisión semanal.
+- **Gestión** reúne Tareas, Proyectos, Sprints, Notas y Decisiones.
+- **Colaboración** agrupa Equipo, Reuniones y Liderazgo.
+- **Análisis** contiene Informes y Tendencias.
+- **Organización** reúne Plantillas, Automatizaciones, Integraciones, Archivo, Papelera y Ayuda y guías.
 
-En computador puedes contraer el menú con el botón superior izquierdo. En el celular, abre el menú para ver todas las páginas o usa la barra inferior. Puedes cambiar sus cuatro accesos y la página de inicio en Preferencias. El botón central abre la creación rápida.
+Pulsa el título de cada grupo para plegarlo. La estrella mueve la sección a **Accesos rápidos**. En Avanzado, al final del menú tienes **Recientes**. Con **Ctrl + K** puedes buscar, navegar y crear registros.
+
+En computador puedes contraer el menú con el botón superior izquierdo. En el celular, usa la barra inferior o abre el menú y pulsa la lupa para buscar una página o acción. Puedes cambiar sus cuatro accesos y la página de inicio en Preferencias. El botón central abre la creación rápida.
 
 ## ¿Quién ve mis registros?
 

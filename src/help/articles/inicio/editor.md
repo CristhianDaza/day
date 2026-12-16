@@ -9,6 +9,8 @@ El botón Nuevo se adapta al lugar en el que estás. En el celular usa el botón
 3. Selecciona **Proyecto** y **Persona** cuando corresponda. Son vínculos internos y pueden quedar vacíos.
 4. Rellena los datos específicos y pulsa **Guardar** o **Ctrl + Enter**. Espera la confirmación y revisa el estado de sincronización.
 
+En modo **Esencial**, pulsa **Subtareas, planificación y seguimiento** en tareas o **Plantilla y acuerdos** en reuniones. Plegar el grupo conserva lo que escribiste. Si un campo no cumple los requisitos al guardar, se despliega el grupo para que lo revises.
+
 ## Cambiar de registro
 
 En una lista, pulsa un título para editar. En escritorio el editor se abre a la derecha y deja visible el contexto. En el celular se abre desde abajo. Los proyectos y personas abren primero su ficha. En el editor puedes seguir enlaces a registros relacionados. Si intentas salir con cambios, elige **Guardar y continuar**, **Descartar cambios** o **Cancelar** para seguir editando.

@@ -464,7 +464,8 @@ it('abre el calendario, navega por día y crea una reunión en la fecha seleccio
   await router.push('/calendario');
   await flushPromises();
   expect(wrapper.findAll('.day-cell')).toHaveLength(7);
-  await wrapper.get('.view-switch button').trigger('click');
+  await wrapper.get('.date-nav .view-switch button').trigger('click');
+  expect(wrapper.get('.date-nav .view-switch button').attributes('aria-pressed')).toBe('true');
   await wrapper.get('[aria-label="Periodo siguiente"]').trigger('click');
   await wrapper.get('.panel-head .quick button:last-child').trigger('click');
   await flushPromises();
@@ -950,6 +951,13 @@ it.each([320, 375, 430, 640, 768, 900, 1024, 1440])(
       expect(css('.dashboard').gridTemplateColumns.match(/minmax/g)).toHaveLength(
         width <= 1120 ? 1 : 2
       );
+      const sidebar = width <= 900 ? '.drawer' : '.desktop';
+      await wrapper.get(sidebar + ' [aria-label="Fijar sección Tendencias"]').trigger('click');
+      await wrapper.get(sidebar + ' .workspace-mode button').trigger('click');
+      expect(css('.mobile-shortcuts').display).toBe(width <= 900 ? 'grid' : 'none');
+      expect(css('.today-tools').display).toBe(width <= 640 ? 'grid' : 'flex');
+      if (width <= 900) expect(css('.drawer .workspace-mode button').minHeight).toBe('44px');
+      await wrapper.get(sidebar + ' .workspace-mode button:last-child').trigger('click');
       await router.push('/tendencias');
       await flushPromises();
       expect(css('.trend-grid').gridTemplateColumns.match(/minmax/g)).toHaveLength(
@@ -2039,4 +2047,128 @@ it('permite reintentar un cierre si falla el almacenamiento, sin marcarlo como f
   }
   await wrapper.get('.review-actions .primary').trigger('click');
   expect(wrapper.find('.review-finished').exists()).toBe(true);
+});
+
+it('reduce el menú y Hoy sin perder áreas, personalización ni enlaces directos', async () => {
+  const { sections } = await import('../src/navigation');
+  const { useDashboard } = await import('../src/stores/dashboard');
+  useDashboard(pinia).settings.hidden = ['stats'];
+  const original = JSON.stringify(useDashboard(pinia).settings);
+  const all = sections
+    .map((s) => s.path)
+    .filter((p) => p !== '/preferencias')
+    .sort();
+  const paths = () =>
+    wrapper
+      .findAll('.desktop .nav-item a')
+      .map((a) => a.attributes('href'))
+      .sort();
+  expect(paths()).toEqual(all);
+  await wrapper.get('.desktop .workspace-mode button').trigger('click');
+  expect(paths()).toContain('/tareas');
+  expect(paths()).not.toContain('/tendencias');
+  expect(wrapper.find('.capacity').exists()).toBe(false);
+  expect(wrapper.find('.priorities').exists()).toBe(true);
+  await wrapper.get('.more-today').trigger('click');
+  expect(wrapper.find('.capacity').exists()).toBe(true);
+  expect(wrapper.find('.stats').exists()).toBe(false);
+  await wrapper.get('.desktop .browse-sections').trigger('click');
+  expect(paths()).toEqual(all);
+  await wrapper.get('.desktop a[href="/tendencias"]').trigger('click');
+  await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/tendencias'));
+  expect(paths()).toContain('/tendencias');
+  expect(paths()).not.toContain('/archivo');
+  await router.push('/equipo/' + store.people[0].id);
+  await flushPromises();
+  expect(wrapper.get('.desktop .nav-item .selected').attributes('href')).toBe('/equipo');
+  await router.push('/');
+  await flushPromises();
+  expect(wrapper.find('.capacity').exists()).toBe(false);
+  await wrapper.get('.drawer .workspace-mode button:last-child').trigger('click');
+  expect(paths()).toEqual(all);
+  expect(wrapper.find('.capacity').exists()).toBe(true);
+  expect(wrapper.find('.stats').exists()).toBe(false);
+  expect(JSON.stringify(useDashboard(pinia).settings)).toBe(original);
+});
+it('mantiene una vista de Hoy útil si solo se eligieron bloques secundarios', async () => {
+  const { useDashboard } = await import('../src/stores/dashboard');
+  const config = useDashboard(pinia).settings;
+  config.hidden = config.order.filter((id) => id !== 'notes');
+  await wrapper.get('.desktop .workspace-mode button').trigger('click');
+  expect(wrapper.find('.notes').exists()).toBe(true);
+  expect(wrapper.find('.more-today').exists()).toBe(false);
+});
+it('ordena accesos entre dispositivos sin duplicar secciones ni los destinos del celular', async () => {
+  await router.push('/preferencias');
+  await flushPromises();
+  const add = wrapper.get('[aria-label="Añadir acceso rápido"]');
+  for (const path of [
+    '/tareas',
+    '/daily',
+    '/planificar',
+    '/notas',
+    '/sprints',
+    '/liderazgo',
+    '/equipo',
+    '/archivo',
+  ])
+    await add.setValue(path);
+  await wrapper.get('[aria-label="Subir acceso Sprints"]').trigger('click');
+  await wrapper.get('[aria-label="Quitar acceso Equipo"]').trigger('click');
+  await wrapper.get('.settings .workspace-mode button').trigger('click');
+  await router.push('/');
+  await flushPromises();
+  expect(wrapper.findAll('.mobile-shortcuts a').map((a) => a.attributes('href'))).toEqual([
+    '/sprints',
+    '/notas',
+    '/liderazgo',
+    '/archivo',
+  ]);
+  for (const menu of ['.desktop', '.drawer']) {
+    expect(wrapper.findAll(menu + ' .nav-item a[href="/tareas"]')).toHaveLength(1);
+    expect(wrapper.get(menu + ' .nav-item a b').text()).toBe(String(store.pendingTasks));
+  }
+  await wrapper.get('.drawer [aria-label="Desfijar sección Tareas"]').trigger('click');
+  expect(wrapper.findAll('.desktop .nav-item a[href="/tareas"]')).toHaveLength(1);
+  expect(wrapper.find('.desktop [aria-label="Fijar sección Tareas"]').exists()).toBe(true);
+  await wrapper.get('[aria-label="Abrir menú"]').trigger('click');
+  await wrapper.get('[aria-label="Buscar páginas y acciones"]').trigger('click');
+  await flushPromises();
+  expect(wrapper.find('.drawer[open]').exists()).toBe(false);
+  expect(wrapper.get('.palette[open] input').element).toBe(document.activeElement);
+});
+it('abre los grupos con errores y conserva los datos de tarea y reunión en modo esencial', async () => {
+  await wrapper.get('.desktop .workspace-mode button').trigger('click');
+  await openNew();
+  await title().setValue('Enviar guía');
+  const group = wrapper.get('.editor-options').element as HTMLDetailsElement;
+  expect(group.open).toBe(false);
+  group.open = true;
+  await button('Agregar subtarea').trigger('click');
+  const step = wrapper.get('[aria-label="Subtarea 1"]');
+  const inner = step.element.closest('details')!;
+  inner.open = group.open = false;
+  await submit();
+  expect(save).not.toHaveBeenCalled();
+  expect(group.open && inner.open).toBe(true);
+  await step.setValue('Revisar');
+  group.open = false;
+  await submit();
+  expect(items.value[0].steps?.[0].title).toBe('Revisar');
+  store.edit(items.value[0]);
+  await flushPromises();
+  expect(wrapper.find('.editor-options[open]').exists()).toBe(true);
+  await wrapper.get('.entry-panel [aria-label="Cerrar"]').trigger('click');
+  store.create('Reunión');
+  await flushPromises();
+  await title().setValue('Repaso');
+  await wrapper.get('[type=time]').setValue('13:00');
+  const options = wrapper.get('.editor-options').element as HTMLDetailsElement;
+  expect(options.open).toBe(false);
+  options.open = true;
+  await button('Agregar acuerdo').trigger('click');
+  await wrapper.get('[aria-label="Acuerdo 1"]').setValue('Compartir acta');
+  options.open = false;
+  await submit();
+  expect(items.value[0].agreements?.[0].title).toBe('Compartir acta');
 });

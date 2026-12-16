@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { ref, nextTick } from 'vue';
 import { ArrowUp, ArrowDown, X, SlidersHorizontal } from 'lucide-vue-next';
+import { useNavigation } from '../stores/navigation';
 import WorkHours from './WorkHours.vue';
 import { copySchedule, defaultSchedule, scheduleError } from '../schedule';
 import { modules, defaultDashboard, type ModuleId } from '../today';
 
+const navigation = useNavigation();
 const settings = defineModel<ReturnType<typeof defaultDashboard>>({ required: true });
 const dialog = ref<HTMLDialogElement>();
 const order = ref<ModuleId[]>([]);
@@ -60,6 +62,12 @@ function save() {
         <WorkHours v-model="hours" />
         <div>
           <p>Elige los bloques y su orden en este navegador.</p>
+          <p v-if="navigation.settings.essential">
+            <small
+              >En modo Esencial, los bloques secundarios que marques se consultan desde Más
+              bloques.</small
+            >
+          </p>
           <div v-for="(id, i) in order" :key="id" class="module-option">
             <label class="check"
               ><input

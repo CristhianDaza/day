@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EditorOptions from './EditorOptions.vue';
 import HelpButton from '../help/HelpButton.vue';
 import { overlap, repeatMeetings } from '../planning';
 import { computed } from 'vue';
@@ -84,79 +85,90 @@ function add() {
   <div v-if="conflicts.length" class="conflicts" role="status">
     Coincide con {{ conflicts.map((x) => x.title + ' · ' + x.date + ' ' + x.time).join(', ') }}.
   </div>
-  <div class="template-line">
-    <label
-      >Plantilla<select
-        :value="item.template ?? ''"
-        @change="item.template = ($event.target as HTMLSelectElement).value as Entry['template']"
-      >
-        <option value="">Sin plantilla</option>
-        <option v-for="(_, key) in templates" :key="key">{{ key }}</option>
-      </select></label
-    >
-    <button type="button" class="secondary" :disabled="!item.template" @click="apply">
-      <ClipboardList />Añadir guía
-    </button>
-  </div>
-  <small v-if="item.template === '1:1'"
-    >Esta reunión y sus tareas vinculadas se excluyen del resumen diario.</small
+  <EditorOptions
+    :key="item.id"
+    label="Plantilla y acuerdos"
+    :populated="!!(item.template || item.agreements?.length)"
   >
-  <div class="extra">
-    <strong>Acuerdos</strong>
-    <HelpButton topic="acuerdos" label="Cómo convertir acuerdos en tareas" inline />
-    <div class="step" v-for="(step, i) in item.agreements" :key="step.id">
-      <input
-        v-model.trim="step.title"
-        required
-        pattern=".*\S.*"
-        :aria-label="'Acuerdo ' + (i + 1)"
-        maxlength="150"
-        placeholder="Escribe el compromiso"
-      />
-      <button
-        v-if="tasks.has(step.id)"
-        type="button"
-        class="link"
-        :disabled="!!tasks.get(step.id)?.deletedAt || tasks.get(step.id)?.archived"
-        @click="$emit('open', tasks.get(step.id)!)"
-      >
-        {{
-          tasks.get(step.id)?.deletedAt
-            ? 'En papelera'
-            : tasks.get(step.id)?.archived
-              ? 'Archivada'
-              : tasks.get(step.id)?.done
-                ? 'Completada'
-                : 'Ver tarea'
-        }}
-        <ArrowRight />
-      </button>
-      <template v-else>
-        <button type="button" class="link" :disabled="!step.title" @click="$emit('convert', step)">
-          {{
-            existing && store.index.get(item.id)?.agreements?.some((x) => x.id === step.id)
-              ? 'Crear tarea'
-              : 'Guardar y crear tarea'
-          }}
-        </button>
-        <button
-          type="button"
-          class="icon"
-          aria-label="Quitar acuerdo"
-          @click="item.agreements?.splice(i, 1)"
+    <div class="template-line">
+      <label
+        >Plantilla<select
+          :value="item.template ?? ''"
+          @change="item.template = ($event.target as HTMLSelectElement).value as Entry['template']"
         >
-          <X />
-        </button>
-      </template>
+          <option value="">Sin plantilla</option>
+          <option v-for="(_, key) in templates" :key="key">{{ key }}</option>
+        </select></label
+      >
+      <button type="button" class="secondary" :disabled="!item.template" @click="apply">
+        <ClipboardList />Añadir guía
+      </button>
     </div>
-    <button class="link" type="button" @click="add"><Plus />Agregar acuerdo</button>
-    <small
-      v-if="
-        item.agreements?.some(
-          (s) => !store.index.get(item.id)?.agreements?.some((x) => x.id === s.id)
-        )
-      "
-      >Al crear la tarea también se guardarán los cambios de la reunión.</small
+    <small v-if="item.template === '1:1'"
+      >Esta reunión y sus tareas vinculadas se excluyen del resumen diario.</small
     >
-  </div>
+    <div class="extra">
+      <strong>Acuerdos</strong>
+      <HelpButton topic="acuerdos" label="Cómo convertir acuerdos en tareas" inline />
+      <div class="step" v-for="(step, i) in item.agreements" :key="step.id">
+        <input
+          v-model.trim="step.title"
+          required
+          pattern=".*\S.*"
+          :aria-label="'Acuerdo ' + (i + 1)"
+          maxlength="150"
+          placeholder="Escribe el compromiso"
+        />
+        <button
+          v-if="tasks.has(step.id)"
+          type="button"
+          class="link"
+          :disabled="!!tasks.get(step.id)?.deletedAt || tasks.get(step.id)?.archived"
+          @click="$emit('open', tasks.get(step.id)!)"
+        >
+          {{
+            tasks.get(step.id)?.deletedAt
+              ? 'En papelera'
+              : tasks.get(step.id)?.archived
+                ? 'Archivada'
+                : tasks.get(step.id)?.done
+                  ? 'Completada'
+                  : 'Ver tarea'
+          }}
+          <ArrowRight />
+        </button>
+        <template v-else>
+          <button
+            type="button"
+            class="link"
+            :disabled="!step.title"
+            @click="$emit('convert', step)"
+          >
+            {{
+              existing && store.index.get(item.id)?.agreements?.some((x) => x.id === step.id)
+                ? 'Crear tarea'
+                : 'Guardar y crear tarea'
+            }}
+          </button>
+          <button
+            type="button"
+            class="icon"
+            aria-label="Quitar acuerdo"
+            @click="item.agreements?.splice(i, 1)"
+          >
+            <X />
+          </button>
+        </template>
+      </div>
+      <button class="link" type="button" @click="add"><Plus />Agregar acuerdo</button>
+      <small
+        v-if="
+          item.agreements?.some(
+            (s) => !store.index.get(item.id)?.agreements?.some((x) => x.id === s.id)
+          )
+        "
+        >Al crear la tarea también se guardarán los cambios de la reunión.</small
+      >
+    </div>
+  </EditorOptions>
 </template>
