@@ -1,4 +1,5 @@
 import { kinds, templates, taskStates, meetingStates, scheduled, type Entry } from './model.ts';
+import { availabilityError } from './schedule.ts';
 import { nextStamp, type Mutation } from './services/sync.ts';
 const format = 'daily.workspace';
 export function exportJSON(rows: Entry[]) {
@@ -128,6 +129,8 @@ function valid(x: Entry) {
     )
       return false;
   }
+  if (x.availability !== undefined && (x.kind !== 'Persona' || availabilityError(x.availability)))
+    return false;
   if (
     x.growth !== undefined &&
     (!Array.isArray(x.growth) ||

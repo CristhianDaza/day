@@ -56,3 +56,43 @@ export function readSchedule(input: Partial<Schedule>): Schedule {
   }
   return result;
 }
+
+export type Availability = { schedule: Schedule; absences: TimeRange[] };
+
+const calendarDate = (value: string) =>
+  typeof value === 'string' &&
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  Number.isFinite(Date.parse(value)) &&
+  new Date(value).toISOString().slice(0, 10) === value;
+
+export function availabilityError(value: Availability) {
+  const hours = value?.schedule;
+  if (
+    !Array.isArray(hours?.days) ||
+    hours.days.some((d) => !Number.isInteger(d) || d < 0 || d > 6) ||
+    new Set(hours.days).size !== hours.days.length ||
+    !Array.isArray(hours.breaks) ||
+    !Array.isArray(value.absences)
+  )
+    return 'Revisa la disponibilidad del integrante.';
+  const problem = scheduleError(hours);
+  if (problem) return problem;
+  return absenceError(value.absences);
+}
+export function absenceError(absences: TimeRange[]) {
+  const ranges = [...absences];
+  if (
+    ranges.some(
+      (range) =>
+        !range || !calendarDate(range.start) || !calendarDate(range.end) || range.end < range.start
+    )
+  )
+    return 'Completa las fechas de ausencia en orden.';
+  ranges.sort((a, b) => a.start.localeCompare(b.start));
+  if (ranges.some((range, i) => i > 0 && ranges[i - 1].end >= range.start))
+    return 'Hay ausencias que se superponen. Revisa las fechas.';
+  return '';
+}
+export function absenceOn(availability: Availability | undefined, date: string) {
+  return availability?.absences.find((range) => range.start <= date && date <= range.end);
+}

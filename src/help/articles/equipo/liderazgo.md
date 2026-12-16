@@ -2,6 +2,10 @@
 
 Compara el trabajo abierto y los seguimientos pendientes de cada integrante. Filtra por proyecto para preparar una revisión concreta.
 
+## Comprueba las fechas de entrega
+
+En **Capacidad del equipo**, compara el trabajo restante con las horas disponibles hoy o en los próximos 7 o 14 días. Despliega una persona para consultar la distribución diaria y editar su disponibilidad. Revisa la primera fecha con sobrecarga antes de usar **Distribuir tareas**. Elige una tarea y otro responsable, comprueba el resultado previsto y confirma la asignación o cancela.
+
 ## Cómo interpretar la carga
 
 1. Revisa **Carga por persona**. Las barras representan cantidad de tareas abiertas. Compara también los minutos estimados, las tareas sin estimar, los bloqueos y las vencidas. Los bloqueos incluyen las tareas abiertas que esperan una dependencia, aunque tengan otro estado.

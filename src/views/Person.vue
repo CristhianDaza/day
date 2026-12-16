@@ -5,6 +5,7 @@ import { Pencil, ChevronLeft, Plus, MessagesSquare } from 'lucide-vue-next';
 import { byDate, pending, isBlocked, type Kind } from '../model';
 import { fromTemplate, oneOnOne } from '../workflow';
 import { useDaily } from '../stores/daily';
+import CapacityPanel from '../components/CapacityPanel.vue';
 import RecordList from '../components/RecordList.vue';
 const store = useDaily(),
   route = useRoute();
@@ -108,6 +109,7 @@ function schedule() {
         </p>
       </details>
     </article>
+    <CapacityPanel :people="[person]" profile />
     <article class="panel feature-panel">
       <div class="panel-head">
         <h2>Plan de crecimiento</h2>

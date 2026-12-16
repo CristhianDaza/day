@@ -333,3 +333,35 @@ it('conserva los bloques aceptados al reabrir y evita repetir minutos en otra jo
   expect(wrapper.get('.saved-block').text()).toContain('08:00 – 09:00');
   expect(records()).toEqual([task]);
 });
+
+it('mantiene la disponibilidad y la asignación al reabrir la demo', async () => {
+  const { day } = await import('../src/model');
+  const person = entry('Persona', 'Sol');
+  const ticket = { ...entry('Tarea', 'Revisar permisos', day()), estimate: 40 };
+  stop();
+  localStorage.setItem('daily.demo.v1', JSON.stringify([person, ticket]));
+  vi.resetModules();
+  await boot();
+  await visit('/equipo/' + person.id);
+  await wrapper.get('.capacity-person button').trigger('click');
+  await flushPromises();
+  await wrapper.get('.availability-fields .secondary').trigger('click');
+  await wrapper.get('.availability-fields > .link').trigger('click');
+  await wrapper.get('dialog[open] form').trigger('submit');
+  await flushPromises();
+  await visit('/liderazgo');
+  const [select, owner] = wrapper.findAll('.assignment-fields select');
+  await select.setValue(ticket.id);
+  await owner.setValue(person.id);
+  expect(wrapper.get('.assignment-preview').text()).toContain('Sobrecarga');
+  await wrapper.get('.assignment-preview .primary').trigger('click');
+  await flushPromises();
+  stop();
+  vi.resetModules();
+  await boot();
+  await visit('/liderazgo');
+  expect(wrapper.get('.capacity-person').text()).toContain('Ausencia');
+  expect(wrapper.get('.capacity-gap').text()).toContain('Revisar permisos');
+  expect(records().find((x) => x.id === ticket.id)?.person).toBe(person.id);
+  expect(records().find((x) => x.id === person.id)?.availability?.absences).toHaveLength(1);
+});

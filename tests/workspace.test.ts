@@ -950,6 +950,15 @@ it.each([320, 375, 430, 640, 768, 900, 1024, 1440])(
       expect(css('.dashboard').gridTemplateColumns.match(/minmax/g)).toHaveLength(
         width <= 1120 ? 1 : 2
       );
+      await router.push('/liderazgo');
+      await flushPromises();
+      expect(css('.assignment-fields').gridTemplateColumns.startsWith('repeat(2')).toBe(
+        width > 800
+      );
+      expect(css('.capacity-person summary').gridTemplateColumns.match(/minmax/g)).toHaveLength(
+        width <= 430 ? 1 : width <= 800 ? 2 : 3
+      );
+      if (width <= 640) expect(css('.assignment-fields select').minHeight).toBe('44px');
       const tomorrow = day(1, store.now);
       const nextMonday = day(1 + ((8 - new Date(tomorrow + 'T12:00').getDay()) % 7), store.now);
       await router.push('/planificar?fecha=' + nextMonday);
@@ -1235,4 +1244,121 @@ it('conserva un bloque en curso al editar y libera su tiempo al terminar la tare
   await flushPromises();
   expect(wrapper.find('.plan-warning').exists()).toBe(false);
   expect(wrapper.get('.plan-next').text()).toContain('Pendiente de Ana');
+});
+
+it('edita horarios y ausencias desde Equipo, valida cruces y aísla el borrador', async () => {
+  store.now = new Date(2026, 11, 15, 8).getTime();
+  const person = entry('Persona', 'Ana');
+  items.value = [person];
+  await router.push('/equipo/' + person.id);
+  await flushPromises();
+  expect(wrapper.get('.capacity-panel').text()).toContain('Jornada de referencia');
+  await button('Editar disponibilidad').trigger('click');
+  await flushPromises();
+  await button('Personalizar disponibilidad').trigger('click');
+  await wrapper.get('.availability-fields input[type=time]').setValue('09:00');
+  await button('Añadir descanso').trigger('click');
+  await wrapper.get('[aria-label="Inicio del descanso 1"]').setValue('12:00');
+  await wrapper.get('[aria-label="Fin del descanso 1"]').setValue('13:00');
+  await button('Añadir ausencia').trigger('click');
+  await button('Añadir ausencia').trigger('click');
+  await submit();
+  expect(save).not.toHaveBeenCalled();
+  expect(wrapper.get('.availability-fields').text()).toContain('se superponen');
+  await button('Quitar ausencia').trigger('click');
+  await submit();
+  expect(store.index.get(person.id)?.availability?.schedule.start).toBe('09:00');
+  expect(wrapper.get('.capacity-days').text()).toContain('Ausencia');
+  expect(wrapper.get('.capacity-panel').text()).toContain('Jornada personalizada');
+  await button('Editar perfil').trigger('click');
+  await flushPromises();
+  await wrapper.get('[aria-label="Fin del descanso 1"]').setValue('14:00');
+  await button('Quitar ausencia').trigger('click');
+  expect(store.index.get(person.id)?.availability?.schedule.breaks[0].end).toBe('13:00');
+  expect(store.index.get(person.id)?.availability?.absences).toHaveLength(1);
+  await button('Restablecer horario').trigger('click');
+  await submit();
+  expect(store.index.get(person.id)?.availability).toBeUndefined();
+  expect(wrapper.get('.capacity-panel').text()).toContain('Jornada de referencia');
+});
+it('compara carga global, filtra tareas y solo reasigna con confirmación e historial', async () => {
+  store.now = new Date(2026, 11, 15, 8).getTime();
+  const project = entry('Proyecto', 'Aplicación');
+  const ana = entry('Persona', 'Ana');
+  const luis = entry('Persona', 'Luis');
+  const ticket = {
+    ...entry('Tarea', 'Diseño', store.today, project.id, ana.id),
+    priority: 'Baja',
+    estimate: 90,
+  };
+  const other = {
+    ...entry('Tarea', 'Otros proyectos', store.today, 'otro', luis.id),
+    estimate: 510,
+  };
+  items.value = [
+    project,
+    ana,
+    luis,
+    ticket,
+    other,
+    { ...entry('Tarea', 'Privada', store.today, project.id), excludeDaily: true },
+  ];
+  await router.push('/liderazgo?proyecto=' + project.id);
+  await flushPromises();
+  await wrapper.get('[aria-label="Periodo de capacidad"]').setValue('1');
+  expect(wrapper.findAll('.capacity-days > div')).toHaveLength(1);
+  const [taskSelect, owner] = wrapper.findAll('.assignment-fields select');
+  expect(taskSelect.text()).not.toContain('Otros proyectos');
+  expect(taskSelect.text()).not.toContain('Privada');
+  await taskSelect.setValue(ticket.id);
+  await owner.setValue(luis.id);
+  expect(wrapper.get('.assignment-preview').text()).toContain('Sobrecarga · 1 h');
+  expect(save).not.toHaveBeenCalled();
+  await wrapper.get('.assignment-preview .secondary').trigger('click');
+  expect(store.index.get(ticket.id)?.person).toBe(ana.id);
+  await taskSelect.setValue(ticket.id);
+  await owner.setValue(luis.id);
+  await button('Confirmar asignación').trigger('click');
+  await flushPromises();
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(store.index.get(ticket.id)).toMatchObject({
+    ...ticket,
+    person: luis.id,
+    updated: expect.any(Number),
+  });
+  expect(store.index.get(ticket.id)?.history?.[0].description).toContain('Responsable actualizado');
+  expect(wrapper.get('.capacity-metrics strong').text()).toBe('1');
+  expect(wrapper.get('.capacity-person').text()).toContain('Luis');
+  expect(wrapper.get('.capacity-gap').text()).toContain('Sin cubrir 1 h');
+  await wrapper.get('.capacity-person summary').trigger('click');
+  await wrapper.get('.capacity-gap .link').trigger('click');
+  await flushPromises();
+  expect((taskSelect.element as HTMLSelectElement).value).toBe(ticket.id);
+  expect(document.activeElement).toBe(owner.element);
+  expect(save).toHaveBeenCalledTimes(1);
+});
+it('revisa tareas sin responsable y evita confirmar una selección desactualizada', async () => {
+  store.now = new Date(2026, 11, 15, 8).getTime();
+  const person = entry('Persona', 'Ana');
+  const task = entry('Tarea', 'Revisar cuenta', store.today);
+  items.value = [person, task];
+  await router.push('/liderazgo');
+  await flushPromises();
+  const [select, owner] = wrapper.findAll('.assignment-fields select');
+  await select.setValue(task.id);
+  await owner.setValue(person.id);
+  expect(wrapper.get('.assignment-caution').text()).toContain('sin estimar');
+  items.value[1].updated++;
+  await nextTick();
+  expect(wrapper.find('.assignment-preview').exists()).toBe(false);
+  expect(wrapper.get('.assignment [role=alert]').text()).toContain('cambió');
+  await owner.setValue(person.id);
+  vi.mocked(save).mockRejectedValueOnce(new Error('fallo'));
+  await button('Confirmar asignación').trigger('click');
+  await flushPromises();
+  expect(store.index.get(task.id)?.person).toBe('');
+  expect(wrapper.find('.assignment-preview').exists()).toBe(true);
+  await button('Confirmar asignación').trigger('click');
+  await flushPromises();
+  expect(store.index.get(task.id)?.person).toBe(person.id);
 });

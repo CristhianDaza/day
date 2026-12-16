@@ -12,4 +12,4 @@ Organiza una rutina de seguimiento que combine entregas, crecimiento del equipo 
 
 ## Cómo leer la carga
 
-El número de tareas por persona sirve para iniciar una conversación sobre carga. Considera también la complejidad, las estimaciones y los bloqueos antes de reasignar trabajo.
+Consulta **Capacidad del equipo** para encontrar el primer vencimiento en riesgo y compara el efecto de una reasignación en **Distribuir tareas**. El número de tareas por persona sirve para iniciar una conversación sobre carga. Considera también la complejidad, las estimaciones y los bloqueos antes de reasignar trabajo.

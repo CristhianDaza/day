@@ -1,0 +1,225 @@
+.capacity-panel .panel-head h2 {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.capacity-panel .quick select {
+  width: auto;
+  max-width: 100%;
+}
+.capacity-metrics,
+.capacity-days,
+.capacity-person summary,
+.assignment-fields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.capacity-metrics div,
+.capacity-days div,
+.assignment-preview {
+  display: grid;
+  gap: 5px;
+  background: var(--field);
+  padding: 14px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.capacity-metrics div {
+  font-size: 13px;
+  color: var(--muted);
+}
+.capacity-metrics strong {
+  font-size: 21px;
+  color: var(--text);
+}
+.capacity-person {
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+.capacity-person summary {
+  cursor: pointer;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  padding: 14px 0 4px;
+  list-style: none;
+}
+.capacity-person summary::-webkit-details-marker {
+  display: none;
+}
+.capacity-name,
+.capacity-bar,
+.assignment-fields label,
+.assignment {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.capacity-name strong::before {
+  content: '›';
+  display: inline-block;
+  color: var(--accent);
+  margin-right: 8px;
+}
+.capacity-person[open] .capacity-name strong::before {
+  transform: rotate(90deg);
+}
+.capacity-badge {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-self: end;
+  padding: 6px 10px;
+  background: var(--mint);
+  color: var(--green);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.capacity-badge.uncertain {
+  background: var(--amber);
+  color: var(--yellow);
+}
+.capacity-badge.excess,
+.capacity-metrics .excess {
+  background: var(--rose);
+}
+.capacity-metrics .excess strong,
+.capacity-badge.excess {
+  color: var(--red);
+}
+.capacity-bar progress.over {
+  accent-color: var(--red);
+}
+.capacity-days {
+  margin: 12px 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr));
+  gap: 6px;
+}
+.capacity-days div {
+  font-size: 14px;
+  padding: 10px;
+}
+.capacity-person .late {
+  margin-top: 8px;
+}
+.assignment {
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.assignment h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.assignment h3 svg {
+  color: var(--accent);
+}
+.assignment-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.assignment-fields label {
+  font-weight: 550;
+  color: var(--muted);
+  font-size: 13px;
+}
+.assignment-fields select {
+  max-width: 100%;
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.assignment-preview {
+  gap: 10px;
+}
+.assignment-preview strong {
+  color: var(--text);
+}
+.assignment-caution {
+  color: var(--yellow);
+}
+.assignment-preview .quick {
+  justify-content: flex-end;
+}
+.availability-fields .goal-form input {
+  max-width: 100%;
+  min-width: 0;
+}
+@media (max-width: 800px) {
+  .capacity-person summary {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .capacity-bar {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .assignment-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .capacity-panel .quick {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .capacity-metrics {
+    gap: 6px;
+  }
+  .capacity-metrics div {
+    padding: 9px 6px;
+    font-size: 12px;
+  }
+  .capacity-panel :is(.link, button, select) {
+    min-height: 44px;
+  }
+  .capacity-panel select {
+    font-size: 16px;
+  }
+  .assignment-preview .quick button {
+    flex: 1 1 auto;
+    white-space: normal;
+  }
+  .capacity-days {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .availability-fields .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 430px) {
+  .capacity-person summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .capacity-badge {
+    justify-self: start;
+  }
+}
+
+.capacity-gap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.capacity-gap .gap-task {
+  display: grid;
+  flex: 1 1 150px;
+  justify-content: start;
+  gap: 3px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--red);
+  background: var(--field);
+}
+@media (max-width: 375px) {
+  .capacity-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .capacity-metrics div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 5px 12px;
+  }
+}

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import WorkHours from './WorkHours.vue';
+import { defaultSchedule, absenceError } from '../schedule';
 import HelpButton from '../help/HelpButton.vue';
 import { computed, ref } from 'vue';
 import { useDaily } from '../stores/daily';
@@ -10,6 +12,9 @@ const members = computed({
   set: (ids: string[]) => (item.value.members = ids),
 });
 const photoError = ref('');
+function resetHours() {
+  delete item.value.availability;
+}
 function addGoal() {
   item.value.growth = [
     ...(item.value.growth ?? []),
@@ -62,6 +67,51 @@ function addPhoto(e: Event) {
       /></label>
     </div>
     <label>Próximo seguimiento<input type="date" v-model="item.followUp" /></label>
+    <section class="growth-fields availability-fields">
+      <div class="view-line">
+        <h3>Disponibilidad</h3>
+        <HelpButton topic="capacidad" label="Ayuda sobre disponibilidad" />
+      </div>
+      <template v-if="item.availability">
+        <WorkHours v-model="item.availability.schedule" />
+        <h3>Ausencias</h3>
+        <small>Jornadas completas, incluidas las dos fechas.</small>
+        <div v-for="(absence, i) in item.availability.absences" :key="i" class="fields goal-form">
+          <div class="pair">
+            <label>Desde<input type="date" required v-model="absence.start" /></label>
+            <label
+              >Hasta<input type="date" required :min="absence.start" v-model="absence.end"
+            /></label>
+          </div>
+          <button type="button" class="danger" @click="item.availability.absences.splice(i, 1)">
+            Quitar ausencia
+          </button>
+        </div>
+        <button
+          type="button"
+          class="link"
+          @click="item.availability.absences.push({ start: store.today, end: store.today })"
+        >
+          Añadir ausencia
+        </button>
+        <small role="alert" v-if="absenceError(item.availability.absences)">{{
+          absenceError(item.availability.absences)
+        }}</small>
+        <button type="button" class="secondary" @click="resetHours">
+          Restablecer horario y quitar ausencias
+        </button>
+      </template>
+      <template v-else>
+        <small>Horario de referencia de lunes a viernes, de 08:00 a 17:00, sin descansos.</small>
+        <button
+          type="button"
+          class="secondary"
+          @click="item.availability = { schedule: defaultSchedule(), absences: [] }"
+        >
+          Personalizar disponibilidad
+        </button>
+      </template>
+    </section>
     <details class="extra">
       <summary>Desarrollo y notas privadas</summary>
       <HelpButton inline topic="persona" label="Cómo definir objetivos y revisiones" />

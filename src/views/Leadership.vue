@@ -5,6 +5,7 @@ import { Users, TriangleAlert, Layers, Flag, Plus } from 'lucide-vue-next';
 import { teamTasks, workload, durationText } from '../productivity';
 import { useDaily } from '../stores/daily';
 import { entry, pending, byDate } from '../model';
+import CapacityPanel from '../components/CapacityPanel.vue';
 import RecordList from '../components/RecordList.vue';
 const store = useDaily();
 const project = useProjectScope();
@@ -54,6 +55,7 @@ const reviews = computed(() =>
       >
     </div>
   </div>
+  <CapacityPanel :people="people" :project="project" />
   <article class="panel feature-panel">
     <h2><Users />Carga por persona</h2>
     <p>

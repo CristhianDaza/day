@@ -20,6 +20,7 @@ import SprintFields from './SprintFields.vue';
 import TemplateFields from './TemplateFields.vue';
 import TaskFields from './TaskFields.vue';
 import MeetingFields from './MeetingFields.vue';
+import { copySchedule } from '../schedule';
 import ProfileFields from './ProfileFields.vue';
 import { agreementTask, duplicateTask } from '../workflow';
 import type { Step } from '../model';
@@ -112,6 +113,11 @@ watch(
     draft.value = item
       ? { ...item }
       : entry(kind, '', scheduled(kind) ? store.today : '', project, value.person);
+    if (item?.availability)
+      draft.value.availability = {
+        schedule: copySchedule(item.availability.schedule),
+        absences: item.availability.absences.map((range) => ({ ...range })),
+      };
     if (item?.growth) draft.value.growth = item.growth.map((x) => ({ ...x }));
     if (item?.sprint) draft.value.sprint = { ...item.sprint, tasks: [...item.sprint.tasks] };
     if (item?.decision) draft.value.decision = { ...item.decision };

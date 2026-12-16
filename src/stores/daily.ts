@@ -2,6 +2,7 @@ import { computed, ref, onScopeDispose } from 'vue';
 import { defineStore } from 'pinia';
 import { VersionConflict } from '../services/sync';
 import { decision, versioned, readDraft } from '../notes';
+import { availabilityError } from '../schedule';
 import { teamTasks } from '../productivity';
 import { repeatMeetings } from '../planning';
 import {
@@ -140,6 +141,13 @@ export const useDaily = defineStore('daily', () => {
       failure.value =
         'Desvincula los registros relacionados antes de eliminar. También puedes archivar.';
       return false;
+    }
+    if (x.kind === 'Persona' && x.availability && !remove && active(x)) {
+      const problem = availabilityError(x.availability);
+      if (problem) {
+        failure.value = problem;
+        return false;
+      }
     }
     if (x.kind === 'Tarea' && !remove && !x.archived && !x.deletedAt) {
       const problem = validateTask(x, index.value);

@@ -98,11 +98,11 @@ export const metadata: Record<string, Meta> = {
   ),
   equipo: topic(
     'persona equipo miembro rol tecnologias foto desarrollo fortalezas seguimiento perfil',
-    'persona uno-a-uno liderazgo editor'
+    'persona capacidad uno-a-uno liderazgo editor'
   ),
   persona: topic(
     'perfil integrante historial objetivos privados progreso crecimiento',
-    'equipo uno-a-uno acuerdos',
+    'equipo capacidad uno-a-uno acuerdos',
     '/equipo'
   ),
   reuniones: topic(
@@ -114,9 +114,14 @@ export const metadata: Record<string, Meta> = {
     'reuniones uno-a-uno planificacion',
     '/reuniones'
   ),
+  capacidad: topic(
+    'capacidad disponibilidad individual ausencias jornada horarios sobrecarga reasignar distribuir tareas responsable equipo',
+    'liderazgo persona equipo planificacion',
+    '/liderazgo'
+  ),
   liderazgo: topic(
     'carga equipo responsable revision seguimiento',
-    'riesgos persona lider sprints'
+    'capacidad riesgos persona lider sprints'
   ),
   riesgos: topic(
     'riesgo deuda tecnica impacto mitigacion',

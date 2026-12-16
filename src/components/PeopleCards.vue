@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { Star, MessagesSquare } from 'lucide-vue-next';
 import { pending, isBlocked, type Entry } from '../model';
 import { useDaily } from '../stores/daily';
+import { absenceOn } from '../schedule';
 import { fromTemplate } from '../workflow';
 const store = useDaily();
 const props = defineProps<{ rows: Entry[] }>();
@@ -18,6 +19,7 @@ const cards = computed(() => {
     const list = tasks.get(person.id) ?? [];
     return {
       person,
+      absence: absenceOn(person.availability, store.today),
       count: list.length,
       blocked: list.filter((x) => isBlocked(x, store.index)).length,
     };
@@ -26,7 +28,11 @@ const cards = computed(() => {
 </script>
 <template>
   <div class="projects">
-    <article v-for="{ person, count, blocked } in cards" :key="person.id" class="person-card panel">
+    <article
+      v-for="{ person, count, blocked, absence } in cards"
+      :key="person.id"
+      class="person-card panel"
+    >
       <RouterLink :to="'/equipo/' + person.id">
         <img v-if="person.photo" class="avatar" :src="person.photo" alt="" /><span
           v-else
@@ -46,6 +52,9 @@ const cards = computed(() => {
           <small>{{ count }} pendientes</small
           ><small v-if="blocked" class="late">{{ blocked }} con bloqueo</small>
         </div>
+        <small v-if="absence" class="late"
+          >Ausente hasta el {{ absence.end.split('-').reverse().join('/') }}</small
+        >
         <small v-if="person.followUp" :class="{ late: person.followUp <= store.today }"
           >Seguimiento · {{ person.followUp.split('-').reverse().join('/') }}</small
         >

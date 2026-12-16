@@ -88,6 +88,7 @@ export type Entry = ReturnType<typeof entry> & {
   blueprint?: 'Tarea' | 'Reunión' | 'Nota';
   logs?: WorkLog[];
   growth?: Goal[];
+  availability?: import('./schedule.ts').Availability;
   tracking?: 'Riesgo' | 'Deuda técnica' | '';
   mitigation?: string;
   sprint?: Sprint;
