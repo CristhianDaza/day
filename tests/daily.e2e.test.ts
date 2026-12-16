@@ -795,3 +795,39 @@ it('guarda una búsqueda, la reabre desde la paleta, la modifica y la elimina si
   expect(wrapper.find('.saved-view').exists()).toBe(false);
   expect(records()).toEqual(before);
 });
+
+it('crea una reunión desde la paleta, sin idea intermedia, y la conserva al reabrir', async () => {
+  const { useDaily } = await import('../src/stores/daily');
+  const store = useDaily(pinia);
+  const before = store.items.map((x) => x.id);
+  const stored = records();
+  await wrapper.get('.palette-toggle').trigger('click');
+  await flushPromises();
+  await wrapper.get('.palette input').setValue('captura inteligente');
+  await wrapper.get('.palette input').trigger('keydown', { key: 'Enter' });
+  await flushPromises();
+  await wrapper
+    .get('.quick-sheet textarea')
+    .setValue('Reunión: Definir alcance mañana 16:15 con @Laura #Portal');
+  await wrapper.get('.capture-phrase').trigger('submit');
+  expect(records()).toEqual(stored);
+  expect(store.items.map((x) => x.id)).toEqual(before);
+  await wrapper.get('.capture-preview').trigger('submit');
+  await flushPromises();
+  expect(records()).toHaveLength(before.length + 1);
+  const result = records().find((x) => x.title === 'Definir alcance')!;
+  expect(records().filter((x) => !before.includes(x.id))).toEqual([result]);
+  expect(result).toMatchObject({
+    kind: 'Reunión',
+    time: '16:15',
+    person: records().find((x) => x.title === 'Laura Gómez')!.id,
+    project: records().find((x) => x.title === 'Portal de clientes')!.id,
+  });
+  expect(result.reminder).toBeUndefined();
+  stop();
+  vi.resetModules();
+  await boot();
+  await visit('/reuniones');
+  expect(wrapper.get('.records').text()).toContain('Definir alcance');
+  expect(records().find((x) => x.id === result.id)).toEqual(result);
+});

@@ -8,6 +8,12 @@ Anota una idea antes de decidir si merece una tarea o una nota. Las ideas más r
 2. Escribe hasta 150 caracteres, por ejemplo «Confirmar el diseño del menú», y envía la idea.
 3. Abre su título en Bandeja para añadir detalles, un proyecto o una persona.
 
+## Captura inteligente
+
+Para crear una tarea o reunión directamente, elige **Captura inteligente**. Prueba «Revisar arquitectura mañana a las 10 con @Laura #Portal prioridad alta». Pulsa **Vista previa** para corregir los campos y confirma la creación. La hora funciona como recordatorio de la tarea o como inicio de la reunión.
+
+Puedes cambiar entre **Idea** y **Captura inteligente** antes de guardar y conservar la frase. La guía de captura inteligente explica los formatos y cómo resolver nombres repetidos.
+
 ## Organizar después
 
 - **Convertir en tarea** abre el formulario con la fecha de hoy. Ajusta prioridad y vencimiento. La idea sale de la Bandeja al guardar la tarea.

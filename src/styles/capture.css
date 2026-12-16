@@ -1,0 +1,98 @@
+.capture-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+.capture-area .capture {
+  margin-bottom: 0;
+}
+.capture-area .capture-switch {
+  display: grid;
+  grid-template-columns: minmax(74px, 1fr) minmax(0, 1.8fr);
+  width: min(100%, 380px);
+}
+.capture-switch button {
+  padding-inline: 6px;
+  min-height: 44px;
+  text-align: center;
+}
+.capture-area .capture-preview .capture-switch {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.capture-phrase,
+.capture-preview,
+.capture-preview fieldset {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.capture-phrase textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+.capture-phrase > button {
+  justify-self: end;
+}
+.capture-area .primary {
+  min-height: 44px;
+}
+.capture-original {
+  padding: 12px 16px 4px;
+  background: var(--tint);
+  border-radius: 12px;
+}
+.capture-original h3 {
+  color: var(--accent);
+}
+.capture-original p {
+  margin-top: 5px;
+  color: var(--text);
+  font-size: 14px;
+}
+.capture-original button {
+  min-height: 44px;
+}
+.capture-hint {
+  background: var(--amber);
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.capture-hint,
+.capture-hint p {
+  color: var(--yellow);
+}
+.capture-fields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.capture-preview :is(input, select) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+}
+.capture-preview .actions {
+  padding-top: 10px;
+}
+@media (min-width: 1121px) {
+  .feature-panel .capture-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .capture-area :is(input, select, textarea) {
+    font-size: 16px;
+  }
+}
+@media (max-width: 480px) {
+  .capture-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .capture-area .primary:not(.capture button) {
+    width: 100%;
+  }
+  .capture-area .capture-switch {
+    width: 100%;
+  }
+}

@@ -36,5 +36,5 @@ Abre **Recientes en esta pestaña** para repetir una consulta. Usa la X para qui
 
 1. Pulsa **Ctrl + K** o **⌘ + K**. También puedes usar el botón de comandos junto al buscador o la lupa del menú del celular.
 2. Sin texto verás **Búsqueda avanzada**, hasta cuatro búsquedas guardadas, tres recientes, acciones y páginas. Escribe el nombre de una búsqueda guardada para encontrarla aunque no aparezca al inicio.
-3. Escribe una acción como «crear tarea», una página o parte de un registro. La paleta ofrece hasta seis registros. Elige **Ver resultados de búsqueda** para consultar la lista completa y aplicar filtros.
+3. Escribe una acción como «crear tarea» o «captura inteligente», una página o parte de un registro. La paleta ofrece hasta seis registros. Elige **Ver resultados de búsqueda** para consultar la lista completa y aplicar filtros.
 4. Toca una opción o usa las flechas arriba y abajo y pulsa **Enter**. **Esc** cierra la paleta.

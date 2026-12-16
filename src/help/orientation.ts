@@ -31,7 +31,7 @@ export const steps = [
     path: '/bandeja',
     target: 'inbox',
     title: 'Captura una idea',
-    body: 'Escribe una frase y pulsa Guardar. Cuando tengas tiempo, conviértela en una tarea o pásala a Notas. Alt + I abre la captura rápida.',
+    body: 'Escribe una idea y pulsa Guardar. Para crear una tarea o reunión desde una frase, elige Captura inteligente y revisa la vista previa. Alt + I abre la captura rápida.',
   },
   {
     path: '/calendario',

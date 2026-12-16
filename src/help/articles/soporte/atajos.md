@@ -6,6 +6,7 @@ Usa estos atajos desde el espacio de trabajo. Mientras hay un diálogo abierto l
 
 - **Ctrl + K** o **⌘ + K** abre la paleta de comandos. Usa las flechas para elegir, **Enter** para ejecutar y **Esc** para salir. Escribe directamente en el buscador superior para filtrar registros.
 - **Alt + I** abre la captura rápida de ideas.
+- **Alt + Shift + I** abre Captura inteligente. Escribe una frase y pulsa **Enter** para revisar los campos antes de crear la tarea o reunión.
 - **Alt + T** crea una tarea.
 - **Alt + M** crea una reunión.
 - **Alt + N** crea una nota.

@@ -1,21 +1,15 @@
 <script setup lang="ts">
+import HelpButton from '../help/HelpButton.vue';
+import CaptureForm from '../components/CaptureForm.vue';
 import { ref, computed } from 'vue';
-import { Inbox, ArrowUp, Check, NotebookPen } from 'lucide-vue-next';
+import { Inbox, Check, NotebookPen } from 'lucide-vue-next';
 import { useDaily } from '../stores/daily';
-import { entry, changeKind, type Entry } from '../model';
+import { changeKind, type Entry } from '../model';
 const store = useDaily(),
-  text = ref(''),
-  saving = ref(false);
+  text = ref('');
 const ideas = computed(() =>
   store.current.filter((x) => x.inbox).sort((a, b) => b.updated - a.updated)
 );
-async function capture() {
-  if (saving.value || !text.value.trim()) return;
-  saving.value = true;
-  if (await store.persist({ ...entry('Nota', text.value.trim()), inbox: true }, 'Idea guardada'))
-    text.value = '';
-  saving.value = false;
-}
 function convert(x: Entry) {
   store.edit({ ...changeKind(x, 'Tarea', store.today), inbox: false });
 }
@@ -28,18 +22,11 @@ function convert(x: Entry) {
     <small>Alt + I · Captura rápida</small>
   </div>
   <article class="panel feature-panel">
-    <h2><Inbox />Captura una idea</h2>
-    <form data-walk="inbox" class="capture" @submit.prevent="capture">
-      <input
-        v-model="text"
-        placeholder="Algo para revisar después…"
-        aria-label="Nueva idea"
-        maxlength="150"
-        required
-        :disabled="saving"
-      /><button class="primary" :disabled="saving || !text.trim()"><ArrowUp />Guardar</button>
-    </form>
-    <p>Convierte cada idea en tarea o guárdala en Notas cuando decidas qué hacer con ella.</p>
+    <div class="panel-head">
+      <h2><Inbox />Captura rápida</h2>
+      <HelpButton label="Ayuda de captura inteligente" topic="captura" />
+    </div>
+    <CaptureForm v-model="text" />
   </article>
   <article class="panel">
     <div v-for="x in ideas" :key="x.id" class="feature-row">

@@ -50,7 +50,12 @@ export const metadata: Record<string, Meta> = {
   ),
   bandeja: topic(
     'captura rapida idea inbox convertir en tarea pasar a notas',
-    'tareas notas atajos'
+    'captura tareas notas atajos'
+  ),
+  captura: topic(
+    'captura inteligente idioma natural frase fecha mañana prioridad menciones persona proyecto vista previa tarea reunión',
+    'bandeja planificacion repetir reuniones atajos',
+    '/bandeja'
   ),
   proximos: topic('futuro proximos dias mañana pendientes', 'calendario planificacion reuniones'),
   favoritos: topic(

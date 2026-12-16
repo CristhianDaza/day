@@ -78,6 +78,7 @@ function apply() {
         <p>Crear reunión <kbd>Alt M</kbd></p>
         <p>Crear nota <kbd>Alt N</kbd></p>
         <p>Captura rápida <kbd>Alt I</kbd></p>
+        <p>Captura inteligente <kbd>Alt Shift I</kbd></p>
         <p>Guardar registro <kbd>Ctrl Enter</kbd></p>
       </div>
     </div>

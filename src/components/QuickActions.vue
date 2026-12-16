@@ -1,47 +1,39 @@
 <script setup lang="ts">
+import CaptureForm from './CaptureForm.vue';
 import HelpButton from '../help/HelpButton.vue';
 import { ref, nextTick } from 'vue';
-import { Plus, Inbox, X, ArrowUp, Files } from 'lucide-vue-next';
+import { Plus, Inbox, X, Files } from 'lucide-vue-next';
 import { useNavigation } from '../stores/navigation';
-import { useDaily } from '../stores/daily';
 import { sectionFor, dockLink } from '../navigation';
-import { entry, kinds, type Kind } from '../model';
+import { kinds, type Kind } from '../model';
 const emit = defineEmits<{ create: [kind: Kind] }>();
-const store = useDaily();
 const navigation = useNavigation();
 const visible = ref(false);
-const sheet = ref<HTMLDialogElement>(),
-  field = ref<HTMLInputElement>();
-const text = ref(''),
-  saving = ref(false),
-  error = ref('');
-async function show() {
-  error.value = '';
+const sheet = ref<HTMLDialogElement>();
+const form = ref<InstanceType<typeof CaptureForm>>();
+const text = ref('');
+const smart = ref(false);
+
+async function show(intelligent = false) {
+  smart.value = intelligent;
   visible.value = true;
   await nextTick();
   sheet.value?.showModal();
   await nextTick();
-  field.value?.focus();
+  form.value?.focus();
 }
 defineExpose({ show });
-async function capture() {
-  if (saving.value || !text.value.trim()) return;
-  saving.value = true;
-  const saved = await store.persist(
-    { ...entry('Nota', text.value.trim()), inbox: true },
-    'Idea guardada en la bandeja'
-  );
-  saving.value = false;
-  if (saved) {
-    text.value = '';
-    sheet.value?.close();
-  } else error.value = store.failure;
-}
 </script>
 <template>
   <nav class="dock" aria-label="Accesos móviles">
     <template v-for="(link, i) in navigation.settings.dock.map(dockLink)" :key="link.path">
-      <button v-if="i === 2" class="fab" data-walk="new" aria-label="Creación rápida" @click="show">
+      <button
+        v-if="i === 2"
+        class="fab"
+        data-walk="new"
+        aria-label="Creación rápida"
+        @click="show()"
+      >
         <Plus />
       </button>
       <RouterLink :to="link.path" :aria-label="link.label" :title="link.label"
@@ -55,36 +47,23 @@ async function capture() {
     ref="sheet"
     class="editor quick-sheet"
     aria-label="Creación rápida"
-    @click.self="sheet?.close()"
+    @click.self="!form?.busy && sheet?.close()"
+    @cancel="form?.busy && $event.preventDefault()"
   >
     <div class="dialog-body">
       <div class="panel-head">
-        <h2><Inbox />Capturar idea</h2>
-        <HelpButton label="Ayuda de captura rápida" topic="bandeja" /><button
+        <h2><Inbox />Captura rápida</h2>
+        <HelpButton label="Ayuda de captura rápida" :topic="smart ? 'captura' : 'bandeja'" /><button
           aria-label="Cerrar captura"
+          :disabled="form?.busy"
           class="icon"
           @click="sheet?.close()"
         >
           <X />
         </button>
       </div>
-      <form class="capture" @submit.prevent="capture">
-        <input
-          ref="field"
-          placeholder="¿Qué quieres recordar?"
-          aria-label="Idea rápida"
-          required
-          v-model="text"
-          maxlength="150"
-          :disabled="saving"
-        />
-        <button class="primary" aria-label="Enviar a la bandeja" :disabled="saving || !text.trim()">
-          <ArrowUp />
-        </button>
-      </form>
-      <small>Se guarda en la bandeja para organizarla después.</small>
-      <p v-if="error" role="alert">{{ error }}</p>
-      <div class="quick-grid">
+      <CaptureForm sheet ref="form" v-model="text" v-model:smart="smart" @saved="sheet?.close()" />
+      <div class="quick-grid" v-if="!smart && !form?.busy">
         <button
           v-for="kind in kinds"
           :key="kind"

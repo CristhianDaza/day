@@ -1089,6 +1089,19 @@ it.each([320, 375, 430, 640, 768, 900, 1024, 1440])(
       if (width <= 640) expect(css('.entry-panel').width).toBe('100%');
       await wrapper.get('.entry-panel [aria-label="Cerrar"]').trigger('click');
       expect(store.editor).toBeNull();
+      await wrapper.get('.dock .fab').trigger('click');
+      await flushPromises();
+      await wrapper.get('.quick-sheet .capture-switch button:last-child').trigger('click');
+      expect(css('.capture-switch button').minHeight).toBe('44px');
+      await wrapper.get('.capture-phrase textarea').setValue('Revisar mañana 15:30');
+      await wrapper.get('.capture-phrase').trigger('submit');
+      expect(
+        css('.capture-fields').gridTemplateColumns.startsWith(width <= 480 ? 'minmax' : 'repeat(2')
+      ).toBe(true);
+      expect(css('.capture-preview select').minHeight).toBe('44px');
+      if (width <= 900) expect(css('.capture-preview input').fontSize).toBe('16px');
+      await wrapper.get('[aria-label="Cerrar captura"]').trigger('click');
+      expect(save).not.toHaveBeenCalled();
     } finally {
       sheet.remove();
     }
@@ -2295,4 +2308,109 @@ it('confirma filtros sin texto, alterna la fecha de edición y descarta un vínc
   await flushPromises();
   expect(router.currentRoute.value.query).toEqual({});
   expect(wrapper.find('.search-page [role=alert]').exists()).toBe(false);
+});
+
+it('prepara una tarea desde el celular, permite corregir todos los campos y solo guarda al confirmar', async () => {
+  await wrapper.get('.dock .fab').trigger('click');
+  await flushPromises();
+  const phrase = 'Revisar arquitectura mañana a las 10 con @Laura #Portal prioridad alta';
+  await wrapper.get('[aria-label="Idea rápida"]').setValue(phrase);
+  await wrapper.get('.quick-sheet .capture-switch button:last-child').trigger('click');
+  await flushPromises();
+  const input = wrapper.get('.quick-sheet textarea');
+  expect(document.activeElement).toBe(input.element);
+  expect((input.element as HTMLTextAreaElement).value).toBe(phrase);
+  await input.trigger('keydown', { key: 'Enter' });
+  await flushPromises();
+  const field = (name: string) => wrapper.get('[aria-label="' + name + ' de captura"]');
+  const value = (name: string) => (field(name).element as HTMLInputElement).value;
+  expect(value('Título')).toBe('Revisar arquitectura');
+  expect(value('Fecha')).toBe(day(1));
+  expect(value('Hora')).toBe('10:00');
+  expect(value('Prioridad')).toBe('Alta');
+  expect(store.index.get(value('Persona'))?.title).toBe('Laura Gómez');
+  expect(store.index.get(value('Proyecto'))?.title).toBe('Portal de clientes');
+  const person = store.people.find((p) => p.title === 'Andrés Ruiz')!;
+  const project = store.projects.find((p) => p.title === 'Plataforma de pagos')!;
+  await field('Título').setValue('Revisar cambios');
+  await field('Fecha').setValue(day(2));
+  await field('Hora').setValue('17:05');
+  await field('Prioridad').setValue('Baja');
+  await field('Persona').setValue(person.id);
+  await field('Proyecto').setValue(project.id);
+  expect(save).not.toHaveBeenCalled();
+  await wrapper.get('.capture-preview').trigger('submit');
+  await flushPromises();
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(items.value[0]).toMatchObject({
+    kind: 'Tarea',
+    title: 'Revisar cambios',
+    date: day(2),
+    time: '',
+    reminder: day(2) + 'T17:05',
+    priority: 'Baja',
+    project: project.id,
+    person: person.id,
+  });
+  expect(wrapper.find('.quick-sheet[open]').exists()).toBe(false);
+});
+it('revisa cruces, exige hora para reuniones y mantiene la frase al regresar o guardar como idea', async () => {
+  await router.push('/bandeja');
+  await flushPromises();
+  const phrase = 'Reunión: Revisar métricas hoy a las 9';
+  await wrapper.get('.capture-switch button:last-child').trigger('click');
+  await wrapper.get('.capture-phrase textarea').setValue(phrase);
+  await wrapper.get('.capture-phrase').trigger('submit');
+  expect(wrapper.get('.capture-preview').text()).toContain('Daily del equipo');
+  expect(wrapper.find('[aria-label="Prioridad de captura"]').exists()).toBe(false);
+  await wrapper.get('[aria-label="Hora de captura"]').setValue('');
+  expect(wrapper.get('.capture-preview .primary').attributes('disabled')).toBeDefined();
+  await wrapper.get('.capture-preview').trigger('submit');
+  expect(save).not.toHaveBeenCalled();
+  await wrapper.get('.capture-preview .capture-switch button').trigger('click');
+  expect(wrapper.find('[aria-label="Prioridad de captura"]').exists()).toBe(true);
+  await wrapper.get('.capture-original button').trigger('click');
+  await wrapper.get('.capture-switch button').trigger('click');
+  expect((wrapper.get('[aria-label="Nueva idea"]').element as HTMLInputElement).value).toBe(phrase);
+  await wrapper.get('.capture').trigger('submit');
+  await flushPromises();
+  expect(items.value[0]).toMatchObject({ kind: 'Nota', title: phrase, inbox: true });
+});
+it('abre la captura inteligente con el atajo y permite reintentar sin perder la edición ni duplicar', async () => {
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'I', altKey: true, shiftKey: true }));
+  await flushPromises();
+  await wrapper.get('.capture-phrase textarea').setValue('Revisar 31/02/2027 con @Nadie');
+  await wrapper.get('.capture-phrase').trigger('submit');
+  expect(wrapper.get('.capture-hint').text()).toContain('coincidencias');
+  expect(wrapper.get('.capture-preview .primary').attributes('disabled')).toBeDefined();
+  await wrapper.get('[aria-label="Título de captura"]').setValue('Revisar');
+  await wrapper.get('[aria-label="Fecha de captura"]').setValue(day(3));
+  vi.mocked(save).mockRejectedValueOnce(new Error('fallo'));
+  await wrapper.get('.capture-preview').trigger('submit');
+  await flushPromises();
+  expect(wrapper.get('.quick-sheet [role=alert]').text()).toContain('No se pudo guardar');
+  expect((wrapper.get('[aria-label="Título de captura"]').element as HTMLInputElement).value).toBe(
+    'Revisar'
+  );
+  const form = wrapper.get('.capture-preview');
+  await Promise.all([form.trigger('submit'), form.trigger('submit')]);
+  await flushPromises();
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(items.value.filter((x) => x.title === 'Revisar')).toHaveLength(1);
+});
+it('bloquea la captura si el proyecto se archiva durante la revisión', async () => {
+  await router.push('/bandeja');
+  await flushPromises();
+  await wrapper.get('.capture-switch button:last-child').trigger('click');
+  await wrapper.get('.capture-phrase textarea').setValue('Preparar propuesta #Portal');
+  await wrapper.get('.capture-phrase').trigger('submit');
+  store.projects.find((p) => p.title === 'Portal de clientes')!.archived = true;
+  await flushPromises();
+  expect(wrapper.get('.capture-preview [role=alert]').text()).toContain('no está disponible');
+  await wrapper.get('.capture-preview').trigger('submit');
+  expect(save).not.toHaveBeenCalled();
+  await wrapper.get('[aria-label="Proyecto de captura"]').setValue('');
+  await wrapper.get('.capture-preview').trigger('submit');
+  await flushPromises();
+  expect(items.value[0]).toMatchObject({ title: 'Preparar propuesta', project: '' });
 });

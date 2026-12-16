@@ -176,7 +176,7 @@ function shortcut(e: KeyboardEvent) {
   if (document.querySelector('dialog[open]') || e.defaultPrevented) return;
   if (e.altKey && !e.ctrlKey && !e.metaKey && !e.repeat && e.key.toLowerCase() === 'i') {
     e.preventDefault();
-    quick.value?.show();
+    quick.value?.show(e.shiftKey);
     return;
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -468,7 +468,7 @@ async function signOut() {
       </div>
     </main>
     <Tour v-if="tour.origin" />
-    <CommandPalette ref="palette" @create="add" @capture="quick?.show()" />
+    <CommandPalette ref="palette" @create="add" @capture="quick?.show($event)" />
     <QuickActions ref="quick" @create="add" />
     <EntryEditor v-if="store.editor" />
     <div v-if="store.notice" class="toast" role="status"><Check />{{ store.notice }}</div>

@@ -8,6 +8,7 @@ import {
   Bookmark,
   History,
   SlidersHorizontal,
+  Sparkles,
   ArrowRight,
   Plus,
   Search,
@@ -19,7 +20,7 @@ import { kinds, normalize, search, type Kind } from '../model';
 import { sectionFor, sections } from '../navigation';
 import { useDaily } from '../stores/daily';
 
-const emit = defineEmits<{ create: [kind: Kind]; capture: [] }>();
+const emit = defineEmits<{ create: [kind: Kind]; capture: [smart: boolean] }>();
 const searches = useSearches();
 const router = useRouter(),
   store = useDaily();
@@ -40,7 +41,13 @@ const actions: Command[] = [
     icon: SlidersHorizontal,
     run: () => runSearch({}),
   },
-  { label: 'Capturar idea', type: 'Bandeja', icon: Inbox, run: () => emit('capture') },
+  { label: 'Capturar idea', type: 'Bandeja', icon: Inbox, run: () => emit('capture', false) },
+  {
+    label: 'Captura inteligente',
+    type: 'Acción',
+    icon: Sparkles,
+    run: () => emit('capture', true),
+  },
   ...kinds.map((kind) => ({
     label: 'Crear ' + kind.toLowerCase(),
     type: 'Acción',

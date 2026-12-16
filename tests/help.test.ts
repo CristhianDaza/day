@@ -91,6 +91,8 @@ it.each([
   ['CONFIGURACIÓN', 'preferencias'],
   ['modo esencial', 'preferencias'],
   ['búsqueda avanzada', 'buscar'],
+  ['captura inteligente', 'captura'],
+  ['captura rápida', 'bandeja'],
   ['historial de búsquedas', 'buscar'],
   ['búsquedas guardadas', 'buscar'],
   ['ordenar accesos rápidos', 'favoritos'],
