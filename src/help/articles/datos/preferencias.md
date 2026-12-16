@@ -43,4 +43,4 @@ La campana de **Notificaciones** permite revisar alertas y actividad sin concede
 2. Configura un recordatorio en una tarea pendiente o inicia un temporizador. Mantén Daily abierta. El sistema puede retrasar los avisos si suspende la aplicación. Las notificaciones del sistema para recordatorios solo se intentan durante la primera hora después de vencer o al terminar un aplazamiento.
 3. Para dejar de recibirlos, pulsa **Desactivar notificaciones**. Si denegaste el permiso, revisa los permisos del sitio en tu navegador.
 
-En esta misma pantalla encontrarás instalación, acceso sin conexión, respaldos JSON y atajos. Si aparece un aviso de almacenamiento, comprueba si el navegador permite guardar datos del sitio.
+En **Respaldos JSON** puedes descargar una copia integral, solo registros o solo ajustes e historial local. En otro navegador, revisa la vista previa y selecciona las secciones que quieras recuperar. También encontrarás instalación, acceso sin conexión y atajos. Si aparece un aviso de almacenamiento, comprueba si el navegador permite guardar datos del sitio.

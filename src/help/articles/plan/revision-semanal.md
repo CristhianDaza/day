@@ -27,4 +27,4 @@ En Gestión, abre Revisión semanal. Puedes retomar el cierre anterior o prepara
 
 ## Retoma el recorrido
 
-Los pasos y las prioridades se guardan al elegirlos en este navegador para tu cuenta. Puedes alternar entre ambas semanas. El progreso y las selecciones quedan fuera del respaldo JSON. Los cambios guardados en las tareas siguen el flujo habitual de sincronización.
+Los pasos y las prioridades se guardan al elegirlos en este navegador para tu cuenta. Puedes alternar entre ambas semanas. Los respaldos integrales y de ajustes incluyen el progreso vigente, las selecciones y los cierres guardados. Los cambios guardados en las tareas siguen el flujo habitual de sincronización.

@@ -106,6 +106,8 @@ it.each([
   ['cumplimiento prioridades', 'tendencias'],
   ['cronómetro', 'enfoque'],
   ['backup', 'respaldos'],
+  ['restaurar ajustes', 'respaldos'],
+  ['cambiar dispositivo', 'respaldos'],
   ['ADR', 'decisiones'],
   ['pull request', 'github'],
   ['1:1', 'uno-a-uno'],

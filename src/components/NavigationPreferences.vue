@@ -2,14 +2,15 @@
 import { Plus } from 'lucide-vue-next';
 import { useNavigation } from '../stores/navigation';
 import { defaultDock, dockLink, sections } from '../navigation';
+import { storeToRefs } from 'pinia';
 const navigation = useNavigation();
-const settings = navigation.settings;
+const { settings } = storeToRefs(navigation);
 function change(index: number, value: string) {
-  const dock = [...settings.dock];
+  const dock = [...settings.value.dock];
   const previous = dock.indexOf(value);
   if (previous !== -1) dock[previous] = dock[index];
   dock[index] = value;
-  settings.dock = dock;
+  settings.value.dock = dock;
 }
 </script>
 <template>

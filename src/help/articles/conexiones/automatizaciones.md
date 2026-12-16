@@ -30,4 +30,4 @@ Daily revisa las reglas al abrir el espacio y cada 30 segundos mientras está ab
 
 **Pausar** detiene las acciones futuras. Editar y guardar vuelve a dejar la regla en pausa. Eliminarla también borra su historial local. Las tareas y los cambios aplicados se conservan.
 
-Las reglas y su historial se guardan por cuenta en este navegador y quedan fuera del respaldo JSON. Las tareas usan el guardado habitual de Daily. Para evitar rutinas duplicadas, configura la misma automatización en un solo dispositivo.
+Las reglas y su historial se guardan por cuenta en este navegador y se incluyen en la copia integral y la de ajustes. Las reglas que añadas o reemplaces al restaurar quedarán en pausa hasta que decidas activarlas. Las tareas usan el guardado habitual de Daily. Para evitar rutinas duplicadas, configura la misma automatización en un solo dispositivo.

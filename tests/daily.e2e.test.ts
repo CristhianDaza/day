@@ -576,3 +576,158 @@ it('conserva el historial local al reabrir y sigue prioridades aunque expire el 
   await wrapper.get('.trend-chart select').setValue('fulfillment');
   expect(wrapper.get('.trend-bars').text()).toContain('100 %');
 });
+
+async function reviewBackup(text: string) {
+  const file = new File([text], 'daily.json', { type: 'application/json' });
+  Object.defineProperty(file, 'text', { value: async () => text });
+  const input = wrapper.get('.backup input[type=file]');
+  Object.defineProperty(input.element, 'files', { value: [file], configurable: true });
+  await input.trigger('change');
+  await flushPromises();
+}
+const confirmBackup = () => wrapper.findAll('.backup input[type=checkbox]').at(-1)!.setValue(true);
+it('restaura ajustes de una copia integral sin tocar registros y refleja los cambios al instante y tras reabrir', async () => {
+  const { defaultAppearance } = await import('../src/appearance');
+  const { defaultNavigation, defaultNoticeData } = await import('../src/settingsBackup');
+  const { defaultDashboard } = await import('../src/today');
+  const { newRule } = await import('../src/automations');
+  const { day } = await import('../src/model');
+  const { monday } = await import('../src/planning');
+  const { captureWeek } = await import('../src/trends');
+  const before = records();
+  const task = entry('Tarea', 'No importar', day());
+  const start = monday(day());
+  const rule = {
+    ...newRule('schedule'),
+    enabled: true,
+    name: 'Probar pausa',
+    title: 'Evitar ejecución',
+    frequency: 'Diaria' as const,
+    time: '00:00',
+  };
+  const settings = {
+    appearance: { ...defaultAppearance, theme: 'light', name: 'Otro perfil', compact: true },
+    navigation: {
+      ...defaultNavigation(),
+      home: '/tareas',
+      dock: ['/notas', '/tareas', '/equipo', '/calendario'],
+    },
+    dashboard: { ...defaultDashboard(), start: '07:00' },
+    notices: {
+      ...defaultNoticeData(),
+      settings: { ...defaultNoticeData().settings, hidden: ['reminder' as const] },
+    },
+    rules: { rules: [rule], seen: [], history: [] },
+    plans: { [day()]: [{ taskId: task.id, start: '09:00', minutes: 25 }] },
+    reviews: { [start]: { priorities: [task.id], step: 2 } },
+    history: { [start]: captureWeek([task], start, Date.now(), [task.id]) },
+    tareas: [{ name: 'Mi vista', filters: { estado: 'hoy', vista: 'lista' } }],
+  };
+  await visit('/preferencias');
+  await reviewBackup(exportJSON([task], settings));
+  expect(wrapper.get('.backup').text()).toContain('en conflicto');
+  await wrapper.get('.backup-records input').setValue(false);
+  expect(wrapper.get('.backup').text()).toContain('referencias');
+  await confirmBackup();
+  await wrapper.get('[data-section=appearance] select').setValue('replace');
+  expect(wrapper.get('.backup .primary').attributes('disabled')).toBeDefined();
+  await confirmBackup();
+  await wrapper.get('.backup .primary').trigger('click');
+  await flushPromises();
+  expect(wrapper.get('.backup [role=status]').text()).toContain('Secciones restauradas');
+  expect(records()).toEqual(before);
+  expect(document.documentElement.dataset.theme).toBe('light');
+  expect((wrapper.get('[data-walk=settings] input').element as HTMLInputElement).value).toBe(
+    'Otro perfil'
+  );
+  expect((wrapper.get('.hours input').element as HTMLInputElement).value).toBe('07:00');
+  expect((wrapper.get('[aria-label="Acceso móvil 1"]').element as HTMLSelectElement).value).toBe(
+    '/notas'
+  );
+  expect(
+    (wrapper.get('.category-options input[value=reminder]').element as HTMLInputElement).checked
+  ).toBe(false);
+  const { useAutomations } = await import('../src/stores/automations');
+  expect(useAutomations(pinia).enabled).toHaveLength(0);
+  expect(useAutomations(pinia).rules[0].name).toBe('Probar pausa');
+  await visit('/revision-semanal');
+  expect(wrapper.get('.review-steps [aria-current]').text()).toContain('Equipo');
+  await visit('/tendencias');
+  expect(wrapper.findAll('.trend-close')).toHaveLength(1);
+  stop();
+  vi.resetModules();
+  await boot();
+  expect(router.currentRoute.value.path).toBe('/tareas');
+  expect(wrapper.text()).toContain('Mi vista');
+  expect(records()).toEqual(before);
+});
+it('detecta cambios locales posteriores a la vista previa antes de escribir registros', async () => {
+  const { defaultNavigation } = await import('../src/settingsBackup');
+  const task = entry('Nota', 'Solo tras confirmar');
+  const before = records();
+  await visit('/preferencias');
+  await reviewBackup(
+    exportJSON([task], { navigation: { ...defaultNavigation(), home: '/equipo' } })
+  );
+  await wrapper.get('[aria-label="Página de inicio"]').setValue('/notas');
+  await confirmBackup();
+  await wrapper.get('.backup .primary').trigger('click');
+  await flushPromises();
+  expect(wrapper.get('.backup [role=alert]').text()).toContain('vista previa');
+  expect(records()).toEqual(before);
+  expect((wrapper.get('[aria-label="Página de inicio"]').element as HTMLSelectElement).value).toBe(
+    '/notas'
+  );
+});
+it('rechaza ajustes ajenos a la lista permitida y permite cancelar sin guardar', async () => {
+  await visit('/preferencias');
+  const before = records();
+  const file = JSON.stringify({
+    format: 'daily.workspace',
+    version: 2,
+    entries: [],
+    preferences: { auth: { secret: 'no' } },
+  });
+  await reviewBackup(file);
+  expect(wrapper.get('.backup [role=alert]').text()).toContain('desconocida');
+  expect(wrapper.find('.backup .primary').exists()).toBe(false);
+  await reviewBackup(exportJSON([entry('Nota', 'Cancelar')], { reads: ['reminder:abc:30'] }));
+  await wrapper.get('.backup-preview .quick:last-child button:last-child').trigger('click');
+  expect(wrapper.find('.backup-preview').exists()).toBe(false);
+  expect(records()).toEqual(before);
+  expect(localStorage.getItem('daily.draft.demo.noticeReads.v1')).toBeNull();
+});
+
+it('descarga y vuelve a validar los tres formatos desde Preferencias sin transferir sesiones ni permisos', async () => {
+  const planning = await import('../src/planning');
+  const { readBackup } = await import('../src/backup');
+  const { validateSettings } = await import('../src/settingsBackup');
+  const download = vi.spyOn(planning, 'download').mockImplementation(() => {});
+  const restricted = 'secreto-de-prueba';
+  for (const key of [
+    'daily.draft.demo.notifications',
+    'daily.draft.demo.notifications.shown',
+    'daily.draft.demo.repo',
+    'daily.draft.otra.plans.v1',
+    'firebase:authUser:demo',
+  ])
+    localStorage.setItem(key, restricted);
+  sessionStorage.setItem('daily.draft.demo.focus', restricted);
+  await visit('/preferencias');
+  await wrapper.get('[aria-label="Página de inicio"]').setValue('/notas');
+  for (const mode of ['all', 'settings', 'records']) {
+    await wrapper.get('.backup select').setValue(mode);
+    await wrapper.get('.backup > .secondary').trigger('click');
+    expect(download).toHaveBeenCalledTimes(1);
+    const [filename, text, mime] = download.mock.calls[0];
+    expect(filename.endsWith('.json')).toBe(true);
+    expect(mime).toBe('application/json');
+    expect(text).not.toContain(restricted);
+    const data = readBackup(text);
+    if (mode === 'settings') expect(data.entries).toEqual([]);
+    else expect(data.entries.length).toBeGreaterThan(0);
+    if (mode === 'records') expect(data.preferences).toBeUndefined();
+    else expect(validateSettings(data.preferences).navigation?.home).toBe('/notas');
+    download.mockClear();
+  }
+});

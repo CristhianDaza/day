@@ -123,5 +123,6 @@ export const useNotificationCenter = defineStore('notificationCenter', () => {
     isRead,
     mark,
     readReminder,
+    reload: load,
   };
 });

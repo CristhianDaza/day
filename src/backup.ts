@@ -2,14 +2,23 @@ import { kinds, templates, taskStates, meetingStates, scheduled, type Entry } fr
 import { availabilityError } from './schedule.ts';
 import { nextStamp, type Mutation } from './services/sync.ts';
 const format = 'daily.workspace';
-export function exportJSON(rows: Entry[]) {
+export function exportJSON(
+  rows: Entry[],
+  preferences?: import('./settingsBackup.ts').SettingsBackup
+) {
   return JSON.stringify(
-    { format, version: 1, createdAt: new Date().toISOString(), entries: rows },
+    {
+      format,
+      version: preferences ? 2 : 1,
+      createdAt: new Date().toISOString(),
+      entries: rows,
+      preferences,
+    },
     null,
     2
   );
 }
-const validId = (id: unknown) =>
+export const validId = (id: unknown) =>
   typeof id === 'string' && /^[a-zA-Z0-9_-]{1,160}$/.test(id) && !/^__.*__$/.test(id);
 const date = (s: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(s) &&
@@ -184,12 +193,17 @@ function valid(x: Entry) {
     return false;
   return noteContent(x) && new TextEncoder().encode(JSON.stringify(x)).length <= 930000;
 }
-export function parseBackup(raw: string): Entry[] {
+export function readBackup(raw: string): { entries: Entry[]; preferences?: unknown } {
   const data = JSON.parse(raw, (key, value) => {
     if (['__proto__', 'constructor', 'prototype'].includes(key)) throw Error('Campo inválido.');
     return value;
   });
-  if (data?.format !== format || data.version !== 1 || !Array.isArray(data.entries))
+  if (
+    data?.format !== format ||
+    ![1, 2].includes(data.version) ||
+    (data.version === 2 && !object(data.preferences)) ||
+    !Array.isArray(data.entries)
+  )
     throw Error('El archivo no es un respaldo de Daily compatible.');
   const seen = new Set();
   for (const [i, x] of data.entries.entries()) {
@@ -197,7 +211,10 @@ export function parseBackup(raw: string): Entry[] {
       throw Error('Registro inválido o repetido en la posición ' + (i + 1) + '.');
     seen.add(x.id);
   }
-  return data.entries;
+  return { entries: data.entries, preferences: data.version === 2 ? data.preferences : undefined };
+}
+export function parseBackup(raw: string) {
+  return readBackup(raw).entries;
 }
 export function restorePlan(rows: Entry[], current: Entry[], replace = false) {
   const index = new Map(current.map((x) => [x.id, x]));

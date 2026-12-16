@@ -33,5 +33,5 @@ export const useWeeklyReview = defineStore('weeklyReview', () => {
       store.today
     );
   }
-  return { current, previous, progress, priorities, update, error };
+  return { settings, current, previous, progress, priorities, update, error };
 });

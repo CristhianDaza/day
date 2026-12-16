@@ -19,7 +19,7 @@ Abre la campana de la barra superior para ver tus avisos sin leer, revisar lo qu
 - Usa el sobre para marcar un aviso como leído o devolverlo a **Sin leer**. El punto de color identifica los avisos sin leer.
 - **Marcar todas como leídas** afecta la lista completa. Con filtros, **Marcar resultados como leídos** solo afecta las coincidencias, incluso las que todavía no desplegaste.
 - Leer un aviso conserva las tareas, los plazos y los recordatorios. **Descartar** en un recordatorio sí retira el aviso de la tarea. Si hay más de dos recordatorios pendientes, el enlace agrupado abre la lista filtrada.
-- El estado de lectura es local a esta cuenta y navegador. No forma parte del respaldo de registros ni se sincroniza entre dispositivos.
+- El estado de lectura es local a esta cuenta y navegador. Puedes combinar las lecturas con una copia integral o de ajustes. La sincronización de tareas no las traslada.
 
 ## Aplaza y personaliza
 

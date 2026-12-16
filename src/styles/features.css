@@ -628,3 +628,83 @@
 .connector .error {
   color: var(--red);
 }
+
+.backup select,
+.backup .check,
+.backup button:not([data-guide]),
+.backup summary {
+  min-height: 44px;
+}
+.backup select {
+  max-width: 100%;
+  min-width: 0;
+}
+.backup label {
+  grid-template-columns: minmax(0, 1fr);
+}
+.backup .check input {
+  flex: none;
+}
+.backup .backup-preview {
+  padding: var(--inset);
+  gap: 14px;
+}
+.backup .backup-preview .quick {
+  margin-top: 0;
+}
+.backup .backup-preview p {
+  margin: 0;
+}
+.backup .backup-preview strong {
+  cursor: default;
+}
+.backup .backup-preview summary {
+  cursor: pointer;
+  padding-block: 10px;
+  color: var(--accent);
+}
+.backup .backup-preview ul {
+  overflow-wrap: anywhere;
+  margin: 0;
+  padding-left: 18px;
+}
+.backup-records,
+.backup-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.backup-choice {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.backup-choice label {
+  font-size: 14px;
+  color: var(--text);
+}
+.backup-choice small {
+  font-weight: 400;
+}
+.backup-choice .backup-conflict {
+  color: var(--yellow);
+}
+.backup [role='alert'] {
+  color: var(--red);
+}
+.backup [role='status'] {
+  color: var(--accent);
+}
+@media (max-width: 640px) {
+  .backup .backup-preview {
+    padding: 12px;
+  }
+  .backup select {
+    font-size: 16px;
+    padding-inline: 8px;
+  }
+  .backup .quick button,
+  .backup > .secondary {
+    width: 100%;
+    white-space: normal;
+  }
+}

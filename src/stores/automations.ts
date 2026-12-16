@@ -25,6 +25,7 @@ export const useAutomations = defineStore('automations', () => {
   const dashboard = useDashboard();
   const config = ref<Config>(empty());
   const running = ref(false);
+  const restoring = ref(false);
   const error = ref('');
   let previous: string | null = null;
 
@@ -87,6 +88,7 @@ export const useAutomations = defineStore('automations', () => {
   const seen = computed(() => new Set(config.value.seen));
   const waiting = computed(
     () =>
+      restoring.value ||
       state.value !== 'ready' ||
       !!store.editor ||
       store.pending.size > 0 ||
@@ -177,5 +179,18 @@ export const useAutomations = defineStore('automations', () => {
       running.value = false;
     }
   }
-  return { rules, history, enabled, waiting, running, error, changes, put, remove, run, reload };
+  return {
+    rules,
+    history,
+    enabled,
+    restoring,
+    waiting,
+    running,
+    error,
+    changes,
+    put,
+    remove,
+    run,
+    reload,
+  };
 });

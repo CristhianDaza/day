@@ -200,8 +200,8 @@ export const metadata: Record<string, Meta> = {
     '/preferencias'
   ),
   respaldos: topic(
-    'respaldo backup copia seguridad json restaurar importar exportar',
-    'recuperar sincronizacion privacidad',
+    'respaldo integral backup copia seguridad json restaurar ajustes preferencias importar exportar migrar cambiar dispositivo transferir conflictos vista previa',
+    'recuperar sincronizacion privacidad preferencias automatizaciones tendencias',
     '/preferencias'
   ),
   privacidad: topic(

@@ -1,22 +1,8 @@
 import { computed, ref, watch } from 'vue';
 import { defineStore } from 'pinia';
-
+import { accents, defaultAppearance as defaults } from '../appearance';
+export { accents };
 const key = 'daily.preferences.v1';
-export const accents = {
-  violet: 'Violeta',
-  blue: 'Azul',
-  teal: 'Jade',
-  rose: 'Rosa',
-  amber: 'Ámbar',
-};
-type Accent = keyof typeof accents;
-const defaults = {
-  name: 'Cris Daza',
-  theme: 'dark',
-  accent: 'violet' as Accent,
-  compact: false,
-  collapsed: false,
-};
 function load(): typeof defaults {
   try {
     const value = JSON.parse(localStorage.getItem(key) ?? '{}');
@@ -27,7 +13,7 @@ function load(): typeof defaults {
         : defaults.theme,
       accent:
         typeof value?.accent === 'string' && Object.hasOwn(accents, value.accent)
-          ? (value.accent as Accent)
+          ? (value.accent as keyof typeof accents)
           : defaults.accent,
       compact: value?.compact === true,
       collapsed: value?.collapsed === true,

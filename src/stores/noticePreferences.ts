@@ -75,5 +75,5 @@ export const useNoticePreferences = defineStore('noticePreferences', () => {
     else delete delays[id];
     return write({ delays });
   }
-  return { data, error, save, dismiss, delay };
+  return { data, error, save, dismiss, delay, reload: load };
 });

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { useDashboard } from '../stores/dashboard';
 import { useDaily } from '../stores/daily';
 import { copySchedule, scheduleError, defaultSchedule } from '../schedule';
@@ -7,6 +7,12 @@ import WorkHours from './WorkHours.vue';
 const dashboard = useDashboard(),
   store = useDaily();
 const draft = ref(copySchedule(dashboard.settings));
+watch(
+  () => dashboard.settings,
+  (value) => {
+    draft.value = copySchedule(value);
+  }
+);
 function save() {
   if (scheduleError(draft.value)) return;
   dashboard.settings = { ...dashboard.settings, ...copySchedule(draft.value) };

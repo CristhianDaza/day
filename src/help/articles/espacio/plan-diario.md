@@ -27,4 +27,4 @@ También puedes entrar desde **Revisión semanal** al terminar el recorrido. Las
 
 Al completar una tarea se libera su tiempo reservado. Si una reunión cambia de hora o una tarea deja de estar disponible, revisa los bloques marcados. Dejan de ocupar tiempo libre. Usa **Editar plan** para ajustar los bloques sin cambiar los que ya empezaron o **Nueva propuesta** para recalcular. Al aceptar sustituyes el plan de la fecha completa. Para retirar todas las reservas de ese día, pulsa **Eliminar plan** y confirma.
 
-Los planes se guardan para este navegador y cuenta. Se conservan para hoy y fechas futuras. No cambian las fechas de las tareas, no registran horas trabajadas y quedan fuera de Firebase, las copias de registros, Google Calendar y la exportación de agenda.
+Los planes se guardan para este navegador y cuenta. Se conservan para hoy y fechas futuras. No cambian las fechas de las tareas, no registran horas trabajadas y quedan fuera de Firebase, Google Calendar y la exportación de agenda. Puedes trasladarlos con una copia integral o de ajustes y revisar las fechas en conflicto.

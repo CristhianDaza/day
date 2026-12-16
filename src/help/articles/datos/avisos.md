@@ -28,4 +28,4 @@ Si hay pendientes, verás una franja al salir del centro de notificaciones. Pued
 
 En **Preferencias**, pulsa **Activar notificaciones** y acepta el permiso. Mantén Daily abierta. El navegador puede suspender la app y retrasar los avisos. El resumen del sistema se intenta una vez al día cuando hay pendientes. Los recordatorios se intentan durante la primera hora tras el vencimiento o el fin de la pausa. Al volver a abrir Daily verás los pendientes vigentes.
 
-Las preferencias, los aplazamientos y la lectura se guardan por cuenta en este navegador. Configúralos también en el celular si usas ambos dispositivos. No se incluyen en el respaldo de registros.
+Las preferencias, los aplazamientos y la lectura se guardan por cuenta en este navegador. Puedes trasladarlos al celular con el respaldo integral o de ajustes. El permiso del sistema debe activarse en cada dispositivo.

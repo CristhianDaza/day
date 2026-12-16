@@ -18,4 +18,4 @@ Una vista recuerda los filtros que usas en una sección. Al abrirla verás los r
 
 Usa el lápiz junto al nombre para cambiarlo. Para actualizar los filtros, configura primero la pantalla, abre el lápiz y marca **Reemplazar con los filtros actuales**. Pulsa **Guardar cambios**. Si la vista hace referencia a una persona o proyecto que ya no está disponible, puedes corregirla de esta forma.
 
-Para quitar el acceso, pulsa **Eliminar vista** y confirma. Se mantienen las tareas y las reuniones. Los nombres y filtros se guardan en este navegador y quedan fuera del respaldo JSON.
+Para quitar el acceso, pulsa **Eliminar vista** y confirma. Se mantienen las tareas y las reuniones. Los nombres y filtros se guardan en este navegador y se incluyen en los respaldos integrales y de ajustes. Al restaurar se comparan por nombre en cada pantalla.

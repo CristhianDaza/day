@@ -8,10 +8,16 @@ import Backup from '../components/Backup.vue';
 import OfflineSettings from '../components/OfflineSettings.vue';
 import { accents, usePreferences } from '../stores/preferences';
 import { useDaily } from '../stores/daily';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 const prefs = usePreferences(),
   store = useDaily();
 const name = ref(prefs.name);
+watch(
+  () => prefs.name,
+  (value) => {
+    name.value = value;
+  }
+);
 function apply() {
   if (!name.value.trim()) return;
   prefs.settings.name = name.value.trim();

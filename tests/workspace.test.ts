@@ -1026,6 +1026,24 @@ it.each([320, 375, 430, 640, 768, 900, 1024, 1440])(
       await flushPromises();
       expect(css('.settings').gridTemplateColumns.startsWith('repeat(2')).toBe(width > 1120);
       expect(css('.notice-settings').display).toBe('grid');
+      expect(css('.backup select').minHeight).toBe('44px');
+      if (width <= 640) expect(css('.backup select').fontSize).toBe('16px');
+      const upload = wrapper.get('.backup input[type=file]');
+      const file = {
+        text: async () =>
+          JSON.stringify({
+            format: 'daily.workspace',
+            version: 2,
+            entries: [],
+            preferences: { tareas: [{ name: 'Ahora', filters: { vista: 'lista' } }] },
+          }),
+      };
+      Object.defineProperty(upload.element, 'files', { value: [file] });
+      await upload.trigger('change');
+      await flushPromises();
+      expect(css('.backup-choice').gridTemplateColumns).toMatch(/^minmax\(0(?:px)?, 1fr\)$/);
+      if (width <= 640) expect(css('.backup-preview .primary').width).toBe('100%');
+      await wrapper.get('.backup-preview .quick:last-child button:last-child').trigger('click');
       expect(css('.category-options').gridTemplateColumns.startsWith('repeat(2')).toBe(width > 480);
       expect(css('.category-options label').minHeight).toBe('44px');
       expect(wrapper.findAll('.accent-picker button')).toHaveLength(5);

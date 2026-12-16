@@ -45,5 +45,5 @@ export const useTrends = defineStore('trends', () => {
       return false;
     }
   }
-  return { history, error, capture };
+  return { history, error, capture, reload: load };
 });

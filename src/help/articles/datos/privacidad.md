@@ -11,6 +11,6 @@ Daily es un espacio personal. Revisa el contenido cada vez que copies, descargue
 
 ## Protege el dispositivo
 
-Los campos privados y las tareas excluidas siguen en tu espacio y pueden verse al abrir registros. El respaldo JSON incluye esos datos. La copia sin conexión también puede conservarlos en el navegador. Evita activar la persistencia en un equipo compartido.
+Los campos privados y las tareas excluidas siguen en tu espacio y pueden verse al abrir registros. Los respaldos integrales y de registros incluyen esos datos. Las copias de ajustes también pueden contener información personal, nombres de vistas y texto de reglas. Protege los archivos sin cifrar. La copia sin conexión también puede conservarlos en el navegador. Evita activar la persistencia en un equipo compartido.
 
 Usa **Programar 1:1** o la plantilla 1:1 para clasificar una reunión privada. Escribir algo confidencial en los detalles de una reunión normal no cambia su clasificación.
