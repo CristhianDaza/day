@@ -42,7 +42,7 @@ function noteContent(x: Entry | NonNullable<Entry['versions']>[number]) {
     return false;
   return true;
 }
-function valid(x: Entry) {
+export function validEntry(x: Entry) {
   if (
     !object(x) ||
     !validId(x.id) ||
@@ -207,7 +207,7 @@ export function readBackup(raw: string): { entries: Entry[]; preferences?: unkno
     throw Error('El archivo no es un respaldo de Daily compatible.');
   const seen = new Set();
   for (const [i, x] of data.entries.entries()) {
-    if (!valid(x) || seen.has(x.id))
+    if (!validEntry(x) || seen.has(x.id))
       throw Error('Registro inválido o repetido en la posición ' + (i + 1) + '.');
     seen.add(x.id);
   }

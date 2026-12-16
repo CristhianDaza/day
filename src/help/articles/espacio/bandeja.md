@@ -16,6 +16,8 @@ Puedes cambiar entre **Idea** y **Captura inteligente** antes de guardar y conse
 
 ## Organizar después
 
+- **Interpretar** reconoce los datos de una idea guardada y permite revisarlos antes de convertirla.
+- **Organizar ideas** permite seleccionar varias, ajustar fechas y responsables y comprobar posibles duplicados en la vista previa.
 - **Convertir en tarea** abre el formulario con la fecha de hoy. Ajusta prioridad y vencimiento. La idea sale de la Bandeja al guardar la tarea.
 - **Pasar a notas** mueve la idea directamente a Notas. Usa esta opción para información que deseas conservar sin fecha de entrega.
 

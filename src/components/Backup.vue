@@ -4,7 +4,7 @@ import { computed, ref, shallowRef, watch } from 'vue';
 import { Download, DatabaseBackup } from 'lucide-vue-next';
 import { readBackup, exportJSON, restorePlan, chunks } from '../backup';
 import { useDaily } from '../stores/daily';
-import { restoreRecords, conflicts, demo, draftKey } from '../services/records';
+import { commitRecords, conflicts, demo, draftKey } from '../services/records';
 import { download } from '../planning';
 import {
   settingsPlan,
@@ -232,7 +232,7 @@ async function restore() {
     }
     applyingRecords = true;
     for (const group of batches) {
-      await restoreRecords(group);
+      await commitRecords(group, 'respaldo');
       restored += group.length;
       notice.value = 'Registros restaurados · ' + restored;
     }

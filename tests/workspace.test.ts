@@ -7,7 +7,7 @@ import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 import { nextTick } from 'vue';
 import { entry, seed, day } from '../src/model';
 import { useDaily } from '../src/stores/daily';
-import { items, save } from '../src/services/records';
+import { activityLog, items, save } from '../src/services/records';
 import { configureStartPage, routes } from '../src/router';
 import App from '../src/App.vue';
 
@@ -23,7 +23,8 @@ vi.mock('../src/services/records', async () => {
     syncFailure: ref(''),
     conflicts: ref([]),
     flush: vi.fn(),
-    restoreRecords: vi.fn(),
+    commitRecords: vi.fn(),
+    activityLog: { events: ref([]), warning: ref(''), clear: vi.fn() },
     draftKey: 'daily.test.draft',
     offlineEnabled: () => false,
     changeOffline: vi.fn(),
@@ -54,6 +55,7 @@ beforeEach(async () => {
     };
   }
   items.value = seed();
+  activityLog.events.value = [];
   vi.mocked(save)
     .mockReset()
     .mockImplementation(async (record, remove) => {
@@ -1101,6 +1103,63 @@ it.each([320, 375, 430, 640, 768, 900, 1024, 1440])(
       expect(css('.capture-preview select').minHeight).toBe('44px');
       if (width <= 900) expect(css('.capture-preview input').fontSize).toBe('16px');
       await wrapper.get('[aria-label="Cerrar captura"]').trigger('click');
+      items.value.push(
+        { ...entry('Nota', 'Definir alcance mañana'), inbox: true },
+        { ...entry('Nota', 'Idea para después'), inbox: true }
+      );
+      await router.push('/bandeja');
+      await flushPromises();
+      await button('Organizar ideas').trigger('click');
+      await button('Seleccionar todas').trigger('click');
+      expect(css('.idea-choice').minHeight).toBe('44px');
+      await button('Revisar selección').trigger('click');
+      await wrapper.get('.idea-original button').trigger('click');
+      expect(
+        css('.idea-card .idea-fields').gridTemplateColumns.startsWith(
+          width <= 540 ? 'minmax' : 'repeat(2'
+        )
+      ).toBe(true);
+      expect(css('.idea-fields select').minHeight).toBe('44px');
+      if (width <= 900) expect(css('.idea-fields input').fontSize).toBe('16px');
+      if (width <= 640) expect(css('.inbox-review').width).toBe('100%');
+      await wrapper.get('.idea-footer .primary').trigger('click');
+      expect(wrapper.get('.inbox-review h2').text()).toBe('Confirmar cambios');
+      await wrapper.get('[aria-label="Cerrar revisión"]').trigger('click');
+      expect(wrapper.find('.inbox-review').exists()).toBe(false);
+      const after = items.value[0];
+      activityLog.events.value = [
+        {
+          id: 'sample',
+          origin: 'registro',
+          at: Date.now(),
+          rows: [
+            { before: { ...after, title: 'Versión anterior', updated: after.updated - 1 }, after },
+          ],
+        },
+      ];
+      await router.push('/actividad');
+      await flushPromises();
+      const filters = css('.activity-filters').gridTemplateColumns;
+      expect(
+        filters.startsWith(
+          width <= 420
+            ? 'minmax'
+            : width <= 760
+              ? 'repeat(2'
+              : width <= 1220
+                ? 'repeat(4'
+                : 'minmax'
+        )
+      ).toBe(true);
+      expect(css('.activity-filters select').minHeight).toBe('44px');
+      if (width <= 900) expect(css('.activity-filters input').fontSize).toBe('16px');
+      await wrapper.get('.activity-row').trigger('click');
+      await flushPromises();
+      expect(
+        css('.activity-diff').gridTemplateColumns.startsWith(width <= 540 ? 'minmax' : 'repeat(2')
+      ).toBe(true);
+      expect(css('.activity-dialog .primary').minHeight).toBe('44px');
+      await wrapper.get('.activity-dialog .icon').trigger('click');
       expect(save).not.toHaveBeenCalled();
     } finally {
       sheet.remove();

@@ -11,6 +11,7 @@ Abre la campana de la barra superior para ver tus avisos sin leer, revisar lo qu
 ## Qué aparece
 
 - **Por atender** reúne recordatorios que ya llegaron, tareas que vencen hoy o están atrasadas, bloqueos y dependencias abiertas. También muestra reuniones por cerrar, seguimientos y objetivos por revisar, conflictos del plan de hoy, avisos de Enfoque y errores de automatización. Los avisos urgentes aparecen primero.
+- **Historial de actividad** abre la comparación de cambios guardados desde esta pestaña. Allí puedes revisar y deshacer una edición o un lote.
 - **Actividad reciente** reúne las últimas acciones de las reglas y las tareas y reuniones finalizadas en los últimos siete días con hora de cierre registrada. Los cierres manuales llegan como leídos. Una finalización automática aparece una sola vez.
 - Los avisos se actualizan con la agenda. Cuando resuelves un bloqueo, completas la tarea o archivas el registro, el aviso asociado deja de estar pendiente. El aviso de hoy se renueva si la tarea queda vencida. Un cambio de título conserva la lectura.
 

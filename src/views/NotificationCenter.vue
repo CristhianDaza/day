@@ -188,6 +188,7 @@ const toggleLabel = (row: Notice) =>
         >{{ prefs.data.settings.hidden.length }} de {{ Object.keys(noticeTypes).length }} categorías
         ocultas</small
       >
+      <RouterLink class="link" to="/actividad">Historial de actividad</RouterLink>
       <RouterLink class="link" to="/preferencias#avisos"><Bell />Personalizar avisos</RouterLink>
     </div>
     <article v-if="center.digest?.total" class="panel digest-card">

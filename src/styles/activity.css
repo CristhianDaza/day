@@ -1,0 +1,192 @@
+.activity-page .heading p,
+.activity-info {
+  font-size: 14px;
+  margin-top: 6px;
+}
+.activity-page .empty {
+  padding: 32px 16px;
+  gap: 10px;
+}
+.activity-page .empty svg {
+  color: var(--accent);
+  width: 32px;
+  height: 32px;
+}
+.activity-filters {
+  padding-block: 16px;
+  grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr)) repeat(2, minmax(154px, 0.85fr));
+  gap: 12px;
+}
+.activity-filters :is(input, select),
+.activity-page button,
+.activity-dialog button {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+}
+.activity-count {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-block: 4px 12px;
+}
+.activity-day {
+  margin-bottom: 22px;
+}
+.activity-day h2 {
+  font-size: 15px;
+  margin-bottom: 10px;
+  text-transform: capitalize;
+}
+.activity-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto 36px minmax(0, 1fr) auto auto;
+  gap: 14px;
+  padding: 16px 4px;
+  border-radius: 0;
+}
+.activity-row + .activity-row {
+  border-top: 1px solid var(--line);
+}
+.activity-text {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.activity-text small,
+.activity-row time {
+  font-weight: 400;
+  color: var(--muted);
+}
+.activity-row time {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.activity-symbol {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--tint);
+}
+.activity-symbol,
+.activity-open,
+.activity-row > svg {
+  color: var(--accent);
+}
+.activity-dialog .dialog-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.activity-dialog.wide .dialog-body {
+  padding-bottom: 0;
+}
+.activity-dialog .dialog-body > p {
+  margin: 0;
+}
+.activity-change {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.activity-change h3 {
+  color: var(--accent);
+}
+.activity-diff {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  font-size: 14px;
+}
+.activity-diff strong {
+  grid-column: 1/-1;
+}
+.activity-diff div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--field);
+}
+.activity-diff div:last-child {
+  background: var(--tint);
+}
+.activity-diff small {
+  font-weight: 600;
+}
+.activity-diff span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 200px;
+  overflow: auto;
+}
+.activity-footer {
+  position: sticky;
+  bottom: 0;
+  padding-bottom: var(--bottom, 0px);
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+.activity-footer p {
+  font-size: 14px;
+  color: var(--red);
+  padding-top: 10px;
+}
+.activity-dialog .activity-footer .actions {
+  position: static;
+  box-shadow: none;
+  border: none;
+}
+@media (max-width: 1220px) {
+  .activity-filters {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .activity-filters label:first-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 900px) {
+  .activity-filters :is(input, select) {
+    font-size: 16px;
+  }
+}
+@media (max-width: 760px) {
+  .activity-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .activity-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 10px;
+    padding-inline: 0;
+  }
+  .activity-open,
+  .activity-symbol {
+    display: none;
+  }
+}
+@media (max-width: 540px) {
+  .activity-diff {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .activity-dialog .actions button {
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+  .activity-change {
+    padding: 10px;
+  }
+}
+@media (max-width: 420px) {
+  .activity-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

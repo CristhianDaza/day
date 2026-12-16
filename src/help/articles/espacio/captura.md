@@ -30,3 +30,7 @@ Escribe **@** antes del nombre de la persona y **#** antes del proyecto. Se comp
 Para un nombre compuesto puedes usar comillas dobles, por ejemplo «@"Laura Gómez"» o «#"Portal de clientes"». Las comillas piden el nombre completo. Si hay dos personas llamadas Laura, indica el nombre completo o elige la persona en la vista previa.
 
 Puedes vincular una persona y un proyecto. Si Daily no logra resolver una mención o detecta datos contradictorios, conserva el texto dudoso en el título para que lo revises. Si un vínculo deja de estar disponible durante la revisión, cambia o quita esa selección antes de guardar.
+
+## Interpretar una idea guardada
+
+En **Bandeja**, pulsa **Interpretar** junto a la idea. Para varias, usa **Organizar ideas**. En este flujo «mañana» y las demás fechas relativas se calculan desde la última edición de cada idea. Si falta la fecha, se propone hoy. Comprueba el resultado antes de aplicar los cambios.

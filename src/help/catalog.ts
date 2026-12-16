@@ -44,17 +44,26 @@ export const metadata: Record<string, Meta> = {
     'notificaciones preferencias repetir enfoque',
     '/preferencias'
   ),
+  actividad: topic(
+    'historial de actividad deshacer cambios anteriores lote comparar recuperar edición acciones recientes',
+    'organizar-ideas papelera archivo respaldos privacidad'
+  ),
   notificaciones: topic(
     'centro notificaciones actividad campana alertas sin leer leidas recordatorios pendientes avisos vencimientos bloqueos historial',
-    'avisos hoy automatizaciones preferencias repetir plan-diario'
+    'avisos actividad hoy automatizaciones preferencias repetir plan-diario'
   ),
   bandeja: topic(
     'captura rapida idea inbox convertir en tarea pasar a notas',
-    'captura tareas notas atajos'
+    'captura organizar-ideas tareas notas atajos'
+  ),
+  'organizar-ideas': topic(
+    'organizar ideas por lote varias selección interpretar duplicados bandeja responsable proyecto fecha cambios',
+    'bandeja captura actividad tareas reuniones notas',
+    '/bandeja'
   ),
   captura: topic(
     'captura inteligente idioma natural frase fecha mañana prioridad menciones persona proyecto vista previa tarea reunión',
-    'bandeja planificacion repetir reuniones atajos',
+    'bandeja organizar-ideas planificacion repetir reuniones atajos',
     '/bandeja'
   ),
   proximos: topic('futuro proximos dias mañana pendientes', 'calendario planificacion reuniones'),
@@ -194,7 +203,7 @@ export const metadata: Record<string, Meta> = {
   archivo: topic('archivado desarchivar recuperar oculto', 'papelera editor buscar'),
   papelera: topic(
     'restaurar recuperar tarea eliminada borrada borrar eliminar definitivamente',
-    'recuperar archivo respaldos'
+    'recuperar actividad archivo respaldos'
   ),
   preferencias: topic(
     'configuracion ajustes modo esencial avanzado areas de trabajo tema oscuro claro nombre compacto notificaciones avisos color acento sistema barra inferior movil jornada descansos dias laborables pagina de inicio',

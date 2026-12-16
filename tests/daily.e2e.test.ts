@@ -831,3 +831,204 @@ it('crea una reunión desde la paleta, sin idea intermedia, y la conserva al rea
   expect(wrapper.get('.records').text()).toContain('Definir alcance');
   expect(records().find((x) => x.id === result.id)).toEqual(result);
 });
+
+async function openIdeas(initial: Entry[]) {
+  stop();
+  localStorage.setItem('daily.demo.v1', JSON.stringify(initial));
+  vi.resetModules();
+  await boot();
+  await visit('/bandeja');
+  await wrapper.get('.inbox-list .panel-head .secondary').trigger('click');
+  await wrapper.get('.inbox-selection .link').trigger('click');
+  await wrapper.get('.inbox-selection .primary').trigger('click');
+}
+it('ajusta propuestas, excluye una idea y confirma solo el resultado revisado tras cancelar', async () => {
+  const project = entry('Proyecto', 'Portal');
+  const person = entry('Persona', 'Laura');
+  const a = {
+    ...entry('Nota', 'Enviar avances mañana 14:00'),
+    inbox: true,
+    details: 'Sprint 3',
+    favorite: true,
+  };
+  const b = { ...entry('Nota', 'Reunión de seguimiento a las 10'), inbox: true };
+  const c = { ...entry('Nota', 'Dejar para después'), inbox: true };
+  const initial = [a, b, c, project, person];
+  await openIdeas(initial);
+  const next = () => wrapper.get('.idea-footer .primary').trigger('click');
+  await next();
+  await wrapper.get('[aria-label="Cerrar revisión"]').trigger('click');
+  expect(records()).toEqual(initial);
+  await wrapper.get('.inbox-selection .primary').trigger('click');
+  await wrapper.get('[aria-label="Incluir Dejar para después"]').setValue(false);
+  const [, projects, people] = wrapper.findAll('.idea-bulk select');
+  await projects.setValue(project.id);
+  await people.setValue(person.id);
+  await wrapper.get('.idea-bulk input').setValue('2027-01-20');
+  expect(wrapper.get('.idea-footer .primary').attributes('disabled')).toBeDefined();
+  await wrapper.get('.idea-bulk .secondary').trigger('click');
+  await next();
+  expect(wrapper.findAll('.idea-card')).toHaveLength(2);
+  expect(wrapper.get('.inbox-review').text()).toContain('Portal · Laura');
+  await wrapper.get('.idea-footer .link').trigger('click');
+  const card = wrapper.findAll('.idea-card').find((x) => x.text().includes('Enviar avances'))!;
+  await card.get('.idea-original button').trigger('click');
+  await card.get('input[maxlength="150"]').setValue('Enviar informe');
+  await next();
+  expect(wrapper.get('.inbox-review').text()).toContain('Enviar informe');
+  expect(records()).toEqual(initial);
+  await next();
+  await flushPromises();
+  expect(wrapper.find('.inbox-review').exists()).toBe(false);
+  expect(records()).toHaveLength(initial.length);
+  expect(records().find((x) => x.id === a.id)).toMatchObject({
+    title: 'Enviar informe',
+    kind: 'Tarea',
+    inbox: false,
+    details: a.details,
+    favorite: true,
+    reminder: '2027-01-20T14:00',
+    project: project.id,
+    person: person.id,
+  });
+  expect(records().find((x) => x.id === b.id)).toMatchObject({
+    kind: 'Reunión',
+    time: '10:00',
+    date: '2027-01-20',
+    project: project.id,
+    person: person.id,
+  });
+  expect(records().find((x) => x.id === c.id)).toEqual(c);
+  stop();
+  vi.resetModules();
+  await boot();
+  await visit('/bandeja');
+  expect(wrapper.findAll('.inbox-list .feature-row')).toHaveLength(1);
+  expect(wrapper.get('.inbox-list').text()).toContain(c.title);
+  await wrapper.get('.inbox-list .feature-row .quick button:last-child').trigger('click');
+  expect(wrapper.find('.idea-bulk').exists()).toBe(false);
+  await wrapper.get('.idea-card select').setValue('Nota');
+  await next();
+  await next();
+  await flushPromises();
+  expect(records().find((x) => x.id === c.id)).toMatchObject({
+    kind: 'Nota',
+    title: c.title,
+    inbox: false,
+  });
+});
+it('evita escrituras parciales si otra pestaña actualiza una idea después de la vista previa', async () => {
+  const a = { ...entry('Nota', 'Primera'), inbox: true };
+  const b = { ...entry('Nota', 'Segunda'), inbox: true };
+  await openIdeas([a, b]);
+  await wrapper.get('.idea-footer .primary').trigger('click');
+  const updated = [a, { ...b, updated: b.updated + 1, details: 'Otra pestaña' }];
+  localStorage.setItem('daily.demo.v1', JSON.stringify(updated));
+  await wrapper.get('.idea-footer .primary').trigger('click');
+  await flushPromises();
+  expect(wrapper.get('.idea-footer [role="alert"]').text()).toContain('cambió');
+  expect(records()).toEqual(updated);
+  await wrapper.get('.idea-footer .link').trigger('click');
+  await wrapper.get('[aria-label="Incluir Segunda"]').setValue(false);
+  await wrapper.get('.idea-footer .primary').trigger('click');
+  await wrapper.get('.idea-footer .primary').trigger('click');
+  await flushPromises();
+  expect(records().find((x) => x.id === a.id)?.kind).toBe('Tarea');
+  expect(records().find((x) => x.id === b.id)).toEqual(updated[1]);
+});
+
+it('compara versiones tras recargar, filtra ambos títulos, deshace y limpia sin borrar los registros', async () => {
+  const { save } = await import('../src/services/records');
+  const first = entry('Nota', 'Guía técnica', '', '', '', 'Contenido inicial');
+  await save(first);
+  const before = records()[0];
+  await save({ ...before, title: 'Diseño', details: 'Nuevo contenido' });
+  const saved = records();
+  stop();
+  vi.resetModules();
+  await boot();
+  await visit('/notificaciones');
+  await wrapper.get('.notice-options a[href="/actividad"]').trigger('click');
+  await flushPromises();
+  expect(wrapper.findAll('.activity-row')).toHaveLength(2);
+  const search = wrapper.get('.activity-filters input[type=search]');
+  await search.setValue('guia');
+  expect(wrapper.findAll('.activity-row')).toHaveLength(2);
+  await search.setValue('diseno');
+  expect(wrapper.findAll('.activity-row')).toHaveLength(1);
+  await wrapper.get('.activity-row').trigger('click');
+  await flushPromises();
+  expect(wrapper.get('.activity-dialog').text()).toContain('Contenido inicial');
+  expect(wrapper.get('.activity-dialog').text()).toContain('Nuevo contenido');
+  const primary = () => wrapper.get('.activity-dialog .primary').trigger('click');
+  await primary();
+  expect(records()).toEqual(saved);
+  await wrapper.get('.activity-dialog .actions .link').trigger('click');
+  expect(records()).toEqual(saved);
+  await primary();
+  await primary();
+  await flushPromises();
+  expect(records().find((x) => x.id === before.id)).toMatchObject({
+    title: before.title,
+    details: before.details,
+  });
+  expect(records().find((x) => x.id === before.id)!.updated).toBeGreaterThan(saved[0].updated);
+  await wrapper.get('.activity-count .link').trigger('click');
+  expect(wrapper.findAll('.activity-row')).toHaveLength(3);
+  await wrapper.findAll('.activity-row')[1].trigger('click');
+  await flushPromises();
+  expect(wrapper.get('.activity-dialog [role=alert]').text()).toContain('cambió');
+  expect(wrapper.get('.activity-dialog .primary').attributes('disabled')).toBeDefined();
+  await wrapper.get('.activity-dialog .icon').trigger('click');
+  const unchanged = records();
+  await wrapper.get('.activity-page .heading .secondary').trigger('click');
+  await flushPromises();
+  await primary();
+  expect(wrapper.findAll('.activity-row')).toHaveLength(0);
+  expect(records()).toEqual(unchanged);
+});
+it('deshace la conversión de un lote completo aun si el filtro solo encuentra una idea', async () => {
+  const a = { ...entry('Nota', 'Comprar mañana'), inbox: true };
+  const b = { ...entry('Nota', 'Reunión de diseño a las 11'), inbox: true };
+  await openIdeas([a, b]);
+  await wrapper.get('.idea-footer .primary').trigger('click');
+  await wrapper.get('.idea-footer .primary').trigger('click');
+  await flushPromises();
+  await visit('/actividad');
+  await wrapper.get('.activity-filters select').setValue('Tarea');
+  expect(wrapper.findAll('.activity-row')).toHaveLength(1);
+  await wrapper.get('.activity-row').trigger('click');
+  await flushPromises();
+  expect(wrapper.findAll('.activity-change')).toHaveLength(2);
+  expect(wrapper.get('.activity-dialog .primary').text()).toBe('Deshacer lote');
+  await wrapper.get('.activity-dialog .primary').trigger('click');
+  await wrapper.get('.activity-dialog .primary').trigger('click');
+  await flushPromises();
+  expect(records()).toHaveLength(2);
+  for (const x of [a, b])
+    expect(records().find((row) => row.id === x.id)).toMatchObject({
+      title: x.title,
+      kind: 'Nota',
+      inbox: true,
+    });
+  await visit('/bandeja');
+  expect(wrapper.findAll('.inbox-list .feature-row')).toHaveLength(2);
+});
+it('deshacer una creación solo la mueve a la papelera y purgarla elimina sus versiones', async () => {
+  const { save, activityLog } = await import('../src/services/records');
+  const target = entry('Nota', 'Temporal');
+  await save(target);
+  await visit('/actividad');
+  await wrapper.get('.activity-row').trigger('click');
+  await flushPromises();
+  await wrapper.get('.activity-footer .primary').trigger('click');
+  expect(wrapper.get('.activity-change').text()).toContain('Se moverá a la papelera');
+  await wrapper.get('.activity-footer .primary').trigger('click');
+  await flushPromises();
+  const trashed = records().find((x) => x.id === target.id)!;
+  expect(trashed.deletedAt).toBeTruthy();
+  expect(activityLog.events.value).toHaveLength(2);
+  await save(trashed, true);
+  expect(activityLog.events.value).toHaveLength(0);
+  expect(records().some((x) => x.id === target.id)).toBe(false);
+});

@@ -60,7 +60,7 @@ const priorities = /\bprioridad\s+(alta|media|baja)\b/gi;
 const mentions = /(?<!\S)(?:(?:con|para|en|de) )?([@#])(?:"([^"]+)"|([\p{L}\p{M}\d_-]+))/giu;
 
 // Consume only a unique match. Protected spans keep names out of date and time parsing.
-export function parseCapture(source: string, today: string, items: Entry[]) {
+export function parseCapture(source: string, today: string, items: Entry[], fallbackDate = today) {
   let text = source
     .replace(/\u0000/g, '')
     .trim()
@@ -70,7 +70,7 @@ export function parseCapture(source: string, today: string, items: Entry[]) {
   const draft: CaptureDraft = {
     kind,
     title: '',
-    date: today,
+    date: fallbackDate,
     time: '',
     person: '',
     project: '',

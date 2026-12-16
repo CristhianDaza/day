@@ -3,6 +3,7 @@ import type { Entry, Kind } from '../model';
 export const pageTopics: Record<string, string> = {
   '/': 'hoy',
   '/bandeja': 'bandeja',
+  '/actividad': 'actividad',
   '/notificaciones': 'notificaciones',
   '/planificar': 'plan-diario',
   '/enfoque': 'enfoque',

@@ -12,7 +12,7 @@ La versión publicada requiere el correo y la contraseña de la cuenta autorizad
 
 En la parte inferior del menú, junto al perfil, pulsa **Cerrar sesión**. Si está desactivado, termina el temporizador, recupera los cambios fallidos, resuelve los conflictos y espera a que finalice la sincronización.
 
-Al salir desde Daily se eliminan los borradores de esa sesión y, si activaste el uso sin conexión, se intenta borrar la copia local de Firestore. Los respaldos descargados permanecen en el dispositivo.
+Al salir desde Daily se eliminan los borradores de esa sesión y el historial de actividad de la pestaña y, si activaste el uso sin conexión, se intenta borrar la copia local de Firestore. Los respaldos descargados permanecen en el dispositivo.
 
 ## Si no puedes entrar
 

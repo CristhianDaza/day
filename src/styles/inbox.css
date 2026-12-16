@@ -1,0 +1,146 @@
+.inbox-list .panel-head,
+.inbox-selection,
+.idea-original {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.inbox-selection,
+.idea-bulk {
+  background: var(--tint);
+  padding: 12px;
+  border-radius: 12px;
+}
+.inbox-list .quick button,
+.inbox-list button,
+.inbox-review button,
+.inbox-review :is(input:not([type='checkbox']), select) {
+  min-height: 44px;
+}
+.inbox-list .quick {
+  flex-wrap: wrap;
+}
+.inbox-review {
+  scroll-padding-block: 68px 110px;
+}
+.inbox-review .dialog-body {
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: 0;
+  gap: 12px;
+}
+.inbox-review .panel-head {
+  margin: 0;
+}
+.idea-bulk,
+.idea-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px;
+}
+.idea-bulk .quick {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.idea-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.idea-original .link[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.inbox-list .idea-choice,
+.inbox-review .idea-choice {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  flex: 1 1 160px;
+  min-width: 0;
+  cursor: pointer;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.idea-choice input[type='checkbox'] {
+  accent-color: var(--accent);
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+}
+.idea-choice small,
+.idea-result small {
+  display: block;
+  margin-top: 3px;
+  font-weight: 400;
+}
+.idea-result {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 20px minmax(0, 1fr);
+  color: var(--accent);
+  background: var(--field);
+  padding: 12px;
+  border-radius: 10px;
+}
+.idea-fields {
+  display: grid;
+  align-items: end;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.idea-fields :is(input, select) {
+  min-width: 0;
+  max-width: 100%;
+}
+.idea-error {
+  font-size: 14px;
+  color: var(--red);
+}
+.idea-footer {
+  position: sticky;
+  bottom: 0;
+  background: var(--panel);
+  padding-bottom: var(--bottom, 0px);
+  border-top: 1px solid var(--line);
+}
+.idea-footer small:not(:empty) {
+  display: block;
+  padding-top: 8px;
+}
+.inbox-review .actions {
+  position: static;
+  border: none;
+  box-shadow: none;
+}
+@media (max-width: 900px) {
+  .idea-fields :is(input, select) {
+    font-size: 16px;
+  }
+}
+@media (max-width: 540px) {
+  .idea-card,
+  .idea-bulk {
+    padding: 12px;
+  }
+  .idea-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inbox-selection button,
+  .idea-bulk button {
+    width: 100%;
+  }
+  .idea-original .link {
+    margin-left: auto;
+  }
+  .inbox-review .actions button {
+    font-size: 13px;
+    padding-inline: 6px;
+    gap: 4px;
+  }
+}

@@ -1,4 +1,5 @@
 import { ref, computed } from 'vue';
+import { createActivityLog, type Origin } from './activityLog';
 import { seed, type Entry } from '../model';
 import { initializeApp } from 'firebase/app';
 import {
@@ -42,6 +43,7 @@ export const unsynced = computed(
 );
 export const offlineKey = 'daily.offline.' + config.projectId + '.' + owner;
 export const draftKey = demo ? 'daily.draft.demo' : 'daily.draft.' + config.projectId + '.' + owner;
+export const activityLog = createActivityLog('daily.activity.v1.' + draftKey);
 const outbox = offlineKey + '.changes.';
 export function offlineEnabled() {
   try {
@@ -107,7 +109,7 @@ export async function flush() {
       if (!authorized() || epoch !== generation) return;
       if (conflicts.value.some((c) => c.change.record.id === change.record.id)) continue;
       try {
-        await db.commit([change]);
+        await writeCommitted([change], 'sincronización');
         if (epoch !== generation) return;
         // The listener can deliver the committed snapshot just after the transaction resolves.
         const previous = remote.get(change.record.id);
@@ -142,8 +144,7 @@ export async function resolveConflict(conflict: Conflict, useLocal: boolean) {
     const record = { ...change.record, updated: nextStamp(latest.updated) };
     try {
       const changes = [{ ...change, record, expected: latest.updated }];
-      if (demo) demoWrite(changes);
-      else await db!.commit(changes);
+      await writeCommitted(changes, 'conflicto');
     } catch (e) {
       if (e instanceof VersionConflict) reportConflict(change, e.remote);
       throw e;
@@ -173,6 +174,8 @@ if (demo) {
     const saved = JSON.parse(localStorage.getItem(key) ?? 'null') ?? seed();
     if (!Array.isArray(saved)) throw Error('Formato no válido');
     items.value = saved;
+    activityLog.load();
+    activityLog.prune(new Map(items.value.map((item) => [item.id, item])));
     state.value = 'ready';
   } catch {
     state.value = 'No se pudo abrir la demo local.';
@@ -186,6 +189,7 @@ if (demo) {
     hasPending.value = false;
     queue.value = [];
     conflicts.value = [];
+    if (!user || user.uid !== owner) activityLog.clear();
     if (!user) {
       failed.value = [];
       syncFailure.value = '';
@@ -198,6 +202,7 @@ if (demo) {
       void signOut(auth);
       return;
     }
+    activityLog.load();
     state.value = 'Sincronizando…';
     try {
       const { database } = await import('./database');
@@ -209,6 +214,7 @@ if (demo) {
           if (epoch !== generation) return;
           cached.value = fromCache;
           hasPending.value = !!pending;
+          if (!fromCache && !pending) activityLog.prune(rows);
           remote = rows;
           if (changed) render();
           state.value = 'ready';
@@ -252,6 +258,7 @@ export async function logout() {
   error.value = '';
   if (unsynced.value || conflicts.value.length) throw Error('Sincronización pendiente');
   await signOut(auth);
+  activityLog.clear();
   try {
     for (const key of Object.keys(sessionStorage))
       if (key.startsWith(draftKey + '.')) sessionStorage.removeItem(key);
@@ -269,20 +276,26 @@ function demoWrite(changes: Mutation[]) {
   ];
   localStorage.setItem(key, JSON.stringify(next));
   items.value = next;
+  return changes.map((c) => current.get(c.record.id) ?? null);
 }
-export async function restoreRecords(changes: Mutation[]) {
+async function writeCommitted(changes: Mutation[], origin: Origin) {
+  const epoch = generation;
+  const previous = demo ? demoWrite(changes) : await db!.commit(changes);
+  if (epoch === generation) activityLog.record(changes, previous, origin);
+}
+export async function commitRecords(changes: Mutation[], origin: Origin = 'registro') {
   if (
     !changes.length ||
     unsynced.value ||
     conflicts.value.length ||
     (!demo && (cached.value || !navigator.onLine))
   )
-    throw Error('Sincroniza antes de restaurar.');
-  if (demo) return demoWrite(changes);
+    throw Error('Sincroniza antes de aplicar los cambios.');
+  if (demo) return writeCommitted(changes, origin);
   if (!db || !authorized()) throw Error('Sin acceso');
   waiting.value++;
   try {
-    await db.commit(changes);
+    await writeCommitted(changes, origin);
   } finally {
     waiting.value--;
   }
@@ -297,7 +310,7 @@ export async function save(item: Entry, remove = false, occurrence?: Entry | Ent
     extra: occurrence ? (Array.isArray(occurrence) ? occurrence : [occurrence]) : [],
   };
   try {
-    if (demo) return demoWrite([change]);
+    if (demo) return await writeCommitted([change], 'registro');
     if (!db || !authorized()) throw Error('Sin acceso');
     if (
       conflicts.value.some((c) => c.change.record.id === item.id) ||
@@ -316,8 +329,11 @@ export async function save(item: Entry, remove = false, occurrence?: Entry | Ent
     waiting.value++;
     try {
       // A reserved automation ID can be retried after a reload. Check for an existing task first.
-      if (expected === null && !remove && !item.id.startsWith('auto_')) await db.create(change);
-      else await db.commit([change]);
+      if (expected === null && !remove && !item.id.startsWith('auto_')) {
+        const epoch = generation;
+        await db.create(change);
+        if (epoch === generation) activityLog.record([change], [null], 'registro');
+      } else await writeCommitted([change], 'registro');
     } catch (e) {
       if (
         persistent &&

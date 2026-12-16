@@ -65,21 +65,23 @@ export function database(app: FirebaseApp, owner: string, persistent: boolean) {
     return batch.commit();
   }
   async function commit(changes: Mutation[]) {
-    await runTransaction(db, async (tx) => {
+    return runTransaction(db, async (tx) => {
       const targets = changes.map((x) => doc(records, x.record.id));
       const snapshots = await Promise.all(targets.map((target) => tx.get(target)));
-      changes.forEach((change, i) => {
+      const previous = changes.map((change, i) => {
         const snapshot = snapshots[i];
         const current = snapshot.exists()
           ? ({ ...snapshot.data(), id: snapshot.id } as Entry)
           : null;
         validateVersion(change, current);
+        return current;
       });
       changes.forEach(({ record, remove, extra }, i) => {
         if (remove) tx.delete(targets[i]);
         else tx.set(targets[i], record);
         for (const next of extra) tx.set(doc(records, next.id), next);
       });
+      return previous;
     });
   }
   async function clear() {

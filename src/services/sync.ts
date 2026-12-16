@@ -1,5 +1,11 @@
 import type { Entry } from '../model';
-export type Mutation = { record: Entry; expected: number | null; remove: boolean; extra: Entry[] };
+export type Mutation = {
+  record: Entry;
+  expected: number | null;
+  remove: boolean;
+  extra: Entry[];
+  match?: Entry;
+};
 export type Conflict = { change: Mutation; remote: Entry | null };
 export class VersionConflict extends Error {
   readonly remote: Entry | null;
@@ -27,7 +33,11 @@ export function sameRecord(a: Entry | null, b: Entry) {
   return !!a && a.updated === b.updated && canonical(a) === canonical(b);
 }
 export function validateVersion(change: Mutation, current: Entry | null) {
-  if ((current?.updated ?? null) !== change.expected) throw new VersionConflict(current);
+  if (
+    (current?.updated ?? null) !== change.expected ||
+    (change.match && !sameRecord(current, change.match))
+  )
+    throw new VersionConflict(current);
 }
 export function projectChanges(items: Map<string, Entry>, changes: Mutation[]) {
   const view = new Map(items);

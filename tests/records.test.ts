@@ -54,6 +54,7 @@ beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
   localStorage.clear();
+  sessionStorage.clear();
   f.auth.currentUser = null;
   f.onSnapshot.mockReturnValue(f.stop);
   f.get.mockResolvedValue({ exists: () => false });
@@ -192,11 +193,13 @@ it('confirma la escritura local sin afirmar que ya se sincronizó', async () => 
   const x = entry('Nota', 'Sin red');
   await records.save(x);
   expect(records.items.value[0].title).toBe('Sin red');
+  expect(records.activityLog.events.value).toHaveLength(0);
   expect(records.unsynced.value).toBe(true);
   await expect(records.logout()).rejects.toThrow('pendiente');
   snapshot({ metadata: { fromCache: false }, docChanges: () => [] });
   await new Promise((r) => setTimeout(r, 0));
   expect(f.txSet).toHaveBeenCalledOnce();
+  expect(records.activityLog.events.value[0].origin).toBe('sincronización');
   expect(records.unsynced.value).toBe(false);
 });
 it('crea una serie en un único lote de Firestore', async () => {
@@ -315,4 +318,102 @@ it('comprueba la versión de una creación automática antes de escribir en Fire
   });
   await expect(records.save(task)).rejects.toThrow('cambió');
   expect(f.txSet).toHaveBeenCalledTimes(1);
+});
+
+it('valida todo el lote antes de escribir en Firestore y exige datos sincronizados', async () => {
+  const { records, auth } = await connect();
+  await auth('fake-owner');
+  const ideas = ['A', 'B'].map((title) => ({ ...entry('Nota', title), inbox: true }));
+  const changes = ideas.map((x) => ({
+    record: { ...x, inbox: false, updated: x.updated + 1 },
+    expected: x.updated,
+    remove: false,
+    extra: [],
+  }));
+  const snapshot = (x: (typeof ideas)[number]) => ({ id: x.id, exists: () => true, data: () => x });
+  records.cached.value = true;
+  await expect(records.commitRecords(changes)).rejects.toThrow('Sincroniza');
+  expect(f.run).not.toHaveBeenCalled();
+  records.cached.value = false;
+  f.get
+    .mockResolvedValueOnce(snapshot(ideas[0]))
+    .mockResolvedValueOnce(snapshot({ ...ideas[1], updated: ideas[1].updated + 1 }));
+  await expect(records.commitRecords(changes)).rejects.toThrow('cambió');
+  expect(f.txSet).not.toHaveBeenCalled();
+  expect(records.unsynced.value).toBe(false);
+  f.get.mockResolvedValueOnce(snapshot(ideas[0])).mockResolvedValueOnce(snapshot(ideas[1]));
+  await records.commitRecords(changes);
+  expect(f.run).toHaveBeenCalledTimes(2);
+  expect(f.txSet).toHaveBeenCalledTimes(2);
+  expect(f.txDelete).not.toHaveBeenCalled();
+  expect(records.unsynced.value).toBe(false);
+});
+
+it('usa la versión realmente leída en Firestore, valida de nuevo al deshacer y limpia la sesión', async () => {
+  const { records, auth } = await connect();
+  await auth('fake-owner');
+  const { undoPlan } = await import('../src/activity');
+  const old = entry('Nota', 'Inicial');
+  const snapshot = (x: typeof old) => ({ id: x.id, exists: () => true, data: () => x });
+  f.onSnapshot.mock.calls[0][2]({
+    metadata: { fromCache: false },
+    docChanges: () => [{ type: 'added', doc: snapshot(old) }],
+  });
+  const server = { ...old, title: 'Versión del servidor' };
+  f.get.mockResolvedValueOnce(snapshot(server));
+  await records.save({ ...old, title: 'Edición' });
+  const [event] = records.activityLog.events.value;
+  expect(event.rows[0].before).toEqual(server);
+  const after = event.rows[0].after;
+  const changes = undoPlan(event, new Map([[after.id, after]]));
+  f.get.mockResolvedValueOnce(snapshot({ ...after, title: 'Cambio posterior' }));
+  await expect(records.commitRecords(changes, 'deshacer')).rejects.toThrow('cambió');
+  expect(records.activityLog.events.value).toHaveLength(1);
+  expect(f.txSet).toHaveBeenCalledOnce();
+  f.get.mockResolvedValueOnce(snapshot(after));
+  await records.commitRecords(changes, 'deshacer');
+  expect(records.activityLog.events.value[0].origin).toBe('deshacer');
+  expect(f.txSet.mock.calls[1][1].title).toBe(server.title);
+  await records.logout();
+  expect(records.activityLog.events.value).toEqual([]);
+  expect(sessionStorage.length).toBe(0);
+});
+it('mantiene el guardado cuando falla el almacenamiento del historial', async () => {
+  const records = await import('../src/services/records');
+  const x = entry('Nota', 'Guardada');
+  const original = Storage.prototype.setItem;
+  const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+    this: Storage,
+    key,
+    value
+  ) {
+    if (key.startsWith('daily.activity.')) throw Error('quota');
+    return original.call(this, key, value);
+  });
+  try {
+    await records.save(x);
+    expect(records.items.value[0].id).toBe(x.id);
+    expect(records.activityLog.events.value[0].rows[0].after.id).toBe(x.id);
+    expect(records.activityLog.warning.value).toContain('recargar');
+  } finally {
+    spy.mockRestore();
+  }
+});
+it('limita el historial, conserva versiones independientes y descarta eventos inválidos de la sesión', async () => {
+  const { createActivityLog } = await import('../src/services/activityLog');
+  const log = createActivityLog('test-log');
+  for (let i = 0; i < 104; i++) {
+    const record = entry('Nota', 'Nota ' + i);
+    log.record([{ record, remove: false, extra: [], expected: null }], [null], 'registro');
+    record.title = 'Otro título';
+  }
+  expect(log.events.value).toHaveLength(100);
+  expect(log.events.value[0].rows[0].after.title).toBe('Nota 103');
+  const saved = JSON.parse(sessionStorage.getItem('test-log')!);
+  saved[1].rows[0].after.id = '../ruta';
+  sessionStorage.setItem('test-log', JSON.stringify(saved));
+  const reloaded = createActivityLog('test-log');
+  reloaded.load();
+  expect(reloaded.events.value).toHaveLength(99);
+  expect(reloaded.warning.value).toContain('dañadas');
 });
