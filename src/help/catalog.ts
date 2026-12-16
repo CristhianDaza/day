@@ -37,7 +37,7 @@ export const metadata: Record<string, Meta> = {
   ),
   hoy: topic(
     'inicio dashboard panel progreso agenda pendientes prioridades personalizar jornada tiempo libre capacidad línea de tiempo',
-    'notificaciones plan-diario primer-dia tareas reuniones daily'
+    'notificaciones revision-semanal plan-diario primer-dia tareas reuniones daily'
   ),
   avisos: topic(
     'personalizar notificaciones horario de silencio aplazar posponer reactivar resumen diario categorias visibles silenciar',
@@ -63,7 +63,7 @@ export const metadata: Record<string, Meta> = {
   ),
   'plan-diario': topic(
     'planificar mi día planificación inteligente propuesta bloques horario tareas descansos tiempo capacidad',
-    'hoy calendario planificacion enfoque preferencias'
+    'hoy calendario planificacion enfoque preferencias revision-semanal'
   ),
   enfoque: topic(
     'temporizador cronometro pomodoro tiempo registrar minutos descanso libre concentracion',
@@ -146,9 +146,13 @@ export const metadata: Record<string, Meta> = {
     'notas decidir proyecto editor'
   ),
   plantillas: topic('plantilla reutilizar copia modelo', 'reuniones notas planificacion editor'),
+  'revision-semanal': topic(
+    'revision semanal guiada comparar semanas balance reprogramar vencidas preparar proximas prioridades compromisos equipo',
+    'informes cierre hoy plan-diario acuerdos planificacion'
+  ),
   informes: topic(
     'que incluye informacion informe semanal reporte metricas horas descargar estadisticas',
-    'cierre privacidad enfoque daily'
+    'revision-semanal cierre privacidad enfoque daily'
   ),
   sprints: topic(
     'sprint alcance retrospectiva objetivo iteracion',
@@ -234,8 +238,8 @@ export const metadata: Record<string, Meta> = {
   ),
   cierre: topic(
     'cierre semanal viernes revisar semana',
-    'informes reuniones proximos',
-    '/informes'
+    'revision-semanal informes reuniones proximos',
+    '/revision-semanal'
   ),
   recuperar: topic(
     'como recupero informacion eliminada restaurar papelera',

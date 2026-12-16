@@ -14,6 +14,7 @@ Abre Hoy para decidir por dónde empezar. Pulsa Preparar mi Daily para redactar 
 En la campana de **Notificaciones** puedes filtrar vencimientos, bloqueos, recordatorios y seguimientos. Al abrir un aviso lo marcas como leído. El trabajo seguirá en Hoy hasta que lo resuelvas.
 
 - **Prioridades** muestra la cuenta regresiva hasta la próxima reunión abierta de hoy. Pulsa su título para abrirla. Revisa los enlaces a bloqueos de hoy, vencidas, seguimientos y reuniones por cerrar. Una misma tarea puede estar vencida y bloqueada.
+- **Revisión semanal** te permite preparar prioridades para la semana siguiente. En el bloque Prioridades verás las tareas seleccionadas que sigan pendientes durante la semana en curso. Pulsa su título para editarlas o **Ver revisión** para consultar el cierre que originó esa selección.
 - **Mi enfoque** propone hasta tres tareas disponibles para hoy. Prioriza las vencidas y después la prioridad y la fecha. Excluye las bloqueadas y las que esperan otra tarea. Usa el botón de reproducción para iniciar un Pomodoro y abre el reloj superior para pausarlo o registrar el tiempo.
 - **Agenda de hoy** permite completar reuniones abiertas. Cambia a **Línea de tiempo** para ver también las reuniones finalizadas, los tiempos registrados, los descansos, la hora actual y los espacios libres de la jornada. Selecciona un registro para abrirlo. Los minutos manuales se muestran a la hora de registro.
 

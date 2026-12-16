@@ -950,6 +950,24 @@ it.each([320, 375, 430, 640, 768, 900, 1024, 1440])(
       expect(css('.dashboard').gridTemplateColumns.match(/minmax/g)).toHaveLength(
         width <= 1120 ? 1 : 2
       );
+      await router.push('/revision-semanal');
+      await flushPromises();
+      expect(css('.review-steps').gridTemplateColumns.startsWith('repeat(2')).toBe(width <= 760);
+      expect(css('.review-metrics').gridTemplateColumns.startsWith('repeat(2')).toBe(width <= 1120);
+      expect(css('.review-steps button').minHeight).toBe('44px');
+      await wrapper.get('.review-steps button:nth-child(2)').trigger('click');
+      await wrapper.get('.review-late .secondary').trigger('click');
+      expect(css('.review-move').gridTemplateColumns.match(/minmax/g)).toHaveLength(
+        width > 760 ? 2 : 1
+      );
+      if (width <= 520) expect(css('.review-late .review-line').flexDirection).toBe('column');
+      await wrapper.get('.review-late .secondary').trigger('click');
+      expect(wrapper.find('.review-move').exists()).toBe(false);
+      expect(save).not.toHaveBeenCalled();
+      await wrapper.get('.review-steps button:nth-child(3)').trigger('click');
+      expect(css('.review-team').gridTemplateColumns.startsWith('repeat(2')).toBe(width > 760);
+      await wrapper.get('.review-steps button:last-child').trigger('click');
+      if (width <= 760) expect(css('.review-options input').fontSize).toBe('16px');
       await router.push('/liderazgo');
       await flushPromises();
       expect(css('.assignment-fields').gridTemplateColumns.startsWith('repeat(2')).toBe(
@@ -1799,4 +1817,105 @@ it('finaliza el temporizador sin interrumpir cuando se oculta Enfoque o hay sile
     clock.mockRestore();
     spy.mockRestore();
   }
+});
+
+it('recorre el cierre semanal, reprograma con historial y conserva la selección al cambiar de semana', async () => {
+  store.now = new Date(2026, 11, 18, 10).getTime();
+  const task = {
+    ...entry('Tarea', 'Revisar diseño', '2026-12-17'),
+    start: '2026-12-16',
+    reminder: '2026-12-17T08:15',
+    taskState: 'Bloqueada' as const,
+    blocker: 'Validación de UX',
+  };
+  const meeting = {
+    ...entry('Reunión', 'Equipo', store.today),
+    agreements: [{ id: 'a', title: 'Definir criterios', done: false }],
+  };
+  items.value = [task, meeting];
+  await router.push('/revision-semanal');
+  await flushPromises();
+  const advance = () => wrapper.get('.review-actions .primary').trigger('click');
+  expect(wrapper.get('.review-metrics').text()).toContain('Aún pendientes');
+  await advance();
+  await wrapper.get('.review-late .secondary').trigger('click');
+  expect(wrapper.get('.review-preview').text()).toContain('2026-12-21 08:15');
+  await wrapper.get('.review-move input').setValue('2026-12-17');
+  expect(wrapper.get('.review-move .primary').attributes('disabled')).toBeDefined();
+  await wrapper.get('.review-move input').setValue('2026-12-21');
+  expect(save).not.toHaveBeenCalled();
+  await wrapper.get('.review-move').trigger('submit');
+  await flushPromises();
+  expect(wrapper.find('.review-late').exists()).toBe(false);
+  expect(store.index.get(task.id)).toMatchObject({
+    date: '2026-12-21',
+    start: '2026-12-20',
+    reminder: '2026-12-21T08:15',
+    history: [{ description: 'Vencimiento 2026-12-21' }],
+  });
+  await advance();
+  expect(wrapper.get('.review-team').text()).toContain('Validación de UX');
+  expect(wrapper.get('.review-team').text()).toContain('Definir criterios');
+  await advance();
+  await wrapper.get('.review-options input').setValue('diseno');
+  await wrapper.get('.review-pick').trigger('click');
+  expect(wrapper.get('.review-selected').text()).toContain(task.title);
+  await advance();
+  expect(wrapper.get('.review-finished').text()).toContain('cerrado');
+  expect(wrapper.get('.review-panel a.primary').attributes('href')).toBe(
+    '/planificar?fecha=2026-12-21'
+  );
+  expect(save).toHaveBeenCalledTimes(1);
+  await router.push('/');
+  await flushPromises();
+  expect(wrapper.find('.week-picks').exists()).toBe(false);
+  store.now = new Date(2026, 11, 21, 8).getTime();
+  await nextTick();
+  expect(wrapper.get('.week-picks button').text()).toContain(task.title);
+  await router.push('/revision-semanal');
+  await flushPromises();
+  expect(wrapper.find('.review-metrics').exists()).toBe(true);
+  await wrapper.get('.weekly-review select').setValue('2026-12-14');
+  await flushPromises();
+  expect(wrapper.find('.review-finished').exists()).toBe(true);
+  await wrapper.get('.review-steps button:last-child').trigger('click');
+  await wrapper.get('.review-selected .icon').trigger('click');
+  await router.push('/');
+  await flushPromises();
+  expect(wrapper.find('.week-picks').exists()).toBe(false);
+  expect(save).toHaveBeenCalledTimes(1);
+});
+it('la revisión semanal conserva el formulario si falla el guardado y detecta ediciones recientes', async () => {
+  store.now = new Date(2026, 11, 15, 8).getTime();
+  const task = entry('Tarea', 'Probar reintento', '2026-12-14');
+  items.value = [task];
+  await router.push('/revision-semanal');
+  await flushPromises();
+  await wrapper.get('.review-steps button:nth-child(2)').trigger('click');
+  await wrapper.get('.review-late .secondary').trigger('click');
+  vi.mocked(save).mockRejectedValueOnce(Error('offline'));
+  await wrapper.get('.review-move').trigger('submit');
+  await flushPromises();
+  expect(store.failure).toBeTruthy();
+  expect(wrapper.get('.review-move [role=alert]').text()).toContain('No se guardó');
+  items.value = [{ ...task, updated: task.updated + 1 }];
+  await nextTick();
+  expect(wrapper.get('.review-move [role=alert]').text()).toContain('cambió');
+  await wrapper.get('.review-move').trigger('submit');
+  expect(save).toHaveBeenCalledTimes(1);
+});
+it('abre desde Informes la revisión de la semana anterior y maneja un espacio vacío', async () => {
+  items.value = [];
+  await router.push('/informes');
+  await flushPromises();
+  await wrapper.get('[aria-label="Semana anterior"]').trigger('click');
+  await wrapper.get('.date-nav a').trigger('click');
+  await flushPromises();
+  expect(router.currentRoute.value.path).toBe('/revision-semanal');
+  expect((wrapper.get('.weekly-review select').element as HTMLSelectElement).selectedIndex).toBe(1);
+  expect(wrapper.findAll('.review-metrics strong').every((x) => x.text() === '0')).toBe(true);
+  await wrapper.get('.review-steps button:last-child').trigger('click');
+  expect(wrapper.get('.review-options').text()).toContain('No hay más tareas');
+  await wrapper.get('.review-actions .primary').trigger('click');
+  expect(wrapper.find('.review-finished').exists()).toBe(true);
 });

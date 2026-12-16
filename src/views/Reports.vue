@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { ChevronLeft, ChevronRight, Copy, Download } from 'lucide-vue-next';
 import { useDaily } from '../stores/daily';
 import { dateAfter } from '../workflow';
-import { weeklyStats, weeklySummary, download } from '../planning';
+import { monday, weeklyStats, weeklySummary, download } from '../planning';
 import { durationText } from '../productivity';
 import { day } from '../model';
 import RecordList from '../components/RecordList.vue';
@@ -71,6 +71,14 @@ const short = (d: string) =>
     <button class="icon" aria-label="Semana siguiente" @click="date = dateAfter(date, 7)">
       <ChevronRight /></button
     ><button class="secondary" @click="date = store.today">Esta semana</button>
+    <RouterLink
+      v-if="
+        !project && [monday(store.today), dateAfter(monday(store.today), -7)].includes(stats.start)
+      "
+      class="link"
+      :to="{ path: '/revision-semanal', query: { semana: stats.start } }"
+      >Revisión semanal</RouterLink
+    >
   </div>
   <div class="stats">
     <div v-for="[label, n] in cards" :key="label" class="panel stat">

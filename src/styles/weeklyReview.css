@@ -1,0 +1,337 @@
+.weekly-review {
+  --review-space: clamp(12px, 2vw, 22px);
+}
+.weekly-review .heading p {
+  margin-top: 4px;
+}
+.weekly-review button,
+.weekly-review a,
+.weekly-review input,
+.weekly-review select {
+  min-height: 44px;
+}
+.weekly-review .primary,
+.weekly-review .secondary {
+  white-space: normal;
+}
+.weekly-review .heading select {
+  width: auto;
+  max-width: 100%;
+}
+.review-steps,
+.review-metrics,
+.review-team {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.review-steps {
+  margin-bottom: var(--gap);
+  padding: 6px;
+  gap: 5px;
+  background: var(--panel);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+}
+.review-steps button {
+  color: var(--muted);
+  padding: 8px 4px;
+}
+.review-steps span,
+.review-selected .review-line > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: var(--field);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 650;
+}
+.review-steps button[aria-current='step'] {
+  color: var(--accent);
+  background: var(--tint);
+}
+.review-steps [aria-current='step'] span {
+  background: var(--primary);
+  color: white;
+}
+.review-steps span:has(svg) {
+  background: var(--mint);
+  color: var(--green);
+}
+.review-panel {
+  padding-block: var(--inset);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.review-title {
+  scroll-margin-top: 190px;
+}
+.review-title:focus {
+  outline: none;
+}
+.review-title small {
+  color: var(--accent);
+  font-weight: 650;
+}
+.review-title h2 {
+  margin-top: 3px;
+  font-size: clamp(19px, 2vw, 23px);
+}
+.review-panel p {
+  font-size: 14px;
+}
+.review-metrics > div,
+.review-team > div,
+.review-move,
+.review-selected {
+  border-radius: 13px;
+  padding: var(--review-space);
+  background: var(--field);
+  min-width: 0;
+}
+.review-metrics > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.review-metrics strong {
+  font-size: 28px;
+  margin-top: auto;
+}
+.review-metrics b {
+  margin-left: 5px;
+  color: var(--accent);
+}
+.review-bars {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.review-bars i {
+  height: 5px;
+  border-radius: 6px;
+  background: var(--primary);
+}
+.review-bars i + i {
+  height: 4px;
+  background: var(--muted);
+  opacity: 0.55;
+}
+.review-group {
+  border-top: 1px solid var(--line);
+}
+.review-group summary {
+  cursor: pointer;
+  font-weight: 550;
+  min-height: 44px;
+  padding: 14px 0 4px;
+  overflow-wrap: anywhere;
+}
+.review-line,
+.review-actions,
+.review-finished,
+.review-panel h3,
+.week-picks button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.review-actions {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  flex-wrap: wrap;
+}
+.review-actions .primary {
+  margin-left: auto;
+}
+.review-late,
+.review-team .review-name,
+.review-options .review-pick + .review-pick {
+  border-top: 1px solid var(--line);
+}
+.review-late > .review-line {
+  justify-content: space-between;
+  padding-top: 10px;
+}
+.review-late .secondary {
+  flex: none;
+}
+.review-name,
+.review-pick span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+  text-align: left;
+  justify-items: start;
+}
+.review-name,
+.review-pick {
+  width: 100%;
+  font-size: 14px;
+  padding: 10px 6px;
+}
+.review-name small,
+.review-pick small {
+  font-weight: 400;
+}
+.review-name svg {
+  vertical-align: middle;
+  width: 15px;
+  height: 15px;
+}
+.review-move {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
+  align-items: end;
+  margin-top: 10px;
+}
+.review-move input,
+.review-options input {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  background: var(--panel);
+}
+.review-preview,
+.review-move [role='alert'] {
+  grid-column: 1/-1;
+}
+.review-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--accent);
+}
+.review-move [role='alert'] {
+  color: var(--red);
+}
+.review-move .primary {
+  justify-self: start;
+}
+.review-team {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.review-team h3 {
+  margin-bottom: 12px;
+}
+.review-team a:hover {
+  background: var(--hover);
+}
+.review-panel h3 svg,
+.review-pick svg,
+.week-picks svg {
+  color: var(--accent);
+}
+.review-selected {
+  background: var(--tint);
+}
+.review-selected .icon {
+  width: 44px;
+}
+.review-options label {
+  font-weight: 550;
+  font-size: 14px;
+  display: block;
+}
+.review-options input {
+  display: block;
+  padding: 10px 12px;
+  margin: 6px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-weight: 400;
+}
+.review-pick {
+  justify-content: start;
+  gap: 14px;
+}
+.review-finished {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--mint);
+}
+.review-panel .review-finished {
+  color: var(--green);
+}
+.week-picks {
+  border-top: 1px solid var(--line);
+  padding-block: 12px;
+}
+.week-picks h3 {
+  font-size: 14px;
+}
+.week-picks button {
+  width: 100%;
+  justify-content: start;
+  overflow-wrap: anywhere;
+  min-height: 44px;
+  padding-inline: 4px;
+}
+@media (max-width: 1120px) {
+  .review-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .review-team,
+  .review-move {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .review-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .review-steps button {
+    justify-content: start;
+    padding-left: 8px;
+  }
+  .weekly-review input,
+  .weekly-review .heading select {
+    font-size: 16px;
+  }
+  .review-title {
+    scroll-margin-top: 215px;
+  }
+}
+@media (max-width: 520px) {
+  .review-late > .review-line {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .review-move .quick button,
+  .review-move .primary {
+    width: 100%;
+  }
+  .review-actions button {
+    flex: 1 1 auto;
+  }
+  .review-metrics {
+    gap: 8px;
+  }
+  .review-metrics > div {
+    padding: 10px;
+  }
+  .review-steps button {
+    font-size: 13px;
+    gap: 5px;
+    padding-inline: 4px;
+  }
+  .review-steps span {
+    width: 20px;
+    height: 20px;
+  }
+  .review-selected .review-line {
+    gap: 4px;
+  }
+  .weekly-review .heading select {
+    width: 100%;
+  }
+}

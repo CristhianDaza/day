@@ -9,6 +9,10 @@ Elige un proyecto y navega entre semanas de lunes a domingo. Pulsa Esta semana p
 - **Tiempo registrado** suma las sesiones de trabajo y los minutos manuales de la semana. Las barras muestran cierres de tareas y reuniones realizadas por día.
 - **Avance por proyecto** refleja el estado actual de las tareas que vencen esa semana. **Tiempo en bloqueo** suma los intervalos del historial disponible por tarea. Los bloqueos simultáneos se acumulan. El historial mide el estado Bloqueada. El recuento de bloqueos actuales incluye también dependencias pendientes, sin deducir su duración.
 
+## Revisión semanal
+
+Con **Todos los proyectos**, en la semana actual o la anterior, pulsa **Revisión semanal** para comparar los resultados, reprogramar vencimientos y preparar las prioridades de los siete días siguientes. Para compartir los avances, vuelve a Informes.
+
 ## Compartir con criterio
 
 1. Despliega **Seguimiento actual** para revisar bloqueos, vencidas y compromisos abiertos de reuniones. Esas listas reflejan la situación de hoy aunque consultes otra semana.

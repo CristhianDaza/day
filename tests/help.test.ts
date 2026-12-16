@@ -99,6 +99,8 @@ it.each([
   ['horario de silencio', 'avisos'],
   ['aplazar', 'avisos'],
   ['resumen diario', 'avisos'],
+  ['revisión semanal', 'revision-semanal'],
+  ['comparar semanas', 'revision-semanal'],
   ['cronómetro', 'enfoque'],
   ['backup', 'respaldos'],
   ['ADR', 'decisiones'],

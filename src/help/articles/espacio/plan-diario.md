@@ -8,6 +8,8 @@ Organiza tareas en bloques de trabajo entre reuniones y descansos. Daily crea un
 2. Elige hoy o una fecha futura. Revisa los espacios libres y ajusta tu horario desde **Preferencias** si hace falta.
 3. Marca **Incluir tareas asignadas a personas** si quieres reservar tiempo para ellas. Pulsa **Generar propuesta**. Esta acción todavía no guarda el plan.
 
+También puedes entrar desde **Revisión semanal** al terminar el recorrido. Las prioridades semanales aparecen en Hoy y sirven de referencia. Para reservar tiempo debes crear y guardar los bloques del día.
+
 ## Qué tiene en cuenta Daily
 
 - Considera tareas pendientes que vencen ese día o antes y cuya fecha de inicio ya llegó para la jornada elegida. Primero van las vencidas. Dentro de cada grupo ordena por prioridad y después por fecha. Una dependencia sin completar o un bloqueo impide reservar la tarea.

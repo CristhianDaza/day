@@ -4,6 +4,8 @@ Antes de compartir avances, comprueba que los datos de la semana reflejen el tra
 
 ## Revisión del viernes
 
+Abre **Revisión semanal** en Gestión para comparar las dos semanas, ajustar fechas, revisar compromisos y elegir prioridades. Si haces el cierre el lunes, elige **Semana anterior** para preparar la semana que acaba de empezar.
+
 1. En **Tareas**, revisa las vencidas y actualiza los estados. Registra el tiempo manual que falte teniendo presente que se anota en la fecha actual.
 2. En **Reuniones**, filtra **Por cerrar**. Finaliza las realizadas y convierte acuerdos pendientes en tareas.
 3. Abre **Informes**, elige la semana y el proyecto. Compara cierres, vencimientos, bloqueos y tiempo de trabajo.

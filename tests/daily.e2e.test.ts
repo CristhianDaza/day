@@ -523,3 +523,23 @@ it('respeta el silencio y solo emite el resumen una vez al reabrir con permisos'
     vi.unstubAllGlobals();
   }
 });
+
+it('retoma una revisión semanal y conserva sus prioridades locales sin editar la tarea', async () => {
+  const { day } = await import('../src/model');
+  const task = entry('Tarea', 'Diseño de la API', day(4));
+  stop();
+  localStorage.setItem('daily.demo.v1', JSON.stringify([task]));
+  vi.resetModules();
+  await boot();
+  await wrapper.get('.desktop a[href="/revision-semanal"]').trigger('click');
+  await flushPromises();
+  await wrapper.get('.review-steps button:last-child').trigger('click');
+  await wrapper.get('.review-pick').trigger('click');
+  stop();
+  vi.resetModules();
+  await boot();
+  await visit('/revision-semanal');
+  expect(wrapper.get('.review-steps [aria-current=step]').text()).toContain('Prioridades');
+  expect(wrapper.get('.review-selected').text()).toContain(task.title);
+  expect(records()).toEqual([task]);
+});

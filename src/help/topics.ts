@@ -17,6 +17,7 @@ export const pageTopics: Record<string, string> = {
   '/notas': 'notas',
   '/decisiones': 'decisiones',
   '/informes': 'informes',
+  '/revision-semanal': 'revision-semanal',
   '/liderazgo': 'liderazgo',
   '/sprints': 'sprints',
   '/plantillas': 'plantillas',

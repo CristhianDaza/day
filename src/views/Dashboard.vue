@@ -8,6 +8,7 @@ import { meetingsFor } from '../dayPlanner';
 import { dayPlan } from '../today';
 import { durationText } from '../productivity';
 import { duration } from '../planning';
+import { useWeeklyReview } from '../stores/weeklyReview';
 import Welcome from '../help/Welcome.vue';
 import { computed, ref } from 'vue';
 import {
@@ -44,6 +45,8 @@ const greeting = computed(() => {
   const hour = new Date(store.now).getHours();
   return hour < 12 ? 'Buenos días' : hour < 18 ? 'Buenas tardes' : 'Buenas noches';
 });
+const review = useWeeklyReview();
+const weekly = computed(() => review.priorities(review.previous));
 const timeline = ref(false);
 const stats = computed(() => [
   {
@@ -234,6 +237,22 @@ const notes = computed(() =>
         >
           <CircleCheckBig />Sin alertas pendientes
         </p>
+        <div v-if="weekly.length" class="week-picks">
+          <div class="actions">
+            <h3>Esta semana</h3>
+            <RouterLink
+              class="link"
+              :to="{ path: '/revision-semanal', query: { semana: review.previous } }"
+              >Ver revisión</RouterLink
+            >
+          </div>
+          <button v-for="task in weekly" :key="task.id" @click="store.edit(task)">
+            <Flag />{{ task.title }}
+          </button>
+        </div>
+        <RouterLink class="priority-action" to="/revision-semanal"
+          ><CalendarDays />Revisión semanal<ChevronRight
+        /></RouterLink>
       </article>
       <article
         v-else-if="id === 'capacity'"

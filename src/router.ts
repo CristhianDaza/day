@@ -29,6 +29,7 @@ const pages: Partial<Record<string, import('vue').Component>> = {
   '/preferencias': Preferences,
   '/calendario': Calendar,
   '/informes': Reports,
+  '/revision-semanal': () => import('./views/WeeklyReview.vue'),
 };
 export const routes = [
   ...sections.map((s) => ({

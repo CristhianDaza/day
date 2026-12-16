@@ -19,6 +19,7 @@ import {
   Users,
   NotebookPen,
   CalendarRange,
+  ListChecks,
   Star,
   Archive,
   Trash2,
@@ -42,6 +43,7 @@ export const sections = [
   { path: '/notas', label: 'Notas', icon: NotebookPen, kind: 'Nota' },
   { path: '/decisiones', label: 'Decisiones', icon: BookOpenCheck, kind: 'Nota' },
   { path: '/informes', label: 'Informes', icon: ChartNoAxesCombined },
+  { path: '/revision-semanal', label: 'Revisión semanal', icon: ListChecks },
   { path: '/liderazgo', label: 'Liderazgo', icon: PanelsTopLeft },
   { path: '/sprints', label: 'Sprints', icon: Flag },
   { path: '/plantillas', label: 'Plantillas', icon: Files },
@@ -79,6 +81,7 @@ export function readDock(value: unknown): string[] {
 }
 const shortNames: Record<string, string> = {
   '/calendario': 'Agenda',
+  '/revision-semanal': 'Revisión',
   '/notificaciones': 'Avisos',
   '/proximos': 'Próximos',
   '/preferencias': 'Ajustes',
