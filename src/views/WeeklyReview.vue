@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ArrowLeft, ArrowRight, Check, CircleCheckBig, Flag, Users, X } from 'lucide-vue-next';
 import { useDaily } from '../stores/daily';
+import { useTrends } from '../stores/trends';
 import { useWeeklyReview } from '../stores/weeklyReview';
 import { useDashboard } from '../stores/dashboard';
 import { nextWorkday } from '../dayPlanner';
@@ -14,6 +15,7 @@ import ReviewOverdue from '../components/ReviewOverdue.vue';
 
 const store = useDaily();
 const review = useWeeklyReview();
+const trends = useTrends();
 const dashboard = useDashboard();
 const route = useRoute();
 const router = useRouter();
@@ -25,6 +27,7 @@ const targetEnd = computed(() => dateAfter(target.value, 6));
 const firstDay = computed(() => nextWorkday(dateAfter(target.value, -1), dashboard.settings));
 const planningDate = computed(() => (firstDay.value < store.today ? store.today : firstDay.value));
 const step = computed(() => review.progress(start.value).step);
+const saved = computed(() => trends.history[start.value]);
 const finished = computed(() => step.value === steps.length);
 const balance = computed(() => reviewBalance(store.items, start.value, store.today, store.now));
 const stats = computed(() => balance.value.current);
@@ -64,14 +67,18 @@ watch([start, step], () => {
 watch(search, () => {
   limit.value = 12;
 });
+function capture() {
+  return trends.capture(start.value, review.progress(start.value).priorities);
+}
 async function go(index: number) {
+  if (index === steps.length && !capture()) return;
   review.update(start.value, { step: index });
   await nextTick();
   heading.value?.focus({ preventScroll: true });
   heading.value?.scrollIntoView?.({ block: 'start' });
 }
 function toggle(task: Entry) {
-  const ids = [...chosen.value];
+  const ids = review.progress(start.value).priorities;
   review.update(start.value, {
     priorities: chosen.value.has(task.id) ? ids.filter((id) => id !== task.id) : [...ids, task.id],
   });
@@ -115,6 +122,7 @@ function detail(task: Entry) {
       No se pudo guardar el progreso en este navegador. Los cambios en tareas se guardan por
       separado.
     </p>
+    <p v-if="trends.error" class="alert" role="alert">{{ trends.error }}</p>
     <section class="panel review-panel">
       <div ref="heading" class="review-title" tabindex="-1">
         <small v-if="!finished">Paso {{ step + 1 }} de {{ steps.length }}</small>
@@ -247,6 +255,13 @@ function detail(task: Entry) {
         <p v-if="finished" class="review-finished" role="status">
           <CircleCheckBig />Has cerrado la revisión. Puedes volver a cualquiera de los pasos.
         </p>
+        <p v-if="!finished">
+          Al finalizar se {{ saved ? 'actualiza el cierre anterior' : 'guarda un cierre' }} de la
+          semana elegida en el historial de este navegador.
+        </p>
+        <p v-else-if="!saved">
+          Esta revisión todavía no tiene un cierre guardado. Puedes registrar sus cifras actuales.
+        </p>
         <h3><Flag /> Prioridades del {{ dates(target, targetEnd) }}</h3>
         <p v-if="!finished">
           Selecciona las tareas que quieres ver en Hoy durante esa semana. Se guardan en este
@@ -300,12 +315,24 @@ function detail(task: Entry) {
             >Planificar el día <ArrowRight
           /></RouterLink>
           <RouterLink class="secondary" to="/">Ir a Hoy</RouterLink>
+          <button v-if="!saved" class="secondary" @click="capture">Guardar cierre actual</button>
+          <RouterLink
+            class="link"
+            :to="{ path: '/tendencias', query: { semana: start }, hash: '#historial' }"
+            >Historial de cierres</RouterLink
+          >
         </div>
       </template>
       <div v-if="!finished" class="review-actions">
         <button v-if="step" class="secondary" @click="go(step - 1)"><ArrowLeft />Atrás</button>
         <button class="primary" @click="go(step + 1)">
-          {{ step === steps.length - 1 ? 'Finalizar revisión' : 'Continuar' }}<ArrowRight />
+          {{
+            step === steps.length - 1
+              ? saved
+                ? 'Actualizar cierre'
+                : 'Finalizar revisión'
+              : 'Continuar'
+          }}<ArrowRight />
         </button>
       </div>
     </section>

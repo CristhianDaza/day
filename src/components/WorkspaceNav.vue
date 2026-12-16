@@ -34,7 +34,9 @@ const groups = [
   {
     label: 'Gestión',
     links: sections.filter(
-      (s) => s.kind || ['/informes', '/revision-semanal', '/liderazgo', '/sprints'].includes(s.path)
+      (s) =>
+        s.kind ||
+        ['/informes', '/tendencias', '/revision-semanal', '/liderazgo', '/sprints'].includes(s.path)
     ),
   },
   {

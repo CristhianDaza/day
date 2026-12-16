@@ -146,13 +146,17 @@ export const metadata: Record<string, Meta> = {
     'notas decidir proyecto editor'
   ),
   plantillas: topic('plantilla reutilizar copia modelo', 'reuniones notas planificacion editor'),
+  tendencias: topic(
+    'tendencias productividad historial de cierres comparativa mensual comparar meses evolución graficas semanales cumplimiento prioridades tiempo en bloqueo carga de trabajo',
+    'revision-semanal informes cierre enfoque respaldos'
+  ),
   'revision-semanal': topic(
     'revision semanal guiada comparar semanas balance reprogramar vencidas preparar proximas prioridades compromisos equipo',
-    'informes cierre hoy plan-diario acuerdos planificacion'
+    'tendencias informes cierre hoy plan-diario acuerdos planificacion'
   ),
   informes: topic(
     'que incluye informacion informe semanal reporte metricas horas descargar estadisticas',
-    'revision-semanal cierre privacidad enfoque daily'
+    'tendencias revision-semanal cierre privacidad enfoque daily'
   ),
   sprints: topic(
     'sprint alcance retrospectiva objetivo iteracion',

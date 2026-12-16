@@ -543,3 +543,36 @@ it('retoma una revisión semanal y conserva sus prioridades locales sin editar l
   expect(wrapper.get('.review-selected').text()).toContain(task.title);
   expect(records()).toEqual([task]);
 });
+
+it('conserva el historial local al reabrir y sigue prioridades aunque expire el progreso semanal', async () => {
+  const { day } = await import('../src/model');
+  const { monday } = await import('../src/planning');
+  const { dateAfter } = await import('../src/workflow');
+  const start = monday(day());
+  const task = entry('Tarea', 'Título privado', dateAfter(start, 7));
+  stop();
+  localStorage.setItem('daily.demo.v1', JSON.stringify([task]));
+  vi.resetModules();
+  await boot();
+  await visit('/revision-semanal');
+  await wrapper.get('.review-steps button:last-child').trigger('click');
+  await wrapper.get('.review-pick').trigger('click');
+  await wrapper.get('.review-actions .primary').trigger('click');
+  expect(wrapper.find('.review-finished').exists()).toBe(true);
+  expect(localStorage.getItem('daily.draft.demo.weeklyHistory.v1')).not.toContain(task.title);
+  stop();
+  const finished = Date.parse(task.date + 'T12:00');
+  localStorage.setItem(
+    'daily.demo.v1',
+    JSON.stringify([{ ...task, done: true, completedAt: finished }])
+  );
+  vi.resetModules();
+  vi.spyOn(Date, 'now').mockReturnValue(Date.parse(dateAfter(start, 21) + 'T12:00'));
+  await boot();
+  await visit('/tendencias');
+  expect(wrapper.findAll('.trend-close')).toHaveLength(1);
+  expect(wrapper.get('.trend-close progress').attributes('value')).toBe('1');
+  await wrapper.get('.trend-filters select:first-child').setValue('week');
+  await wrapper.get('.trend-chart select').setValue('fulfillment');
+  expect(wrapper.get('.trend-bars').text()).toContain('100 %');
+});

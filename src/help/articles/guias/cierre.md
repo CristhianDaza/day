@@ -12,6 +12,8 @@ Abre **Revisión semanal** en Gestión para comparar las dos semanas, ajustar fe
 4. Revisa el texto para compartir y cópialo o descárgalo.
 5. Abre **Próximos días** y **Calendario** para detectar cruces y compromisos de la semana siguiente.
 
+Al finalizar la revisión se guarda un cierre local. En **Tendencias** puedes consultar el historial y medir el cumplimiento de las prioridades de la semana siguiente.
+
 ## Al consultar el pasado
 
 Si revisas una semana anterior, recuerda que Seguimiento actual muestra los pendientes de hoy.

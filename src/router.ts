@@ -29,6 +29,7 @@ const pages: Partial<Record<string, import('vue').Component>> = {
   '/preferencias': Preferences,
   '/calendario': Calendar,
   '/informes': Reports,
+  '/tendencias': () => import('./views/Trends.vue'),
   '/revision-semanal': () => import('./views/WeeklyReview.vue'),
 };
 export const routes = [
@@ -58,6 +59,7 @@ export const router = createRouter({
   history: createWebHistory(),
   routes,
   scrollBehavior(to, from, position) {
+    if (to.path === '/tendencias' && to.hash === '#historial') return { el: '#historial', top: 96 };
     if (to.path === '/preferencias' && to.hash === '#avisos') return { el: '#avisos', top: 96 };
     if (to.path !== from.path || (to.path === '/ayuda' && to.query.guia !== from.query.guia))
       return position ?? { top: 0 };

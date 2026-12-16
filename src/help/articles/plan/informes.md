@@ -13,6 +13,10 @@ Elige un proyecto y navega entre semanas de lunes a domingo. Pulsa Esta semana p
 
 Con **Todos los proyectos**, en la semana actual o la anterior, pulsa **Revisión semanal** para comparar los resultados, reprogramar vencimientos y preparar las prioridades de los siete días siguientes. Para compartir los avances, vuelve a Informes.
 
+## Tendencias
+
+Pulsa **Ver tendencias** para comparar hasta ocho semanas o seis meses. Se conserva el filtro de proyecto. La gráfica cambia con tus registros y el historial conserva las cifras de cada revisión guardada.
+
 ## Compartir con criterio
 
 1. Despliega **Seguimiento actual** para revisar bloqueos, vencidas y compromisos abiertos de reuniones. Esas listas reflejan la situación de hoy aunque consultes otra semana.

@@ -950,6 +950,16 @@ it.each([320, 375, 430, 640, 768, 900, 1024, 1440])(
       expect(css('.dashboard').gridTemplateColumns.match(/minmax/g)).toHaveLength(
         width <= 1120 ? 1 : 2
       );
+      await router.push('/tendencias');
+      await flushPromises();
+      expect(css('.trend-grid').gridTemplateColumns.match(/minmax/g)).toHaveLength(
+        width > 1180 ? 2 : 1
+      );
+      expect(css('.trend-bars button').minHeight).toBe('44px');
+      expect(css('.trend-compare tbody tr').display).toBe(width <= 520 ? 'grid' : 'table-row');
+      if (width <= 680) expect(css('.trend-filters select').fontSize).toBe('16px');
+      await wrapper.get('.trend-bars button').trigger('click');
+      expect(wrapper.get('.trend-bars button').attributes('aria-pressed')).toBe('true');
       await router.push('/revision-semanal');
       await flushPromises();
       expect(css('.review-steps').gridTemplateColumns.startsWith('repeat(2')).toBe(width <= 760);
@@ -1916,6 +1926,99 @@ it('abre desde Informes la revisión de la semana anterior y maneja un espacio v
   expect(wrapper.findAll('.review-metrics strong').every((x) => x.text() === '0')).toBe(true);
   await wrapper.get('.review-steps button:last-child').trigger('click');
   expect(wrapper.get('.review-options').text()).toContain('No hay más tareas');
+  await wrapper.get('.review-actions .primary').trigger('click');
+  expect(wrapper.find('.review-finished').exists()).toBe(true);
+});
+
+it('cambia el período, el proyecto y el indicador de tendencias sin mezclar los resultados', async () => {
+  store.now = new Date(2026, 11, 18, 10).getTime();
+  const project = entry('Proyecto', 'Portal');
+  const closed = {
+    ...entry('Tarea', 'Cierre', '2026-11-28', project.id),
+    done: true,
+    completedAt: store.now,
+  };
+  items.value = [project, closed, entry('Tarea', 'Pendiente', '2026-12-12')];
+  await router.push('/tendencias');
+  await flushPromises();
+  const value = () => wrapper.get('.trend-bars button[aria-pressed=true] strong').text();
+  expect(wrapper.findAll('.trend-bars button')).toHaveLength(6);
+  expect(value()).toBe('1');
+  await wrapper.get('.trend-compare tbody tr:nth-child(2) button').trigger('click');
+  expect(value()).toBe('1');
+  const filter = wrapper.get('.trend-filters select:last-child');
+  await filter.setValue(project.id);
+  expect(value()).toBe('0');
+  await filter.setValue('');
+  expect(value()).toBe('1');
+  await filter.setValue(project.id);
+  await wrapper.get('.trend-chart select').setValue('due');
+  await wrapper.get('.trend-bars button:nth-child(5)').trigger('click');
+  expect(value()).toBe('1');
+  expect(wrapper.get('.trend-compare > strong').text()).toContain('nov');
+  await wrapper.get('.trend-nav button:first-child').trigger('click');
+  expect(value()).toBe('1');
+  await wrapper.get('.trend-nav .secondary').trigger('click');
+  expect(value()).toBe('0');
+  await wrapper.get('.trend-filters select:first-child').setValue('week');
+  expect(wrapper.findAll('.trend-bars button')).toHaveLength(8);
+  await wrapper.get('.trend-chart select').setValue('fulfillment');
+  expect(value()).toBe('—');
+  expect(wrapper.get('.trend-compare').text()).toContain('Sin prioridades');
+  await router.push('/informes');
+  await flushPromises();
+  await wrapper.get('[aria-label="Proyecto del informe"]').setValue(project.id);
+  await wrapper.get('.date-nav a').trigger('click');
+  await flushPromises();
+  expect((wrapper.get('.trend-filters select:last-child').element as HTMLSelectElement).value).toBe(
+    project.id
+  );
+  expect(wrapper.findAll('.trend-bars button')).toHaveLength(8);
+  expect(save).not.toHaveBeenCalled();
+});
+it('mantiene un único cierre al actualizar y muestra los resultados por proyecto', async () => {
+  store.now = new Date(2026, 11, 18, 10).getTime();
+  const project = entry('Proyecto', 'Portal');
+  const x = entry('Tarea', 'Caso privado', '2026-12-14', project.id);
+  items.value = [project, x, entry('Tarea', 'Sin asignar', '2026-12-15')];
+  await router.push('/revision-semanal');
+  await flushPromises();
+  await wrapper.get('.review-steps button:last-child').trigger('click');
+  await wrapper.get('.review-actions .primary').trigger('click');
+  items.value = [project, { ...x, done: true, completedAt: store.now }];
+  await wrapper.get('.review-panel a.link').trigger('click');
+  await flushPromises();
+  expect(router.currentRoute.value.hash).toBe('#historial');
+  expect(wrapper.get('.trend-close').attributes('open')).toBeDefined();
+  expect(wrapper.get('.trend-close dd').text()).toBe('0');
+  expect(wrapper.get('.trend-close dl div:nth-child(2) dd').text()).toBe('2');
+  await wrapper.get('.trend-filters select:last-child').setValue(project.id);
+  expect(wrapper.get('.trend-close dl div:nth-child(2) dd').text()).toBe('1');
+  await router.push('/revision-semanal');
+  await flushPromises();
+  await wrapper.get('.review-steps button:last-child').trigger('click');
+  expect(wrapper.get('.review-actions .primary').text()).toContain('Actualizar cierre');
+  await wrapper.get('.review-actions .primary').trigger('click');
+  await router.push('/tendencias');
+  await flushPromises();
+  expect(wrapper.findAll('.trend-close')).toHaveLength(1);
+  expect(wrapper.get('.trend-close dd').text()).toBe('1');
+  expect(save).not.toHaveBeenCalled();
+});
+it('permite reintentar un cierre si falla el almacenamiento, sin marcarlo como finalizado', async () => {
+  await router.push('/revision-semanal');
+  await flushPromises();
+  await wrapper.get('.review-steps button:last-child').trigger('click');
+  const fail = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    throw Error('quota');
+  });
+  try {
+    await wrapper.get('.review-actions .primary').trigger('click');
+    expect(wrapper.get('.weekly-review [role=alert]').text()).toContain('guardar el cierre');
+    expect(wrapper.find('.review-finished').exists()).toBe(false);
+  } finally {
+    fail.mockRestore();
+  }
   await wrapper.get('.review-actions .primary').trigger('click');
   expect(wrapper.find('.review-finished').exists()).toBe(true);
 });

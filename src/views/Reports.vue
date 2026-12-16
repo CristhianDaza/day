@@ -79,6 +79,11 @@ const short = (d: string) =>
       :to="{ path: '/revision-semanal', query: { semana: stats.start } }"
       >Revisión semanal</RouterLink
     >
+    <RouterLink
+      class="link"
+      :to="{ path: '/tendencias', query: { proyecto: project || undefined, semana: stats.start } }"
+      >Ver tendencias</RouterLink
+    >
   </div>
   <div class="stats">
     <div v-for="[label, n] in cards" :key="label" class="panel stat">
