@@ -959,6 +959,15 @@ it.each([320, 375, 430, 640, 768, 900, 1024, 1440])(
         width <= 430 ? 1 : width <= 800 ? 2 : 3
       );
       if (width <= 640) expect(css('.assignment-fields select').minHeight).toBe('44px');
+      await router.push('/automatizaciones');
+      await flushPromises();
+      expect(css('.rule-grid').gridTemplateColumns.match(/minmax/g)).toHaveLength(
+        width <= 1120 ? 1 : 2
+      );
+      await wrapper.get('.rule-example:last-child').trigger('click');
+      expect(css('.rule-form .pair').gridTemplateColumns.startsWith('repeat(2')).toBe(width > 640);
+      if (width <= 640) expect(css('.rule-form select').minHeight).toBe('44px');
+      await wrapper.get('.rule-form .secondary').trigger('click');
       const tomorrow = day(1, store.now);
       const nextMonday = day(1 + ((8 - new Date(tomorrow + 'T12:00').getDay()) % 7), store.now);
       await router.push('/planificar?fecha=' + nextMonday);
@@ -1361,4 +1370,135 @@ it('revisa tareas sin responsable y evita confirmar una selección desactualizad
   await button('Confirmar asignación').trigger('click');
   await flushPromises();
   expect(store.index.get(task.id)?.person).toBe(person.id);
+});
+
+it('revisa, activa, pausa, edita y elimina reglas sin deshacer acciones guardadas', async () => {
+  store.now = new Date(2026, 11, 15, 8).getTime();
+  const t = entry('Tarea', 'Primera entrega', day(-1, store.now));
+  items.value = [t];
+  await router.push('/automatizaciones');
+  await flushPromises();
+  await button('Nueva regla').trigger('click');
+  await wrapper.get('.rule-form input').setValue('Atender atrasos');
+  expect(wrapper.get('.rule-preview').text()).toContain(t.title);
+  await wrapper.get('.rule-form').trigger('submit');
+  expect(save).not.toHaveBeenCalled();
+  expect(wrapper.get('.rule-title').text()).toContain('En pausa');
+  await button('Activar regla').trigger('click');
+  await flushPromises();
+  expect(items.value[0].priority).toBe('Alta');
+  expect(wrapper.get('.rule-event').text()).toContain('Primera entrega');
+  await button('Pausar').trigger('click');
+  items.value.push(entry('Tarea', 'Otra entrega', t.date));
+  store.now += 30000;
+  await flushPromises();
+  expect(save).toHaveBeenCalledTimes(1);
+  await wrapper.get('[aria-label="Editar Atender atrasos"]').trigger('click');
+  await wrapper.get('.rule-form input').setValue('Priorizar');
+  await wrapper.get('.rule-form').trigger('submit');
+  expect(wrapper.get('.rule-preview').text()).toContain('Otra entrega');
+  await button('Activar regla').trigger('click');
+  await flushPromises();
+  expect(save).toHaveBeenCalledTimes(2);
+  await wrapper.get('[aria-label="Eliminar Priorizar"]').trigger('click');
+  await button('Sí, eliminar').trigger('click');
+  expect(wrapper.find('.rule-item').exists()).toBe(false);
+  expect(wrapper.find('.rule-event').exists()).toBe(false);
+  expect(items.value.every((x) => x.priority === 'Alta')).toBe(true);
+});
+it('reintenta una creación fallida con el mismo ID y espera al cierre del editor', async () => {
+  const { useAutomations } = await import('../src/stores/automations');
+  const { newRule } = await import('../src/automations');
+  const rules = useAutomations();
+  store.now = new Date(2026, 11, 15, 10).getTime();
+  await nextTick();
+  const rule = {
+    ...newRule('schedule'),
+    enabled: true,
+    name: 'Rutina',
+    title: 'Trabajar',
+    frequency: 'Diaria' as const,
+  };
+  expect(rules.put(rule)).toBe(true);
+  store.create('Tarea');
+  await rules.run();
+  expect(save).not.toHaveBeenCalled();
+  store.editor = null;
+  vi.mocked(save).mockRejectedValueOnce(new Error('Sin conexión'));
+  await rules.run();
+  expect(rules.error).toContain('Rutina');
+  expect(rules.history).toHaveLength(0);
+  await Promise.all([rules.run(), rules.run()]);
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(vi.mocked(save).mock.calls[0][0].id).toBe(vi.mocked(save).mock.calls[1][0].id);
+  expect(rules.history).toHaveLength(1);
+  expect(rules.error).toBe('');
+  store.now += 30000;
+  await flushPromises();
+  expect(save).toHaveBeenCalledTimes(2);
+  store.now += 86400000;
+  await flushPromises();
+  expect(save).toHaveBeenCalledTimes(3);
+});
+it('no repone el recordatorio descartado aunque la regla siga activa', async () => {
+  store.now = new Date(2026, 11, 15, 10).getTime();
+  const task = entry('Tarea', 'Revisión de API', day(1, store.now));
+  items.value = [task];
+  await router.push('/automatizaciones');
+  await flushPromises();
+  await button('Recordar vencimientos').trigger('click');
+  await wrapper.get('.rule-form').trigger('submit');
+  await button('Activar regla').trigger('click');
+  await flushPromises();
+  expect(items.value[0].reminder).toBe('2026-12-15T09:00');
+  await wrapper.get('[aria-label="Descartar recordatorio Revisión de API"]').trigger('click');
+  await flushPromises();
+  await router.push('/');
+  store.now += 30000;
+  await flushPromises();
+  expect(items.value[0].reminder).toBe('');
+  expect(save).toHaveBeenCalledTimes(2);
+});
+it('evita ejecutar si la configuración no puede guardarse o está dañada', async () => {
+  const { useAutomations } = await import('../src/stores/automations');
+  const { newRule } = await import('../src/automations');
+  const rules = useAutomations();
+  const rule = { ...newRule('late'), name: 'Atrasos', enabled: true };
+  const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    throw Error('quota');
+  });
+  try {
+    expect(rules.put(rule)).toBe(false);
+    expect(rules.enabled).toHaveLength(0);
+  } finally {
+    write.mockRestore();
+  }
+  localStorage.setItem('daily.test.draft.automations.v1', '{');
+  await rules.run();
+  expect(rules.error).toContain('leer');
+  expect(save).not.toHaveBeenCalled();
+});
+
+it('al activar solo aplica la regla revisada y conserva como máximo las últimas 40 acciones', async () => {
+  const { useAutomations } = await import('../src/stores/automations');
+  const { newRule } = await import('../src/automations');
+  const rules = useAutomations();
+  store.now = new Date(2026, 11, 15, 10).getTime();
+  await nextTick();
+  const routine = { ...newRule('schedule'), name: 'Rutina', title: 'Diaria', enabled: true };
+  const urgent = { ...newRule('late'), name: 'Priorizar', enabled: true };
+  items.value = Array.from({ length: 41 }, (_, i) =>
+    entry('Tarea', 'Atrasada ' + i, day(-1, store.now))
+  );
+  rules.put(routine);
+  rules.put(urgent);
+  await rules.run(urgent.id);
+  expect(save).toHaveBeenCalledTimes(41);
+  expect(items.value).toHaveLength(41);
+  expect(rules.history).toHaveLength(40);
+  expect(rules.history.every((event) => event.ruleId === urgent.id)).toBe(true);
+  await rules.run();
+  expect(items.value).toHaveLength(42);
+  expect(rules.history[0].ruleId).toBe(routine.id);
+  expect(rules.history).toHaveLength(40);
 });

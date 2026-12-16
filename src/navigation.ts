@@ -3,6 +3,7 @@ import {
   BookOpen,
   Inbox,
   Plug,
+  Workflow,
   Timer,
   PanelsTopLeft,
   Flag,
@@ -44,6 +45,7 @@ export const sections = [
   { path: '/plantillas', label: 'Plantillas', icon: Files },
   { path: '/archivo', label: 'Archivo', icon: Archive },
   { path: '/papelera', label: 'Papelera', icon: Trash2 },
+  { path: '/automatizaciones', label: 'Automatizaciones', icon: Workflow },
   { path: '/integraciones', label: 'Integraciones', icon: Plug },
   { path: '/ayuda', label: 'Ayuda y guías', icon: BookOpen },
   { path: '/preferencias', label: 'Preferencias', icon: Settings },
@@ -79,6 +81,7 @@ const shortNames: Record<string, string> = {
   '/preferencias': 'Ajustes',
   '/ayuda': 'Ayuda',
   '/integraciones': 'Conexiones',
+  '/automatizaciones': 'Reglas',
 };
 export function dockLink(path: string) {
   const section = sections.find((s) => s.path === path)!;

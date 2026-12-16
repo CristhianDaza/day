@@ -25,6 +25,8 @@ En **Barra inferior del celular**, elige los cuatro accesos en orden de izquierd
 
 También puedes cambiar este horario en **Hoy** desde **Personalizar**. El mismo horario se aplica a cada día marcado y se usa para calcular tu tiempo disponible. En Mi Daily, la opción Desde el último día laborable consulta los días que seleccionaste.
 
+Las rutinas de **Automatizaciones** con frecuencia Días laborables también usan esta selección.
+
 ## Vistas guardadas
 
 En Tareas, Reuniones y Calendario puedes reutilizar filtros con **Guardar vista**. Busca «vistas» en Ayuda y guías para ver ejemplos. Las preferencias y las vistas guardadas son locales a este navegador, incluso si inicias sesión en otro dispositivo.

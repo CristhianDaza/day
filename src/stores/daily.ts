@@ -246,6 +246,7 @@ export const useDaily = defineStore('daily', () => {
     items,
     createDecision,
     unsynced,
+    online,
     syncFailure,
     drafts,
     refreshDrafts,

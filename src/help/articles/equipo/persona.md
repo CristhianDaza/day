@@ -9,6 +9,8 @@ Abre una tarjeta de Equipo para preparar un seguimiento con los datos de la pers
 3. En **Editar objetivos**, añade un objetivo como «Dirigir la próxima revisión», un paso concreto, la fecha de revisión y el progreso de 0 a 100 %. Guarda. Al llegar a 100 % se considera cumplido.
 4. **Programar 1:1** propone la fecha de seguimiento si es futura o la de hoy. Completa la hora y guarda.
 
+El ejemplo **Preparar seguimientos** en Automatizaciones crea una tarea excluida de Mi Daily por cada fecha de seguimiento alcanzada. Actualiza el perfil para fijar la próxima fecha.
+
 ## Revisar la disponibilidad
 
 En **Disponibilidad**, compara el trabajo pendiente con el tiempo disponible de hoy o de los próximos 7 o 14 días. Las ausencias cubren ambos extremos del intervalo. Usa **Editar disponibilidad** para ajustar horario, pausas y ausencias. Liderazgo permite comparar personas y probar reasignaciones.

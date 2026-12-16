@@ -39,7 +39,14 @@ const groups = [
   {
     label: 'Organización',
     links: sections.filter((s) =>
-      ['/ayuda', '/integraciones', '/plantillas', '/archivo', '/papelera'].includes(s.path)
+      [
+        '/ayuda',
+        '/automatizaciones',
+        '/integraciones',
+        '/plantillas',
+        '/archivo',
+        '/papelera',
+      ].includes(s.path)
     ),
   },
 ];

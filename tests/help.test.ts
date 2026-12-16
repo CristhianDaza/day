@@ -94,6 +94,7 @@ it.each([
   ['días laborables', 'preferencias'],
   ['planificación inteligente', 'plan-diario'],
   ['sobrecarga y disponibilidad', 'capacidad'],
+  ['automatizar tareas', 'automatizaciones'],
   ['cronómetro', 'enfoque'],
   ['backup', 'respaldos'],
   ['ADR', 'decisiones'],

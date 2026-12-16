@@ -365,3 +365,44 @@ it('mantiene la disponibilidad y la asignación al reabrir la demo', async () =>
   expect(records().find((x) => x.id === ticket.id)?.person).toBe(person.id);
   expect(records().find((x) => x.id === person.id)?.availability?.absences).toHaveLength(1);
 });
+
+it('aplica las reglas al abrir Daily y evita duplicar seguimientos y recurrencias', async () => {
+  const { day } = await import('../src/model');
+  const { newRule } = await import('../src/automations');
+  const person = { ...entry('Persona', 'Luis'), followUp: day() };
+  const task = {
+    ...entry('Tarea', 'Rutina semanal', day()),
+    steps: [{ id: 'uno', title: 'Paso', done: true }],
+    recurrence: 'Semanal' as const,
+  };
+  stop();
+  localStorage.setItem('daily.demo.v1', JSON.stringify([person, task]));
+  localStorage.setItem(
+    'daily.draft.demo.automations.v1',
+    JSON.stringify({
+      rules: [
+        { ...newRule('follow'), name: 'Revisar', enabled: true },
+        { ...newRule('steps'), name: 'Terminar', action: 'finish', enabled: true },
+      ],
+      seen: [],
+      history: [],
+    })
+  );
+  vi.resetModules();
+  await boot();
+  await visit('/automatizaciones');
+  expect(wrapper.findAll('.rule-event')).toHaveLength(2);
+  expect(records()).toHaveLength(4);
+  const completed = records().find((x) => x.id === task.id)!;
+  expect(completed.done).toBe(true);
+  expect(records().find((x) => x.id === completed.nextTask)?.done).toBe(false);
+  expect(records().find((x) => x.person === person.id)?.excludeDaily).toBe(true);
+  stop();
+  vi.resetModules();
+  await boot();
+  await visit('/automatizaciones');
+  await wrapper.get('.automations .heading .secondary').trigger('click');
+  await flushPromises();
+  expect(wrapper.findAll('.rule-event')).toHaveLength(2);
+  expect(records()).toHaveLength(4);
+});

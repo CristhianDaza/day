@@ -297,3 +297,22 @@ it('reconoce el mismo cambio enviado por otra pestaña aunque Firestore reordene
   expect(f.txSet).not.toHaveBeenCalled();
   expect(records.items.value[0]).toEqual(queued);
 });
+
+it('comprueba la versión de una creación automática antes de escribir en Firebase', async () => {
+  const { records, auth } = await connect();
+  await auth('fake-owner');
+  const task = {
+    ...entry('Tarea', 'Seguimiento', '2026-12-15'),
+    id: 'auto_' + crypto.randomUUID(),
+  };
+  await records.save(task);
+  expect(f.get).toHaveBeenCalledTimes(1);
+  expect(f.txSet).toHaveBeenCalledTimes(1);
+  expect(f.setDoc).not.toHaveBeenCalled();
+  f.get.mockResolvedValueOnce({
+    exists: () => true,
+    data: () => ({ ...task, title: 'Otra versión' }),
+  });
+  await expect(records.save(task)).rejects.toThrow('cambió');
+  expect(f.txSet).toHaveBeenCalledTimes(1);
+});

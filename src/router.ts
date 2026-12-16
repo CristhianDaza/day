@@ -16,6 +16,7 @@ const Templates = () => import('./views/Templates.vue');
 const pages: Partial<Record<string, import('vue').Component>> = {
   '/': Dashboard,
   '/ayuda': () => import('./views/Help.vue'),
+  '/automatizaciones': () => import('./views/Automations.vue'),
   '/integraciones': () => import('./views/Integrations.vue'),
   '/sprints': Sprints,
   '/liderazgo': Leadership,

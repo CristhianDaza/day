@@ -24,6 +24,7 @@ import {
 } from 'lucide-vue-next';
 import { useProjectScope } from './composables/useProjectScope';
 import { useTaskCreation } from './composables/useTaskCreation';
+import { useAutomations } from './stores/automations';
 import { useDaily } from './stores/daily';
 import { usePreferences } from './stores/preferences';
 import Conflicts from './components/Conflicts.vue';
@@ -43,6 +44,19 @@ const store = useDaily(),
   route = useRoute(),
   router = useRouter();
 const focus = useFocus();
+const automations = useAutomations();
+function checkRules() {
+  if (automations.enabled.length && !automations.error) void automations.run();
+}
+function syncRules() {
+  if (!automations.running) automations.reload();
+}
+watch(() => store.now, checkRules);
+onMounted(() => {
+  checkRules();
+  window.addEventListener('storage', syncRules);
+});
+onUnmounted(() => window.removeEventListener('storage', syncRules));
 const tour = useOrientation();
 const Tour = defineAsyncComponent(() => import('./help/Tour.vue'));
 const loading = ref(false);
@@ -301,6 +315,14 @@ async function signOut() {
         <button v-if="store.unsynced && !conflicts.length" class="link" @click="flush()">
           Reintentar sincronización
         </button>
+        <RouterLink
+          v-if="
+            automations.error && automations.enabled.length && route.path !== '/automatizaciones'
+          "
+          class="alert"
+          to="/automatizaciones"
+          >Hay automatizaciones pendientes de revisión. Ver reglas</RouterLink
+        >
         <div v-if="store.syncFailure" class="alert" role="alert">
           {{ store.syncFailure
           }}<button class="icon" aria-label="Cerrar aviso" @click="store.syncFailure = ''">

@@ -75,7 +75,7 @@ export const metadata: Record<string, Meta> = {
   ),
   tareas: topic(
     'tablero kanban filtros mover arrastrar lista estado prioridad bloqueos',
-    'planificacion repetir enfoque editor vistas'
+    'planificacion repetir automatizaciones enfoque editor vistas'
   ),
   planificacion: topic(
     'crear tarea campos dependencia subtarea recordatorio etiquetas tiempo estimacion fecha vencimiento duplicar historial',
@@ -84,7 +84,7 @@ export const metadata: Record<string, Meta> = {
   ),
   repetir: topic(
     'crear tarea recurrente recurrencia repetir repeticion periodica reprogramar aplazar',
-    'planificacion reuniones calendario',
+    'planificacion automatizaciones reuniones calendario',
     '/tareas'
   ),
   proyectos: topic(
@@ -102,7 +102,7 @@ export const metadata: Record<string, Meta> = {
   ),
   persona: topic(
     'perfil integrante historial objetivos privados progreso crecimiento',
-    'equipo capacidad uno-a-uno acuerdos',
+    'equipo capacidad automatizaciones uno-a-uno acuerdos',
     '/equipo'
   ),
   reuniones: topic(
@@ -144,6 +144,10 @@ export const metadata: Record<string, Meta> = {
   sprints: topic(
     'sprint alcance retrospectiva objetivo iteracion',
     'planificar liderazgo tareas editor'
+  ),
+  automatizaciones: topic(
+    'automatizar reglas acciones recurrentes automaticas rutinas disparador condiciones seguimiento programar prioridad recordatorios historial',
+    'repetir tareas persona preferencias sincronizacion'
   ),
   integraciones: topic(
     'integracion configurar conectar servicios externos',

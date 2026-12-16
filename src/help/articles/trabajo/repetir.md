@@ -10,6 +10,8 @@ Configura una repetición para el trabajo periódico. Usa la reprogramación cua
 
 Por ejemplo, si cierras el viernes una tarea semanal que vencía el miércoles, la siguiente vence el miércoles. Reabrir y volver a cerrar la original no genera otra copia. Para detener la serie elige **Sin repetición** en la siguiente tarea pendiente.
 
+Para crear una tarea a una hora fija aunque no hayas terminado la anterior, abre **Automatizaciones** y elige **Llega una hora programada**. Evita configurar las dos opciones para la misma rutina.
+
 ## Mover el vencimiento
 
 **Mañana** y **En 7 días** calculan desde hoy y desplazan también inicio y recordatorio por la misma cantidad de días. Si editas directamente **Fecha**, comprueba esos campos por separado.

@@ -21,6 +21,7 @@ export const pageTopics: Record<string, string> = {
   '/plantillas': 'plantillas',
   '/archivo': 'archivo',
   '/papelera': 'papelera',
+  '/automatizaciones': 'automatizaciones',
   '/integraciones': 'integraciones',
   '/preferencias': 'preferencias',
   '/equipo/:id': 'persona',

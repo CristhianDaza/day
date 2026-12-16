@@ -315,7 +315,8 @@ export async function save(item: Entry, remove = false, occurrence?: Entry | Ent
     }
     waiting.value++;
     try {
-      if (expected === null && !remove) await db.create(change);
+      // A reserved automation ID can be retried after a reload. Check for an existing task first.
+      if (expected === null && !remove && !item.id.startsWith('auto_')) await db.create(change);
       else await db.commit([change]);
     } catch (e) {
       if (

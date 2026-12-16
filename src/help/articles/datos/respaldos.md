@@ -6,7 +6,7 @@ Un respaldo conserva tus registros, la disponibilidad y ausencias de los integra
 
 1. Termina de guardar, recupera ediciones fallidas y resuelve conflictos. Espera a que la sincronización termine.
 2. En **Preferencias**, busca **Respaldos JSON** y pulsa **Descargar**. Comprueba la fecha del archivo.
-3. Conserva la copia en un dispositivo seguro. No incluye credenciales, sesiones, borradores pendientes ni ajustes del navegador como tu jornada personal, los accesos móviles y las vistas guardadas.
+3. Conserva la copia en un dispositivo seguro. No incluye credenciales, sesiones, borradores pendientes ni ajustes del navegador como las reglas de automatización y su historial, tu jornada personal, los accesos móviles y las vistas guardadas.
 
 ## Importar con cuidado
 
