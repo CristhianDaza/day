@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { readRoutine } from '../jornada';
 import { Copy, RotateCcw, ClipboardCheck, CalendarClock, CircleAlert } from 'lucide-vue-next';
 import { useDashboard } from '../stores/dashboard';
 import { draftKey } from '../services/records';
@@ -42,8 +43,19 @@ watch(
   },
   { immediate: true }
 );
+const closingSummary = computed(() => {
+  if (project.value) return '';
+  try {
+    const last = readRoutine(previousWorkday(store.today, dashboard.settings.days));
+    return last.closed && last.achievement
+      ? '\n\nLogros del último día laborable\n' + last.achievement
+      : '';
+  } catch {
+    return '';
+  }
+});
 const text = computed({
-  get: () => draft.value ?? reportText(groups.value),
+  get: () => draft.value ?? reportText(groups.value) + closingSummary.value,
   set: (v: string) => {
     draft.value = v;
     try {

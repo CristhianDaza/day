@@ -45,3 +45,7 @@ El trabajo estimado suma lo que falta de todas las tareas disponibles para hoy, 
 - **Completadas hoy** cuenta los cierres de tareas de hoy aunque vencieran otro día.
 
 Pulsa cada indicador para abrir el listado correspondiente. El porcentaje divide las completadas hoy entre esas mismas tareas y las pendientes. Con dos completadas y tres pendientes el progreso es del 40 %. Las reuniones quedan fuera del cálculo.
+
+## Apertura y cierre de jornada
+
+Abre **Rutina de jornada** y elige hasta tres tareas en **Apertura**. Revisa las reuniones y bloqueos y pulsa **Guardar apertura**. En **Cierre**, cada botón **Reprogramar** guarda la nueva fecha de esa tarea inmediatamente. Escribe tus logros y reflexión y pulsa **Guardar cierre**. La rutina se conserva en esta pestaña al recargar.

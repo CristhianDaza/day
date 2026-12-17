@@ -15,3 +15,7 @@ Prepara un texto para la reunión diaria a partir de tareas y reuniones. Puedes 
 3. Pega el texto donde quieras compartirlo. La edición guarda automáticamente el borrador, el periodo y el proyecto en esta pestaña. Puedes navegar o recargar y retomarlo el mismo día. Los filtros quedan bloqueados mientras editas. Copia el texto antes de cerrar la pestaña, cerrar sesión o cambiar de día. Si el almacenamiento falla, verás un aviso.
 
 **Regenerar** descarta la edición temporal, vuelve a calcular el resumen y habilita los selectores de periodo y proyecto. Se excluyen notas, reuniones 1:1, sus tareas vinculadas y registros marcados para exclusión.
+
+## Apertura y cierre de jornada
+
+El resumen general incorpora los logros que guardaste al cerrar el último día laborable en esta pestaña. La reflexión permanece privada. Si tienes un borrador editado, usa **Regenerar** para recuperar el resumen automático.

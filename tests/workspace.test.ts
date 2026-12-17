@@ -951,6 +951,7 @@ it.each([320, 375, 430, 640, 768, 900, 1024, 1440])(
     const sheet = stylesAt(width);
     const css = (selector: string) => getComputedStyle(wrapper.get(selector).element);
     try {
+      expect(css('.day-routine button').minHeight).toBe('44px');
       expect(css('.dock').display).toBe(width <= 900 ? 'grid' : 'none');
       expect(css('.sidebar.desktop').display === 'none').toBe(width <= 900);
       expect(css('.toolbar > .primary').display === 'none').toBe(width <= 900);
@@ -2475,4 +2476,28 @@ it('bloquea la captura si el proyecto se archiva durante la revisión', async ()
   await wrapper.get('.capture-preview').trigger('submit');
   await flushPromises();
   expect(items.value[0]).toMatchObject({ title: 'Preparar propuesta', project: '' });
+});
+
+it('guarda la apertura y prepara el resumen del cierre manteniendo privada la reflexión', async () => {
+  const { readRoutine, saveRoutine } = await import('../src/jornada');
+  const { previousWorkday } = await import('../src/workflow');
+  const { useDashboard } = await import('../src/stores/dashboard');
+  await wrapper.get('.routine-choice input').setValue(true);
+  await wrapper.get('.day-routine form').trigger('submit');
+  expect(readRoutine(store.today).priorities).toHaveLength(1);
+  await wrapper.get('.day-routine .quick button:last-child').trigger('click');
+  const fields = wrapper.findAll('.day-routine textarea');
+  await fields[0].setValue('Entrega terminada');
+  await fields[1].setValue('Reflexión personal');
+  await wrapper.get('.day-routine form').trigger('submit');
+  const close = readRoutine(store.today);
+  expect(close.closed).toBe(true);
+  saveRoutine(previousWorkday(store.today, useDashboard(pinia).settings.days), close);
+  await router.push('/daily');
+  await flushPromises();
+  const summary = (
+    wrapper.get('[aria-label="Resumen para compartir"]').element as HTMLTextAreaElement
+  ).value;
+  expect(summary).toContain('Entrega terminada');
+  expect(summary).not.toContain('Reflexión personal');
 });

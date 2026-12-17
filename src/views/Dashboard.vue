@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DayRoutine from '../components/DayRoutine.vue';
 import DayTimeline from '../components/DayTimeline.vue';
 import TodaySettings from '../components/TodaySettings.vue';
 import { storeToRefs } from 'pinia';
@@ -192,6 +193,7 @@ const notes = computed(() =>
     </div>
   </section>
 
+  <DayRoutine />
   <div class="today-tools">
     <RouterLink
       class="link plan-day"

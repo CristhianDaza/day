@@ -1,0 +1,31 @@
+.day-routine {
+  margin-block: 12px;
+  padding-block: 10px;
+}
+.day-routine summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 10px;
+}
+.day-routine form,
+.day-routine .quick {
+  margin-block: 12px;
+}
+.day-routine .routine-choice {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.routine-choice input {
+  width: 20px;
+  min-height: 20px;
+  flex: none;
+}
+.day-routine button {
+  min-height: 44px;
+}
+.day-routine [aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--tint);
+}
