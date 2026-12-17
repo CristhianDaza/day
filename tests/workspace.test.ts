@@ -1,3 +1,4 @@
+//file:noinspection JSVoidFunctionReturnValueUsed
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';

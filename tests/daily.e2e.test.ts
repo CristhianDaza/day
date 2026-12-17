@@ -1,3 +1,4 @@
+//file:noinspection JSVoidFunctionReturnValueUsed
 // @vitest-environment jsdom
 import { it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { mount, flushPromises, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
