@@ -172,11 +172,13 @@ export async function changeOffline(enabled: boolean) {
 if (demo) {
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? 'null') ?? seed();
-    if (!Array.isArray(saved)) throw Error('Formato no válido');
-    items.value = saved;
-    activityLog.load();
-    activityLog.prune(new Map(items.value.map((item) => [item.id, item])));
-    state.value = 'ready';
+    if (!Array.isArray(saved)) state.value = 'No se pudo abrir la demo local.';
+    else {
+      items.value = saved;
+      activityLog.load();
+      activityLog.prune(new Map(items.value.map((item) => [item.id, item])));
+      state.value = 'ready';
+    }
   } catch {
     state.value = 'No se pudo abrir la demo local.';
   }
@@ -213,7 +215,7 @@ if (demo) {
         (rows, fromCache, pending, changed) => {
           if (epoch !== generation) return;
           cached.value = fromCache;
-          hasPending.value = !!pending;
+          hasPending.value = pending;
           if (!fromCache && !pending) activityLog.prune(rows);
           remote = rows;
           if (changed) render();
@@ -309,8 +311,8 @@ export async function save(item: Entry, remove = false, occurrence?: Entry | Ent
     remove,
     extra: occurrence ? (Array.isArray(occurrence) ? occurrence : [occurrence]) : [],
   };
-  try {
-    if (demo) return await writeCommitted([change], 'registro');
+  async function persistChange() {
+    if (demo) return writeCommitted([change], 'registro');
     if (!db || !authorized()) throw Error('Sin acceso');
     if (
       conflicts.value.some((c) => c.change.record.id === item.id) ||
@@ -348,6 +350,9 @@ export async function save(item: Entry, remove = false, occurrence?: Entry | Ent
     } finally {
       waiting.value--;
     }
+  }
+  try {
+    await persistChange();
   } catch (e) {
     if (e instanceof VersionConflict) {
       if (demo) items.value = JSON.parse(localStorage.getItem(key) ?? '[]');

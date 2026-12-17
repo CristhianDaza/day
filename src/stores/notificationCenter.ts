@@ -21,7 +21,10 @@ export const useNotificationCenter = defineStore('notificationCenter', () => {
   function load() {
     try {
       const data = JSON.parse(localStorage.getItem(key) ?? '[]');
-      if (!Array.isArray(data) || data.some((value) => typeof value !== 'string')) throw Error();
+      if (!Array.isArray(data) || data.some((value) => typeof value !== 'string')) {
+        error.value = true;
+        return;
+      }
       exceptions.value = new Set(data);
       error.value = false;
     } catch {

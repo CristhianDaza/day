@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 import { it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { mount, flushPromises, type VueWrapper } from '@vue/test-utils';
+import { mount, flushPromises, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
 import { createPinia, disposePinia, type Pinia } from 'pinia';
 import { createRouter, createMemoryHistory, type Router } from 'vue-router';
 import { exportJSON } from '../src/backup';
 import { entry, type Entry } from '../src/model';
 
-let wrapper: VueWrapper, router: Router, pinia: Pinia;
+type AppWrapper = Omit<VueWrapper, 'get'> & {
+  get(selector: string): Omit<DOMWrapper<Element>, 'exists'>;
+};
+let wrapper: AppWrapper, router: Router, pinia: Pinia;
 const records = (): Entry[] => JSON.parse(localStorage.getItem('daily.demo.v1') ?? '[]');
 async function visit(path: string) {
   await router.push(path);
@@ -124,7 +127,9 @@ it('busca una guía, vuelve a los resultados y abre el módulo correspondiente',
   expect(wrapper.get('.manual').text()).not.toContain('**');
   await wrapper.get('.reading .back').trigger('click');
   await flushPromises();
-  expect(wrapper.get('.manual-search input').element.value).toBe('cronometro');
+  expect((wrapper.get('.manual-search input').element as HTMLInputElement).value).toBe(
+    'cronometro'
+  );
   await visit('/ayuda?guia=papelera');
   await wrapper.get('.guide-action').trigger('click');
   await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/papelera'));
@@ -167,7 +172,7 @@ it('abre la ayuda de todos los módulos y navega por los artículos sin salir de
   panel().querySelector<HTMLButtonElement>('[aria-label="Cerrar ayuda"]')!.click();
   await flushPromises();
   expect(wrapper.find('.editor[open]').exists()).toBe(true);
-  expect(input.element.value).toBe('Sin guardar');
+  expect((input.element as HTMLInputElement).value).toBe('Sin guardar');
   expect(records()).toHaveLength(0);
 }, 15000);
 

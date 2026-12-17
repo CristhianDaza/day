@@ -226,8 +226,10 @@ async function restore() {
   let applyingRecords = false;
   try {
     if (sectionCount) {
-      if (store.today !== source.today)
-        throw Error('Cambió la fecha. Vuelve a revisar el archivo.');
+      if (store.today !== source.today) {
+        error.value = 'Cambió la fecha. Vuelve a revisar el archivo.';
+        return;
+      }
       verifySnapshot(localStorage, source.local.raw, changes);
     }
     applyingRecords = true;

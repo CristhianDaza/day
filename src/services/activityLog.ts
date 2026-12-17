@@ -55,7 +55,10 @@ export function createActivityLog(key: string) {
         if (['__proto__', 'constructor', 'prototype'].includes(field)) throw Error();
         return value;
       });
-      if (!Array.isArray(saved) || saved.length > limit) throw Error();
+      if (!Array.isArray(saved) || saved.length > limit) {
+        warning.value = 'No se pudo leer el historial de esta pestaña.';
+        return;
+      }
       events.value = saved.filter((event) => {
         try {
           return validActivity(event);

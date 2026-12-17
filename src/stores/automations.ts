@@ -52,8 +52,10 @@ export const useAutomations = defineStore('automations', () => {
         (value.creating &&
           (!/^auto_[a-f0-9-]{36}$/.test(value.creating.id) ||
             typeof value.creating.key !== 'string'))
-      )
-        throw Error();
+      ) {
+        error.value = 'No se pudieron leer las automatizaciones de este navegador.';
+        return false;
+      }
       config.value = value;
       previous = raw;
       return true;

@@ -39,7 +39,7 @@ function save() {
   </section>
 </template>
 <style scoped>
-.settings form.schedule {
+.device-settings form.schedule {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }

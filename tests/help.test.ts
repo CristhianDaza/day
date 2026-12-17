@@ -46,7 +46,7 @@ it('valida categorías, contenido, vínculos, destinos y claves sin duplicados',
     for (const b of a.blocks)
       for (const line of b.lines) {
         expect(line.split('**').length % 2, a.id).toBe(1);
-        expect(line, a.id).not.toMatch(/\]\(|<\w+>|^#/);
+        expect(line, a.id).not.toMatch(/]\(|<\w+>|^#/);
       }
     for (const link of a.related) {
       expect(link).not.toBe(a.id);

@@ -15,9 +15,10 @@ export const templates = {
   Retrospectiva: ['¿Qué salió bien?', '¿Qué podemos mejorar?', 'Acciones'],
   Refinamiento: ['Requisitos', 'Preguntas abiertas', 'Estimaciones'],
   '1:1': ['¿Cómo te sientes?', 'Seguimiento de acuerdos', 'Objetivos y apoyo'],
-  'Reunión técnica': ['Contexto', 'Alternativas', 'Decisión'],
+  ['Reunión técnica']: ['Contexto', 'Alternativas', 'Decisión'],
 };
 export type Template = keyof typeof templates;
+export const templateNames = Object.keys(templates) as Template[];
 export type Step = { id: string; title: string; done: boolean };
 export const meetingStates = [
   'Programada',
@@ -210,7 +211,7 @@ export function toggleDone(x: Entry, now = Date.now()): Entry {
 }
 export function changeKind(x: Entry, kind: Kind, today: string): Entry {
   const linked = kind !== 'Persona' && kind !== 'Proyecto';
-  const changed: Entry = {
+  return {
     ...entry(kind, x.title, '', '', '', x.details),
     id: x.id,
     updated: x.updated,
@@ -222,8 +223,6 @@ export function changeKind(x: Entry, kind: Kind, today: string): Entry {
     priority: kind === 'Tarea' ? x.priority : 'Media',
     time: kind === 'Reunión' ? x.time : '',
   };
-
-  return changed;
 }
 export function normalize(text: string) {
   return text

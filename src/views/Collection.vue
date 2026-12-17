@@ -9,7 +9,7 @@ import SavedViews from '../components/SavedViews.vue';
 import RecordList from '../components/RecordList.vue';
 import TaskDesk from '../components/TaskDesk.vue';
 import PeopleCards from '../components/PeopleCards.vue';
-import { templates } from '../model';
+import { templateNames } from '../model';
 import { fromTemplate } from '../workflow';
 import ProjectCards from '../components/ProjectCards.vue';
 const store = useDaily(),
@@ -101,7 +101,7 @@ const empty = computed(() => {
   <div class="template-picker" v-if="kind === 'Reunión'">
     <small>Nueva reunión</small>
     <button
-      v-for="(_, name) in templates"
+      v-for="name in templateNames"
       :key="name"
       class="secondary"
       @click="store.edit(fromTemplate(name))"

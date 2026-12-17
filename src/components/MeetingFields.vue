@@ -4,7 +4,7 @@ import HelpButton from '../help/HelpButton.vue';
 import { overlap, repeatMeetings } from '../planning';
 import { computed } from 'vue';
 import { Plus, X, ArrowRight, ClipboardList } from 'lucide-vue-next';
-import { templates, type Entry, type Step, type Template } from '../model';
+import { templateNames, templates, type Entry, type Step, type Template } from '../model';
 import { useDaily } from '../stores/daily';
 const item = defineModel<Entry>({ required: true });
 defineProps<{ existing: boolean }>();
@@ -97,7 +97,7 @@ function add() {
           @change="item.template = ($event.target as HTMLSelectElement).value as Entry['template']"
         >
           <option value="">Sin plantilla</option>
-          <option v-for="(_, key) in templates" :key="key">{{ key }}</option>
+          <option v-for="key in templateNames" :key="key">{{ key }}</option>
         </select></label
       >
       <button type="button" class="secondary" :disabled="!item.template" @click="apply">

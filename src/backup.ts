@@ -33,14 +33,12 @@ function noteContent(x: Entry | NonNullable<Entry['versions']>[number]) {
     if (doc.type !== 'doc' || !Array.isArray(doc.content)) return false;
   }
   if (x.references && (!Array.isArray(x.references) || !x.references.every(validId))) return false;
-  if (
-    x.decision &&
-    !['status', 'date', 'context', 'alternatives', 'rationale', 'consequences'].every((k) =>
+  return (
+    !x.decision ||
+    ['status', 'date', 'context', 'alternatives', 'rationale', 'consequences'].every((k) =>
       text(Reflect.get(x.decision!, k))
     )
-  )
-    return false;
-  return true;
+  );
 }
 export function validEntry(x: Entry) {
   if (

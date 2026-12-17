@@ -1,19 +1,29 @@
 import { validId } from './backup.ts';
 import { validDate } from './dayPlanner.ts';
-import { active, byDate, day, normalize, search, searchFields, type Entry } from './model.ts';
+import {
+  active,
+  byDate,
+  day,
+  normalize,
+  search,
+  searchFields,
+  type Entry,
+  type Kind,
+} from './model.ts';
 
-export const categories = {
+export type Category = Kind | 'Decisión' | 'Sprint' | 'Idea' | 'Plantilla';
+export const categories: Record<Category, string> = {
   Tarea: 'Tareas',
-  Reunión: 'Reuniones',
+  ['Reunión']: 'Reuniones',
   Nota: 'Notas',
   Proyecto: 'Proyectos',
   Persona: 'Personas',
-  Decisión: 'Decisiones',
+  ['Decisión']: 'Decisiones',
   Sprint: 'Sprints',
   Idea: 'Bandeja',
   Plantilla: 'Plantillas',
 };
-export type Category = keyof typeof categories;
+
 export type SearchFilters = Partial<
   Record<'q' | 'tipo' | 'proyecto' | 'persona' | 'desde' | 'hasta' | 'fecha', string>
 >;

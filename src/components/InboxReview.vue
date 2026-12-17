@@ -97,7 +97,10 @@ async function save() {
   try {
     const changes = ideaMutations(reviews.value);
     for (const { record } of changes) {
-      if (store.pending.has(record.id)) throw Error('Hay una idea guardándose. Espera un momento.');
+      if (store.pending.has(record.id)) {
+        message.value = 'Hay una idea guardándose. Espera un momento.';
+        return;
+      }
       pending.push(record.id);
       store.pending.add(record.id);
     }

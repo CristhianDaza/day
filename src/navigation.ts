@@ -81,11 +81,11 @@ export const defaultNavigation = () => ({
 
 const areas = {
   'Mi espacio': ['/', '/bandeja', '/notificaciones', '/favoritos', '/daily', '/enfoque'],
-  Planificación: ['/planificar', '/calendario', '/proximos', '/revision-semanal'],
-  Gestión: ['/tareas', '/proyectos', '/sprints', '/notas', '/decisiones'],
-  Colaboración: ['/equipo', '/reuniones', '/liderazgo'],
-  Análisis: ['/informes', '/tendencias'],
-  Organización: [
+  ['Planificación']: ['/planificar', '/calendario', '/proximos', '/revision-semanal'],
+  ['Gestión']: ['/tareas', '/proyectos', '/sprints', '/notas', '/decisiones'],
+  ['Colaboración']: ['/equipo', '/reuniones', '/liderazgo'],
+  ['Análisis']: ['/informes', '/tendencias'],
+  ['Organización']: [
     '/plantillas',
     '/automatizaciones',
     '/integraciones',

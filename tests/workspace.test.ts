@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { mount, flushPromises, type VueWrapper } from '@vue/test-utils';
+import { mount, flushPromises, type DOMWrapper, type VueWrapper } from '@vue/test-utils';
 import { createPinia, disposePinia, type Pinia } from 'pinia';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 import { nextTick } from 'vue';
@@ -35,7 +35,10 @@ vi.mock('../src/services/records', async () => {
   };
 });
 
-let wrapper: VueWrapper, pinia: Pinia, router: Router, store: ReturnType<typeof useDaily>;
+type AppWrapper = Omit<VueWrapper, 'get'> & {
+  get(selector: string): Omit<DOMWrapper<Element>, 'exists'>;
+};
+let wrapper: AppWrapper, pinia: Pinia, router: Router, store: ReturnType<typeof useDaily>;
 const button = (label: string) => wrapper.findAll('button').find((b) => b.text().includes(label))!;
 const openNew = () => wrapper.get('header .primary').trigger('click');
 const title = () => wrapper.get('.editor input[maxlength="150"]');
@@ -2327,7 +2330,7 @@ it('recuerda ocho búsquedas confirmadas, permite repetirlas y borrar sin guarda
 it('muestra fragmentos como texto seguro, permite ampliar un grupo y conserva acciones del registro', async () => {
   const title = 'Guía <em> de uso';
   items.value = Array.from({ length: 17 }, () =>
-    entry('Nota', title, '', '', '', 'x '.repeat(450) + 'Resumen <img src=x>')
+    entry('Nota', title, '', '', '', 'x '.repeat(450) + 'Resumen <img alt="Prueba">')
   );
   await router.push('/buscar?q=resumen');
   await flushPromises();

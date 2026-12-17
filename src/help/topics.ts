@@ -38,7 +38,7 @@ const forms: Record<Kind, string> = {
   Tarea: 'planificacion',
   Proyecto: 'proyectos',
   Persona: 'equipo',
-  Reunión: 'reuniones',
+  ['Reunión']: 'reuniones',
   Nota: 'notas',
 };
 export function entryTopic(x: Entry) {
